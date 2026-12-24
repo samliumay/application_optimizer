@@ -81,7 +81,8 @@ def _make_fake_popen(
         def poll(self):
             return self.returncode
 
-        def communicate(self, timeout=None):
+        def communicate(self, input=None, timeout=None):
+            calls[-1]["prompt"] = input
             return stdout, stderr
 
         def terminate(self):
@@ -769,7 +770,7 @@ class TestAutoApplyManagerFlows(unittest.TestCase):
         self.assertEqual(learned[0]["portal"], "lever")
 
         # Verify resumed prompt included the human answer
-        resumed_prompt = calls_2[0]["cmd"][-1]
+        resumed_prompt = calls_2[0]["prompt"]
         self.assertIn(human_ans, resumed_prompt)
 
         # Verify re-run succeeded

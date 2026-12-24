@@ -17,8 +17,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core import claude_helper, setup
-from core.auto_applier import claude_limit_reset
+from core.auto_applier import _GateTracker, claude_limit_reset
+from core.harvester import harvest_all
 from core.playbooks import build_apply_prompt
+from core.scorer import matches_own_title, score_and_route
 from test_autopilot import AutopilotCase, result
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
@@ -73,6 +75,40 @@ class TestAboutYou(unittest.TestCase):
         self.assertEqual(changed["identity"]["phone_digits"], "90111")
         self.assertIn({"label": "Phone", "value": "+90 111"}, changed_qa["quick_fields"])
         self.assertNotIn("555", json.dumps(changed_qa))
+
+    def saved(self, **extra) -> tuple[dict, dict]:
+        return setup.save_about_you(example("profile"), example("qa_bank"), self.page(**extra), self.cvs)
+
+    def test_answers_learned_meanwhile_are_kept(self) -> None:
+        answer = lambda q: {"question": q, "answer": "A"}
+        profile, qa = self.saved(answers={"learned_answers": [answer("one"), answer("two")]})
+        qa["learned_answers"].append({**answer("new"), "portal": "x", "added_at": "t"})
+        page = setup.about_you(profile, qa, self.cvs)
+        page["answers"].update(learned_answers=[answer("one")], learned_loaded=["one", "two"])
+        _, after = setup.save_about_you(profile, qa, page, self.cvs)
+        self.assertEqual([x["question"] for x in after["learned_answers"]], ["one", "new"])
+
+    def test_corrected_name_and_unclear_location(self) -> None:
+        profile, qa = setup.save_about_you(example("profile"), example("qa_bank"), {"identity": {**self.page()["identity"], "full_name": "Isil Oz"}}, self.cvs)
+        page = setup.about_you(profile, qa, self.cvs)
+        page["identity"]["full_name"] = "Işıl Öz"
+        _, after = setup.save_about_you(profile, qa, page, self.cvs)
+        values = {q["label"]: q["value"] for q in after["quick_fields"]}
+        self.assertEqual((values["Full Name"], values["Full Name (ASCII)"]), ("Işıl Öz", "Isil Oz"))
+        page["identity"]["location"] = "Berlin"
+        with self.assertRaisesRegex(ValueError, "city and country"):
+            setup.save_about_you(profile, qa, page, self.cvs)
+
+    def test_missing_cv_stays_chosen_and_home_paths_work(self) -> None:
+        cv = setup.store_cv(self.cvs, "a.pdf", self.pdf)
+        profile, qa = self.saved(master_cv=str(cv))
+        profile["cv_root"] = "/not/mounted"
+        cv.unlink()
+        again, _ = setup.save_about_you(profile, qa, setup.about_you(profile, qa, self.cvs), self.cvs)
+        self.assertEqual((again["master_cv"], again["cv_root"]), (str(cv), "/not/mounted"))
+        setup.store_cv(self.cvs, "a.pdf", self.pdf)
+        with mock.patch.dict("os.environ", {"HOME": str(self.cvs.parent)}):
+            self.assertEqual(setup.setup_problem({**profile, "master_cv": "~/cvs/a.pdf"}), "")
 
     def test_bad_input_is_refused(self) -> None:
         for bad in ({"identity": {"full_name": "A"}}, self.page(master_cv="/etc/passwd"), self.page(education=["x"]), self.page(experience_summary="x")):
@@ -158,6 +194,68 @@ class TestUsageLimit(AutopilotCase):
         self.run_round()
         self.assertEqual(self.seen, ["Shift", "Fine"])
         self.assertEqual(self.db.list_human_jobs(), [])
+
+
+    def test_reset_that_has_just_passed(self) -> None:
+        now = datetime(2026, 12, 24, 18, 12, tzinfo=ZoneInfo("Europe/Istanbul"))
+        self.assertEqual(claude_limit_reset(LIMIT, now) - now.timestamp(), 60)
+
+    def test_limit_keeps_everything_the_user_queued(self) -> None:
+        jobs = [self.job(c, 10) for c in ("A", "B")]
+        ids = [self.db.create_run(j, "lever", "auto_submit", cv_used=str(self.cv))["id"] for j in jobs]
+        ids.append(self.waiting_run(self.job("C", 10)))
+        self.db.update_run(ids[2], status="queued", human_answer="42")
+        self.replies["A"] = lambda p, d: (1, LIMIT, "")
+        tracker = _GateTracker()
+        self.mgr._drain_queued(tracker)
+        self.assertEqual(self.seen, ["A"])
+        self.assertEqual([self.db.get_run(i)["status"] for i in ids], ["queued"] * 3)
+        del self.replies["A"]
+        self.mgr._drain_queued(_GateTracker())
+        self.assertEqual(self.seen, ["A", "A", "B", "C"])
+
+    def test_limit_keeps_an_item_that_needs_the_user(self) -> None:
+        run = self.waiting_run(self.job("A"))
+        self.replies["A"] = lambda p, d: (1, LIMIT, "")
+        with mock.patch("core.auto_applier.is_profile_locked", return_value=(False, "")):
+            self.assertTrue(self.mgr.resume_run(run, "42")["ok"])
+        self.until(lambda: not self.mgr.get_status()["running"])
+        self.assertEqual(self.db.get_run(run)["status"], "paused_question")
+        self.assertIn("Start again", self.db.get_run(run)["error_message"])
+
+    def test_old_screenshot_says_nothing_about_a_new_attempt(self) -> None:
+        job = self.job("A")
+        for engine, expected in (("playwright_mcp", "cancelled"), ("chrome", "skipped")):
+            run = self.db.create_run(job, "lever", "auto_submit", engine=engine, cv_used=str(self.cv))["id"]
+            folder = self.mgr.screenshots_root / f"run_{run}"
+            folder.mkdir()
+            (folder / "pre_submit.png").write_text("from the first attempt")
+            self.replies["A"] = lambda p, d: (1, LIMIT, "")
+            res = self.mgr._execute_apply_run(run, self.db.get_job(job), "auto_submit", engine, str(self.cv))
+            self.assertEqual(res["status"], expected)
+
+    def test_autopilot_waits_for_a_finished_setup(self) -> None:
+        self.job("A")
+        self.mgr._setup_check = lambda: "Fill in About you first."
+        self.run_round()
+        self.assertEqual(self.seen, [])
+
+
+class TestSearches(unittest.TestCase):
+    def test_one_failed_search_keeps_the_results_of_the_others(self) -> None:
+        found = {"external_id": "1", "company": "A", "title": "Backend Engineer", "location": "Ankara", "description": "", "region": "TR",
+                 "company_tier": "general", "url": "u", "ats": "linkedin"}
+        with mock.patch("core.harvester._fetch_linkedin_query", side_effect=[[found], OSError("429")]), mock.patch("core.harvester.time.sleep"):
+            res = harvest_all({"linkedin_queries": [{"name": "a", "region": "TR"}, {"name": "b", "region": "TR"}]}, {}, mode="TR", min_score=0)
+        self.assertEqual((len(res["jobs"]), len(res["errors"])), (1, 1))
+
+    def test_own_job_titles_count_as_a_match(self) -> None:
+        profile = {"guidance": {"search_titles": ["Data Analyst", "İş Analisti"]}}
+        score = lambda title, place="Ankara": score_and_route(title, place, "", "TR", "general", profile)["score"]
+        self.assertGreaterEqual(score("Junior Data Analyst"), 60)
+        self.assertTrue(matches_own_title("Kıdemli iş analisti", profile))
+        self.assertFalse(matches_own_title("Data Engineer", profile))
+        self.assertLess(score("Data Analyst", "New York, United States"), 60)
 
 
 class TestWantedCompanies(AutopilotCase):

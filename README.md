@@ -63,7 +63,7 @@ Press `Ctrl+C` once to finish the current application and stop, twice to stop im
 - **No invented facts.** Answers come from `config/profile.json` and `config/qa_bank.json`. Optional unknown questions stay blank. If a required fact is missing, or the form says you must write the answers yourself, the job is skipped. Only runs you start with "Fill in, let me review" wait for you, under **Needs you**. Required privacy notices are accepted, marketing opt-ins declined, and "written without AI" pledges are never agreed to.
 - **No double applications.** If the worker dies after opening a form, the job is skipped as "may already be sent" and is never retried automatically. The same role from another source is skipped.
 - **Limits.** A daily cap, a per-company cap, a random 35–65s pause between applications, and a stop after 3 failures in a row.
-- **Claude limit.** When your limit is used up, it waits until the reset time and continues with the same job.
+- **Claude limit.** When your limit is used up, it waits until the reset time and continues with the same job. Jobs you queued yourself stay queued.
 - **Local only.** The server refuses requests from other websites.
 
 ---
