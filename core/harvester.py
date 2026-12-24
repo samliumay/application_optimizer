@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import quote_plus
 import urllib.request
 
-from core.scorer import is_engineering_role, score_and_route
+from core.scorer import is_engineering_role, score_and_route, same_title
 
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
@@ -159,7 +159,7 @@ def _fetch_linkedin_query(q: dict[str, Any], pages: int = 2) -> list[dict[str, A
             if not tm:
                 continue
             title = strip_html(tm.group(1))
-            if not title or not is_engineering_role(title):
+            if not title or not (is_engineering_role(title) or (q.get("own") and same_title(title, q["keywords"]))):
                 continue
             cm = re.search(r'base-search-card__subtitle[^>]*>(.*?)</h4>', card, re.S)
             company = strip_html(cm.group(1)) if cm else "LinkedIn Employer"
@@ -478,7 +478,7 @@ def harvest_all(
             name, jobs, err = fut.result()
             if err:
                 errors.append({"company": name, "error": err})
-            else:
+            if jobs or not err:  # some searches of a source can work while another fails
                 per_source[name] = len(jobs)
                 all_jobs.extend(jobs)
 

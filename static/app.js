@@ -12,7 +12,7 @@ const STATUS = {
   applied: ['Sent', 'sent'], already_applied: ['Already applied', 'sent'], failed: ['Failed', 'bad'],
   skipped: ['Skipped', 'other'], cancelled: ['Cancelled', 'other'], running: ['Applying', 'other'], queued: ['Queued', 'other'],
 };
-const state = { meta: null, jobs: [], job: null, status: null, drafts: {}, waitSig: '', humanSig: '', human: [], histSig: '', loadSeq: 0, jobSeq: 0, settingsDirty: false, about: null, aboutDirty: false, repliesSig: '', seenSent: null };
+const state = { picks: {}, meta: null, jobs: [], job: null, status: null, drafts: {}, waitSig: '', humanSig: '', human: [], histSig: '', loadSeq: 0, jobSeq: 0, settingsDirty: false, about: null, aboutDirty: false, repliesSig: '', seenSent: null };
 
 async function api(path, body) {
   const res = await fetch(path, body === undefined ? {} : {
@@ -196,7 +196,7 @@ const REPLY = [['applied', 'No reply yet'], ['interview', 'Interview'], ['offer'
 async function loadReplies() {
   const { jobs } = await api('/api/applications');
   const sig = JSON.stringify(jobs.map((j) => [j.id, j.status, j.interview_at]));
-  if (sig === state.repliesSig) return;
+  if (sig === state.repliesSig || document.activeElement?.dataset.interview) return; // do not redraw a date being typed
   state.repliesSig = sig;
   const counts = REPLY.map(([s, label]) => [label, jobs.filter((j) => j.status === s).length]).filter(([, n]) => n);
   $('replies').innerHTML = jobs.length ? `<p class="prose">${counts.map(([l, n]) => `${esc(l)}: ${n}`).join(', ')}</p>${jobs.map((j) => {
@@ -226,7 +226,8 @@ const itemHtml = {
   text: (list, v = '', label = 'Entry') => `<div class="item" data-item="${list}"><textarea rows="${Math.min(6, Math.max(2, Math.ceil(v.length / 85)))}" aria-label="${label}">${esc(v)}</textarea>${removeBtn}</div>`,
   answer: (group, q = '', a = '') => `<div class="item" data-item="${group}"><div class="pair"><textarea rows="2" data-k="q" placeholder="Question" aria-label="Question">${esc(q)}</textarea><textarea rows="2" data-k="a" placeholder="Your answer" aria-label="Answer">${esc(a)}</textarea></div>${removeBtn}</div>`,
 };
-const cvSelect = (name, files, value, none) => `<select name="${name}" aria-label="CV"><option value="">${none}</option>${files.map((p) => `<option value="${esc(p)}" ${p === value ? 'selected' : ''}>${esc(file(p))}</option>`).join('')}</select>`;
+const cvFileOptions = (files, value, none) => `<option value="">${none}</option>${[...new Set([...files, value])].filter(Boolean).map((p) => `<option value="${esc(p)}" ${p === value ? 'selected' : ''}>${esc(file(p))}${files.includes(p) ? '' : ' (file not found)'}</option>`).join('')}`;
+const cvSelect = (name, files, value, none) => `<select name="${name}" aria-label="CV">${cvFileOptions(files, value, none)}</select>`;
 
 async function loadAbout() {
   if (state.about && state.aboutDirty) return;
@@ -283,6 +284,7 @@ function collectAbout() {
     answers: {
       auto_answers: Object.fromEntries(all('[data-auto]').map((t) => [t.dataset.auto, t.value])),
       quick_fields: pairs('quick_fields', 'label', 'value'), standard_answers: pairs('standard_answers', 'label', 'value'), learned_answers: pairs('learned_answers', 'question', 'answer'),
+      learned_loaded: state.about.answers.learned_answers.map((x) => x.question),
     },
   };
 }
@@ -294,8 +296,7 @@ async function uploadCv(input) {
   const { path, cv_files } = await api('/api/profile/cv', { name: picked.name, data: url.split(',')[1] || '' });
   for (const sel of $('about').querySelectorAll('select')) {
     const value = sel.name === 'master_cv' ? path : sel.value;
-    sel.innerHTML = sel.options[0].outerHTML + cv_files.map((p) => `<option value="${esc(p)}">${esc(file(p))}</option>`).join('');
-    sel.value = value;
+    sel.innerHTML = cvFileOptions(cv_files, value, esc(sel.options[0].textContent));
   }
   state.about.cv_files = cv_files;
   aboutChanged(); toast('CV added. Save the page to use it.');
@@ -376,8 +377,9 @@ async function openJob(id) {
 function cvOptions(job) {
   const p = state.meta.profile;
   const paths = new Set([p.master_cv, ...Object.values(p.cvs || {}).flatMap((t) => Object.values(t || {}))].filter(Boolean));
+  const pick = state.picks[job.id];
   return `<option value="">${esc(file(job.cv_path))} (best match)</option>`
-    + [...paths].map((x) => `<option value="${esc(x)}">${esc(file(x))}</option>`).join('');
+    + [...paths].map((x) => `<option value="${esc(x)}" ${x === pick ? 'selected' : ''}>${esc(file(x))}</option>`).join('');
 }
 
 function renderDetail() {
@@ -512,7 +514,7 @@ const actions = {
     const res = await api('/api/auto/apply-one', { job_id: job.id, mode: el.dataset.mode, cv_override: $('cvPick')?.value || '', engine: 'playwright_mcp' });
     toast(res.queued ? 'Queued. It runs next.' : 'Started. Follow it under Auto-Apply.'); await refresh();
   },
-  cvAdvice() { return writeWithClaude('cv-advice', {}); },
+  cvAdvice() { return writeWithClaude('cv-advice', { cv: $('cvPick').value }); },
   analyze() { return writeWithClaude('analyze', {}); },
   draft() { return writeWithClaude('draft', { question: $('question').value.trim(), language: $('lang').value }); },
   copyDraft() { return copy(state.job.claude_draft); },
@@ -522,9 +524,9 @@ async function writeWithClaude(kind, body) {
   const id = state.job.id;
   const { job } = await api(`/api/jobs/${id}/${kind}`, body);
   if (state.job.id !== id) return;
-  const keep = { notes: $('notes').value, question: $('question').value };
+  const keep = { notes: $('notes').value, question: $('question').value, lang: $('lang').value };
   state.job = job; renderDetail();
-  $('notes').value = keep.notes; $('question').value = keep.question;
+  $('notes').value = keep.notes; $('question').value = keep.question; $('lang').value = keep.lang;
 }
 async function copy(text) { await navigator.clipboard.writeText(text); toast('Copied.'); }
 
@@ -547,13 +549,19 @@ document.addEventListener('input', (e) => {
   if (e.target.form === $('about') && e.target.id !== 'cvFile') aboutChanged();
 });
 document.addEventListener('change', (e) => {
-  const { reply, interview } = e.target.dataset;
+  const { reply } = e.target.dataset;
+  if (e.target.id === 'cvPick') state.picks[state.job.id] = e.target.value;
   if (e.target.id === 'cvFile') guarded(null, () => uploadCv(e.target));
-  if (reply || interview) guarded(null, async () => {
-    await api(`/api/jobs/${reply || interview}/update`, reply ? { status: e.target.value } : { interview_at: e.target.value });
-    toast('Saved.'); await loadReplies(); await refresh();
-  });
+  if (reply) saveReply(reply, { status: e.target.value });
 });
+// Date fields fire "change" while the time is still being typed, so this waits until the field is left.
+document.addEventListener('focusout', (e) => {
+  const id = e.target.dataset?.interview;
+  if (id && e.target.value !== e.target.defaultValue) { e.target.defaultValue = e.target.value; saveReply(id, { interview_at: e.target.value }); }
+});
+function saveReply(id, change) {
+  return guarded(null, async () => { await api(`/api/jobs/${id}/update`, change); toast('Saved.'); await loadReplies(); await refresh(); });
+}
 window.addEventListener('beforeunload', (e) => { if (state.aboutDirty) e.preventDefault(); });
 $('about').addEventListener('submit', (e) => {
   e.preventDefault();

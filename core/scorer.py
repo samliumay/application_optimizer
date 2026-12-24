@@ -235,6 +235,23 @@ def is_engineering_role(title: str) -> bool:
     return bool(ENG_TITLE_CUES.search(title))
 
 
+OWN_TITLE_SCORE = 60  # a job title the user asked for is a match, whatever its keywords
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.replace("İ", "i").replace("I", "i").replace("ı", "i").casefold()))
+
+
+def same_title(title: str, wanted: str) -> bool:
+    """True when the job title has every word of the title the user asked for."""
+    words = _words(wanted)
+    return bool(words) and words <= _words(title)
+
+
+def matches_own_title(title: str, profile: dict[str, Any]) -> bool:
+    return any(same_title(title, t) for t in (profile.get("guidance") or {}).get("search_titles") or [])
+
+
 def score_and_route(
     title: str,
     location: str,
@@ -338,6 +355,11 @@ def score_and_route(
         elif min_req <= 3:
             score += 5
             reasons.append(f"+5 Asks {min_req} yrs (ideal)")
+
+    if matches_own_title(title, profile) and not has_non_emea and not SENIORITY_HEAVY.search(title):
+        if score < OWN_TITLE_SCORE:
+            score = OWN_TITLE_SCORE
+            reasons.append("A job title you asked for")
 
     # Clamp to 0..100
     score = max(0, min(100, score))

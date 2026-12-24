@@ -16,6 +16,7 @@ import time
 import unittest
 from unittest import mock
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -468,6 +469,8 @@ class TestWorkerSandbox(AutopilotCase):
                 AutoApplyManager._run_claude_browser(self.mgr, "PROMPT", shots, engine)
             cmd = popen.call_args.args[0]
             self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+            self.assertNotIn("PROMPT", cmd)  # other users can read command lines
+            self.assertEqual(popen.return_value.communicate.call_args.kwargs["input"], "PROMPT")
             self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "dontAsk")
             self.assertEqual(popen.call_args.kwargs["cwd"], str(shots))
         config = (self.root / "data" / "playwright_mcp_config.json").read_text()
@@ -536,6 +539,13 @@ class TestServerSecurity(unittest.TestCase):
         self.assertEqual(self.call("/api/jobs?min_score=abc"), 400)
         self.assertEqual(self.call("/api/jobs/manual", b'{"company":"a","title":"b","url":"javascript:alert(1)"}'), 400)
         self.assertEqual(self.call("/api/jobs/999999999"), 404)
+
+    def test_cv_with_turkish_letters_opens(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(web_app, "CV_DIR", Path(tmp)):
+            (Path(tmp) / "Özgeçmiş_ığ.pdf").write_bytes(b"%PDF-1.4")
+            url = f"http://127.0.0.1:{self.port}/api/cv/view?path={quote(tmp + '/Özgeçmiş_ığ.pdf')}"
+            with urlopen(url, timeout=10) as r:
+                self.assertEqual((r.status, r.read()), (200, b"%PDF-1.4"))
 
     def test_static_files(self) -> None:
         for path in ("/", "/static/app.css", "/static/app.js"):

@@ -11,7 +11,7 @@ from pathlib import Path
 import signal
 import time
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from core.auto_applier import AutoApplyManager, _atomic_write_json
 from core.claude_helper import (
@@ -59,7 +59,7 @@ class AppState:
         self.profile = load_json("profile.json")
         self.qa_bank = load_json("qa_bank.json")
         self.companies = load_json("companies.json")
-        self.cv_root = Path(self.profile["cv_root"]).resolve()
+        self.cv_root = Path(self.profile["cv_root"]).expanduser().resolve()
         self.screenshots_root = (ROOT_DIR / "data" / "screenshots").resolve()
         self.auto = AutoApplyManager(
             root_dir=ROOT_DIR,
@@ -71,6 +71,7 @@ class AppState:
             harvester=self.harvest,
             discover_queries=self.discover_queries,
             nato_preparer=self.prepare_nato,
+            setup_check=lambda: setup_problem(self.profile),
         )
 
     def prepare_nato(self, job: dict[str, Any]) -> str:
@@ -91,8 +92,12 @@ class AppState:
     def harvest(self, mode: str = "all", min_score: int = 38) -> dict[str, Any]:
         """Search every configured source and store the matches."""
         self.reload_config()
-        result = harvest_all(with_own_searches(self.companies, self.profile), self.profile, mode=mode, min_score=min_score)
+        used = self.profile
+        result = harvest_all(with_own_searches(self.companies, used), used, mode=mode, min_score=min_score)
         saved = self.db.upsert_jobs(result["jobs"])
+        now = self.profile
+        if any(now.get(k) != used.get(k) for k in ("cvs", "master_cv")):  # changed while searching
+            self.db.reroute_cvs(now.get("cvs") or {}, now.get("master_cv") or "")
         return {
             "harvested": result["count"],
             "inserted": saved["inserted"],
@@ -125,11 +130,12 @@ class AppState:
         return cfg
 
     def save_about_you(self, sent: dict[str, Any]) -> None:
-        self.reload_config()
-        profile, qa_bank = save_about_you(self.profile, self.qa_bank, sent, CV_DIR)
-        for name, data, previous in (("profile", profile, self.profile), ("qa_bank", qa_bank, self.qa_bank)):
-            _atomic_write_json(CONFIG_DIR / f"{name}.backup.json", previous)
-            _atomic_write_json(CONFIG_DIR / f"{name}.json", data)
+        with self.auto.qa_file_lock:  # an answer may be saved by a running application
+            self.reload_config()
+            profile, qa_bank = save_about_you(self.profile, self.qa_bank, sent, CV_DIR)
+            for name, data, previous in (("profile", profile, self.profile), ("qa_bank", qa_bank, self.qa_bank)):
+                _atomic_write_json(CONFIG_DIR / f"{name}.backup.json", previous)
+                _atomic_write_json(CONFIG_DIR / f"{name}.json", data)
         cvs_changed = any(profile.get(k) != self.profile.get(k) for k in ("cvs", "master_cv"))
         self.reload_config()
         if cvs_changed:
@@ -142,7 +148,7 @@ class AppState:
         self.profile = load_json("profile.json")
         self.qa_bank = load_json("qa_bank.json")
         self.companies = load_json("companies.json")
-        self.cv_root = Path(self.profile["cv_root"]).resolve()
+        self.cv_root = Path(self.profile["cv_root"]).expanduser().resolve()
 
 
 STATE = AppState()
@@ -281,9 +287,9 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                 if not req_path:
                     self._send_json({"error": "Missing path parameter"}, status=400)
                     return
-                target = Path(req_path).resolve()
+                target = Path(req_path).expanduser().resolve()
                 master_cv_raw = (STATE.profile.get("master_cv") or "").strip()
-                master_cv = Path(master_cv_raw).resolve() if master_cv_raw else None
+                master_cv = Path(master_cv_raw).expanduser().resolve() if master_cv_raw else None
                 # Strict path confinement to cv_root or configured master_cv
                 allowed = target.is_relative_to(STATE.cv_root) or target.is_relative_to(CV_DIR.resolve()) or (
                     master_cv is not None and target == master_cv
@@ -294,7 +300,7 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                 self._send_bytes(
                     target.read_bytes(),
                     "application/pdf",
-                    extra_headers={"Content-Disposition": f'inline; filename="{target.name}"'},
+                    extra_headers={"Content-Disposition": "inline; filename*=UTF-8''" + quote(target.name)},
                 )
                 return
 
@@ -647,7 +653,11 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                     return
 
                 if action == "cv-advice":
-                    cv = STATE.auto._resolve_cv_path(job)
+                    picked = str(body.get("cv") or "")
+                    if picked and picked not in list_cvs(STATE.profile, CV_DIR):
+                        self._send_json({"error": "Choose a CV from the list."}, status=400)
+                        return
+                    cv = STATE.auto._resolve_cv_path(job, cv_override=picked)
                     if not cv:
                         self._send_json({"error": "Add your CV under About you first."}, status=400)
                         return

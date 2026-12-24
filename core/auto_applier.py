@@ -39,7 +39,7 @@ from core.playbooks import (
     build_discover_prompt,
     detect_portal,
 )
-from core.scorer import is_engineering_role, score_and_route
+from core.scorer import is_engineering_role, matches_own_title, score_and_route
 from core.setup import WANTED_MIN_SCORE, unwanted, wanted
 
 FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I | re.S)
@@ -102,6 +102,7 @@ LIMIT_RESET_RE = re.compile(
     r"(?P<hour>\d{1,2})(?::(?P<minute>\d{2}))?\s*(?P<half>[ap]m)?(?:\s*\((?P<zone>[\w/+-]+)\))?",
     re.I,
 )
+LIMIT_JUST_RESET = timedelta(minutes=10)
 LIMIT_RETRY_SECONDS = 1800.0  # when the message gives no usable time
 
 
@@ -126,6 +127,8 @@ def claude_limit_reset(text: str, now: datetime | None = None) -> float | None:
             if reset < local - timedelta(days=1):
                 reset = reset.replace(year=reset.year + 1)
         elif reset <= local:
+            if local - reset < LIMIT_JUST_RESET:
+                return now.timestamp() + 60  # the worker finished just after the reset
             reset += timedelta(days=1)
     except (ValueError, KeyError, OSError):
         return fallback
@@ -354,7 +357,9 @@ class AutoApplyManager:
         harvester: Callable[[], dict[str, Any]] | None = None,
         discover_queries: Callable[[], list[dict[str, Any]]] | None = None,
         nato_preparer: Callable[[dict[str, Any]], str] | None = None,
+        setup_check: Callable[[], str] | None = None,
     ) -> None:
+        self._setup_check = setup_check
         self.root_dir = Path(root_dir).resolve()
         self.db = db
         self._profile_loader = profile_loader
@@ -370,7 +375,7 @@ class AutoApplyManager:
 
         self._state_lock = threading.Lock()
         self._browser_lock = threading.Lock()
-        self._qa_file_lock = threading.Lock()
+        self.qa_file_lock = threading.Lock()
         self._stop_event = threading.Event()
 
         self._running = False
@@ -602,13 +607,18 @@ class AutoApplyManager:
         if busy:
             return 5.0
         try:
-            problem = self._browser_problem()
+            problem = (self._setup_check() if self._setup_check else "") or self._browser_problem()
             if problem:
                 self._set_event(f"{problem} Checking again in a minute.")
                 return 60.0
 
             tracker = _GateTracker()
             self._drain_queued(tracker)
+            if tracker.limit and self._autopilot_on:
+                wait = max(60.0, self._limit_until - time.time())
+                with self._state_lock:
+                    self._next_cycle_at = time.time() + wait
+                return wait
             remaining = self._next_cycle_at - time.time()
             if remaining > 0 or not self._autopilot_on:
                 return remaining
@@ -767,13 +777,14 @@ class AutoApplyManager:
         self._limit_until = reset
         when = datetime.fromtimestamp(reset)
         day = "" if when.date() == datetime.now().date() else f"{when:%d %b} "
-        message = f"The Claude limit is used up. Continues at {day}{when:%H:%M} with the same job."
+        then = "Continues at {} with the same job." if self._autopilot_on else "It resets at {}. Start again after that."
+        message = f"The Claude limit is used up. {then.format(f'{day}{when:%H:%M}')}"
         self._set_event(message)
         return message
 
     def _drain_queued(self, tracker: _GateTracker) -> None:
         """Run what the user started or answered while the browser was busy."""
-        while not self._stop_event.is_set():
+        while not self._stop_event.is_set() and not tracker.limit:
             run = self.db.next_queued_run()
             if run is None:
                 return
@@ -792,7 +803,7 @@ class AutoApplyManager:
                 continue
             res = self._execute_apply_run(
                 run_id=run["id"], job=job, mode=run["mode"], engine=run["engine"], cv_path=cv_path,
-                human_answer=run["human_answer"] or None,
+                human_answer=run["human_answer"] or None, on_limit="queued",
             )
             tracker.record(detect_portal(job), res)
 
@@ -977,7 +988,6 @@ class AutoApplyManager:
                 "--permission-mode",
                 "dontAsk",
                 "--no-session-persistence",
-                prompt,
             ]
         else:
             cdp_endpoint = detect_cdp_endpoint()
@@ -1017,11 +1027,12 @@ class AutoApplyManager:
                 "--permission-mode",
                 "dontAsk",
                 "--no-session-persistence",
-                prompt,
             ]
 
         proc = subprocess.Popen(
             cmd,
+            # On stdin, because every user of the computer can read command-line arguments.
+            stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -1034,7 +1045,7 @@ class AutoApplyManager:
             self._active_proc = proc
 
         try:
-            stdout, stderr = proc.communicate(timeout=effective_timeout)
+            stdout, stderr = proc.communicate(input=prompt, timeout=effective_timeout)
             return proc.returncode, stdout or "", stderr or ""
         except subprocess.TimeoutExpired:
             self._terminate_active_proc()
@@ -1055,7 +1066,7 @@ class AutoApplyManager:
     def _append_learned_answer(self, question: str, answer: str, portal: str) -> None:
         if not answer.strip():
             return
-        with self._qa_file_lock:
+        with self.qa_file_lock:
             qa_data = self._get_qa_bank()
             if not isinstance(qa_data, dict):
                 qa_data = {}
@@ -1107,7 +1118,9 @@ class AutoApplyManager:
         engine: str,
         cv_path: str,
         human_answer: str | None = None,
+        on_limit: str = "cancelled",
     ) -> dict[str, Any]:
+        """Run one application. `on_limit` is the status the run gets if the Claude limit stopped it unsent."""
         portal = detect_portal(job)
         shot_dir = self.screenshots_root / f"run_{run_id}"
         shot_dir.mkdir(parents=True, exist_ok=True)
@@ -1134,6 +1147,12 @@ class AutoApplyManager:
             self._safe_update_run(run_id, status="failed", error_message=err_msg, mark_finished=True)
             self._set_event(f"Run #{run_id} failed: {err_msg}")
             return {"status": "failed", "error_message": err_msg, "run_id": run_id}
+
+        # A resumed run still has the screenshots of its first attempt. Only new ones say anything about this one.
+        earlier = {p: p.stat().st_mtime_ns for p in shot_dir.glob("*.png")}
+
+        def is_new(shot: Path) -> bool:
+            return shot.is_file() and earlier.get(shot) != shot.stat().st_mtime_ns
 
         profile = self._get_profile()
         qa_bank = self._get_qa_bank()
@@ -1169,7 +1188,7 @@ class AutoApplyManager:
                 return {"status": "failed", "error_message": err_msg, "run_id": run_id}
 
         # A page dump or screenshot means the worker got as far as opening the application.
-        opened_page = engine == "chrome" or any(shot_dir.glob("page-*")) or any(shot_dir.glob("*.png"))
+        opened_page = engine == "chrome" or any(shot_dir.glob("page-*")) or any(map(is_new, shot_dir.glob("*.png")))
         _clean_worker_files(shot_dir)
         raw_combined = stdout if not stderr else f"{stdout}\n\n[STDERR]\n{stderr}"
         parsed = parse_tagged_json(stdout, APPLY_RESULT_START, APPLY_RESULT_END)
@@ -1181,10 +1200,12 @@ class AutoApplyManager:
             shots = _collect_screenshots(shot_dir, [])
             limit = self._note_limit(f"{stdout}\n{stderr}")
             # The worker saves pre_submit.png before it presses Submit, so without it nothing was sent.
-            if limit and not (mode == "auto_submit" and (shot_dir / "pre_submit.png").is_file()):
+            # The chrome engine cannot save files there, so its runs may always have been sent.
+            may_be_sent = mode == "auto_submit" and (engine == "chrome" or is_new(shot_dir / "pre_submit.png"))
+            if limit and not may_be_sent:
                 self._safe_update_run(
-                    run_id, status="cancelled", error_message=limit, raw_output=raw_combined[-20000:],
-                    screenshots=shots, mark_finished=True,
+                    run_id, status=on_limit, error_message=limit, raw_output=raw_combined[-20000:],
+                    screenshots=shots, mark_finished=on_limit == "cancelled",
                 )
                 return {"status": "cancelled", "limit": limit, "error_message": limit, "run_id": run_id}
             # The worker may have pressed Submit before it died. Retrying could apply twice.
@@ -1394,6 +1415,13 @@ class AutoApplyManager:
             self._wake.set()
             return {"ok": True, "queued": True, "run_id": run_id, "job_id": job["id"], "mode": norm_mode}
 
+        # An item under "Needs you" stays there if the Claude limit stops it.
+        on_limit = "cancelled"
+        if existing_run_id is not None:
+            before = self.db.get_run(run_id)
+            if before and str(before["status"]).startswith("paused_"):
+                on_limit = str(before["status"])
+
         def _worker() -> None:
             try:
                 self._execute_apply_run(
@@ -1403,6 +1431,7 @@ class AutoApplyManager:
                     engine=norm_engine,
                     cv_path=cv_path,
                     human_answer=human_answer,
+                    on_limit=on_limit,
                 )
                 with self._state_lock:
                     self._processed_in_batch = 1
@@ -1820,7 +1849,7 @@ class AutoApplyManager:
                 continue
             title = str(item.get("title") or "").strip()
             company = str(item.get("company") or "").strip() or f"{portal_norm.title()} Employer"
-            if not title or not is_engineering_role(title):
+            if not title or not (is_engineering_role(title) or matches_own_title(title, profile)):
                 continue
 
             location = str(item.get("location") or ("Turkey" if portal_norm == "kariyer" else "")).strip()

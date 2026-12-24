@@ -37,11 +37,15 @@ def is_example(profile: dict[str, Any]) -> bool:
     return not email or email.endswith("@example.com")
 
 
+def _full(path: Any) -> str:
+    return str(Path(str(path)).expanduser()) if path else ""
+
+
 def configured_cvs(profile: dict[str, Any]) -> list[str]:
     paths = [profile.get("master_cv")]
     for tracks in (profile.get("cvs") or {}).values():
         paths.extend(tracks.values())
-    return list(dict.fromkeys(str(p) for p in paths if p))
+    return list(dict.fromkeys(_full(p) for p in paths if p))
 
 
 def setup_problem(profile: dict[str, Any]) -> str:
@@ -56,7 +60,7 @@ def setup_problem(profile: dict[str, Any]) -> str:
 def list_cvs(profile: dict[str, Any], cv_dir: Path) -> list[str]:
     """Every PDF the user can pick: their CV folder, uploads, and files already in use."""
     found: list[str] = [p for p in configured_cvs(profile) if Path(p).is_file()]
-    for root in (Path(str(profile.get("cv_root") or cv_dir)), cv_dir):
+    for root in (Path(_full(profile.get("cv_root")) or cv_dir), cv_dir):
         if root.is_dir():
             found.extend(str(p) for p in sorted(root.rglob("*.pdf"))[:100])
     return list(dict.fromkeys(found))
@@ -109,7 +113,8 @@ def about_you(profile: dict[str, Any], qa_bank: dict[str, Any], cv_dir: Path) ->
         "learned_answers": [] if example else qa_bank.get("learned_answers") or [],
     }
     cvs = profile.get("cvs") or {}
-    usable = lambda p: str(p) if p and Path(p).is_file() else ""
+    # A file that cannot be found right now stays chosen: it may be on a drive that is not connected.
+    usable = lambda p: "" if example and not Path(_full(p)).is_file() else _full(p)
     return {
         "identity": identity,
         "education": [] if example else profile.get("education") or [],
@@ -160,6 +165,8 @@ def save_about_you(
         identity["phone_digits"] = re.sub(r"\D", "", identity.get("phone", ""))
     if identity.get("location") != old.get("location"):
         parts = [p.strip() for p in identity.get("location", "").split(",") if p.strip()]
+        if len(parts) == 1:
+            raise ValueError("Enter your city and country, for example: Ankara, Turkey.")
         identity.update(city=parts[0] if parts else "", country=parts[-1] if parts else "")
 
     new = {**profile, "identity": identity}
@@ -177,7 +184,7 @@ def save_about_you(
         **{key: _texts(guidance.get(key) or []) for key in ("want_companies", "avoid_companies", "avoid_words", "search_titles")},
     }
 
-    allowed = set(list_cvs(profile, cv_dir))
+    allowed = {*list_cvs(profile, cv_dir), *([] if example else configured_cvs(profile))}
 
     def pick(path: Any) -> str:
         path = _text(path)
@@ -188,7 +195,7 @@ def save_about_you(
     new["master_cv"] = pick(sent.get("master_cv"))
     chosen = sent.get("cvs") or {}
     new["cvs"] = {t: {k: pick((chosen.get(t) or {}).get(k)) for k in TRACKS} for t in TIERS}
-    if not Path(str(profile.get("cv_root") or "")).is_dir() or not profile.get("cv_root"):
+    if not profile.get("cv_root") or (example and not Path(_full(profile["cv_root"])).is_dir()):
         new["cv_root"] = str(cv_dir)
 
     answers = sent.get("answers") or {}
@@ -202,10 +209,19 @@ def save_about_you(
                                ("Phone", "phone"), ("Location", "location"), ("LinkedIn", "linkedin"), ("GitHub", "github"))
         ]
     else:
-        field_of = {v: k for k, v in old.items() if v}
-        mirrored = [
-            {**q, "value": identity.get(field_of[q["value"]], "")}
-            for q in qa_bank.get("quick_fields") or [] if q["value"] in field_of
+        mirrored = []
+        for q in qa_bank.get("quick_fields") or []:
+            same = [k for k, v in old.items() if v and v == q["value"]]  # full_name comes before ascii_name
+            if same:
+                field = "ascii_name" if "ascii_name" in same and "ascii" in q["label"].casefold() else same[0]
+                mirrored.append({**q, "value": identity.get(field, "")})
+    learned = pairs(answers.get("learned_answers"), "question", "answer")
+    # Answers given to a paused application after the page was opened are not on the page, so they are kept.
+    on_page = {x["question"] for x in learned} | set(_texts(answers.get("learned_loaded") or [], 10000))
+    if "learned_loaded" in answers and not example:
+        learned += [
+            {"question": x["question"], "answer": x["answer"]}
+            for x in qa_bank.get("learned_answers") or [] if x["question"] not in on_page
         ]
     before = {x["question"]: x for x in qa_bank.get("learned_answers") or []}
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
@@ -216,7 +232,7 @@ def save_about_you(
         "auto_answers": {str(k): _text(v) for k, v in (answers.get("auto_answers") or {}).items() if _text(v)},
         "learned_answers": [
             {"portal": "generic", "added_at": now, **before.get(x["question"], {}), **x}
-            for x in pairs(answers.get("learned_answers"), "question", "answer")
+            for x in learned
         ],
     }
     return new, new_qa
@@ -253,7 +269,7 @@ def with_own_searches(companies: dict[str, Any], profile: dict[str, Any]) -> dic
     turkey = _ascii(country).casefold() in ("turkey", "turkiye")
     area = {"region": "TR", "tier": "general"} if turkey else {"region": "Global", "tier": "global"}
     out = dict(companies)
-    own = [{"name": f"LinkedIn · {t}", "keywords": t, "location": country, **area} for t in titles]
+    own = [{"name": f"LinkedIn · {t}", "keywords": t, "location": country, "own": True, **area} for t in titles]
     out["linkedin_queries"] = own + list(companies.get("linkedin_queries") or [])
     out["linkedin_easy_apply_queries"] = [
         {
