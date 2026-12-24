@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""Command-line utility for harvesting jobs, running Claude Computer-Use Auto-Applier, and managing runs."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+import time
+from typing import Any
+
+from core.auto_applier import AutoApplyManager
+from core.db import JobDB, VALID_RUN_STATUSES
+from core.harvester import harvest_all
+from core.mcp_config import launch_login_browser, preflight_check
+
+ROOT_DIR = Path(__file__).resolve().parent
+CONFIG_DIR = ROOT_DIR / "config"
+DB_PATH = ROOT_DIR / "data" / "applications.db"
+
+
+def load_json(name: str) -> dict[str, Any]:
+    path = CONFIG_DIR / name
+    if not path.is_file():
+        example = path.with_suffix(".example.json").name
+        raise SystemExit(f"Missing config/{name}. Copy config/{example} to config/{name} and fill in your own details.")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def get_automation_cfg(profile: dict[str, Any]) -> dict[str, Any]:
+    raw = profile.get("automation") if isinstance(profile, dict) else {}
+    if not isinstance(raw, dict):
+        raw = {}
+    cfg: dict[str, Any] = dict(raw)
+    if "browser_executable" in raw and "preferred_browser" not in cfg:
+        cfg["preferred_browser"] = raw["browser_executable"]
+    if "cooldown_min_sec" in raw and "cooldown_min" not in cfg:
+        cfg["cooldown_min"] = raw["cooldown_min_sec"]
+    if "cooldown_max_sec" in raw and "cooldown_max" not in cfg:
+        cfg["cooldown_max"] = raw["cooldown_max_sec"]
+    if "claude_timeout_sec" in raw and "apply_timeout_seconds" not in cfg:
+        cfg["apply_timeout_seconds"] = raw["claude_timeout_sec"]
+    auto_file = CONFIG_DIR / "automation.json"
+    if auto_file.is_file():
+        try:
+            override = json.loads(auto_file.read_text(encoding="utf-8"))
+            if isinstance(override, dict):
+                cfg.update(override)
+        except Exception:
+            pass
+    return cfg
+
+
+def build_auto_manager(db: JobDB) -> AutoApplyManager:
+    return AutoApplyManager(
+        root_dir=ROOT_DIR,
+        db=db,
+        profile_loader=lambda: load_json("profile.json"),
+        qa_bank_loader=lambda: load_json("qa_bank.json"),
+        automation_cfg_loader=lambda: get_automation_cfg(load_json("profile.json")),
+        qa_bank_path=CONFIG_DIR / "qa_bank.json",
+    )
+
+
+def _print_runs_table(runs: list[dict[str, Any]]) -> None:
+    if not runs:
+        print("No automation runs found.")
+        return
+    hdr = f"{'ID':>4s}  {'STATUS':15s}  {'PORTAL':10s}  {'MODE':15s}  {'COMPANY':18s}  {'TITLE':32s}  {'INFO'}"
+    print(hdr)
+    print("-" * len(hdr))
+    for r in runs:
+        info = ""
+        if r.get("question_needed"):
+            info = f"Q: {r['question_needed'][:60]}"
+        elif r.get("confirmation_text"):
+            info = f"OK: {r['confirmation_text'][:60]}"
+        elif r.get("error_message"):
+            info = f"ERR: {r['error_message'][:60]}"
+        shots = r.get("screenshots") or []
+        if shots:
+            info = f"{info} [{len(shots)} shot(s)]".strip()
+        print(
+            f"{int(r['id']):4d}  "
+            f"{str(r.get('status') or ''):15s}  "
+            f"{str(r.get('portal') or ''):10s}  "
+            f"{str(r.get('mode') or ''):15s}  "
+            f"{str(r.get('company') or '')[:18]:18s}  "
+            f"{str(r.get('title') or '')[:32]:32s}  "
+            f"{info}"
+        )
+
+
+def cmd_preflight(db: JobDB) -> None:
+    profile = load_json("profile.json")
+    cfg = get_automation_cfg(profile)
+    preferred = str(cfg.get("preferred_browser") or "/usr/bin/brave")
+    max_per_day = int(cfg.get("max_per_day") or 25)
+    pf = preflight_check(ROOT_DIR, profile, preferred_browser=preferred)
+    applied_today = db.count_automated_applied_today()
+    paused = db.list_paused_runs()
+
+    def _badge(ok: bool, warn: bool = False) -> str:
+        if ok:
+            return "[  OK  ]"
+        return "[ WARN ]" if warn else "[ FAIL ]"
+
+    bp = pf["browser_profile"]
+    cvs = pf["cvs"]
+
+    print("=== Application Optimizer · Auto-Applier Preflight ===")
+    print(f"{_badge(pf['claude']['ok'])} Claude CLI        : {pf['claude']['path'] or 'Not found in PATH'}")
+    print(f"{_badge(pf['npx']['ok'])} npx (Playwright)  : {pf['npx']['path'] or 'Not found in PATH'}")
+    print(f"{_badge(pf['browser']['ok'])} Browser Binary    : {pf['browser']['path'] or 'No Brave/Chromium found'}")
+    cookie_state = "cookies saved" if bp["has_cookies"] else "no cookies yet (run browser-login)"
+    lock_state = f"LOCKED ({bp['lock_reason']})" if bp["locked"] else "unlocked"
+    print(f"{_badge(bp['has_cookies'] and not bp['locked'], warn=True)} Browser Profile   : {cookie_state} | {lock_state}")
+    print(f"         Profile Dir       : {bp['path']}")
+    print(f"{_badge(cvs['ok'])} CV PDFs           : {cvs['existing']}/{cvs['total']} present")
+    if cvs["missing"]:
+        for m in cvs["missing"]:
+            print(f"         Missing CV        : {m}")
+    cap_ok = applied_today < max_per_day
+    print(f"{_badge(cap_ok, warn=not cap_ok)} Daily Auto Cap    : {applied_today} / {max_per_day} applied today")
+    print(f"{_badge(len(paused) == 0, warn=True)} Paused Runs       : {len(paused)} waiting for attention")
+
+    if pf["warnings"]:
+        print("\nWarnings:")
+        for w in pf["warnings"]:
+            print(f"  - {w}")
+
+    print("\nOverall Status:", "READY" if pf["ready"] else "NOT READY (resolve FAIL items above)")
+    if not pf["ready"]:
+        sys.exit(1)
+
+
+def cmd_browser_login(args: argparse.Namespace) -> None:
+    profile = load_json("profile.json")
+    cfg = get_automation_cfg(profile)
+    preferred = str(cfg.get("preferred_browser") or "/usr/bin/brave")
+    urls = None
+    if args.urls:
+        urls = [u.strip() for chunk in args.urls for u in chunk.split(",") if u.strip()]
+    res = launch_login_browser(ROOT_DIR, preferred_browser=preferred, urls=urls)
+    if not res.get("ok"):
+        print(f"ERROR: {res.get('error')}", file=sys.stderr)
+        sys.exit(1)
+    print("Launched persistent Login Browser:")
+    print(f"  Browser     : {res.get('browser')}")
+    print(f"  PID         : {res.get('pid')}")
+    print(f"  Profile Dir : {res.get('profile_dir')}")
+    print(f"  URLs        : {', '.join(res.get('urls') or [])}")
+    print("\nNext steps:")
+    print("  1. Sign in to LinkedIn and Kariyer.net inside the opened window.")
+    print("  2. Close that browser window completely before running `discover`, `apply`, or `auto-apply`.")
+
+
+def cmd_discover(args: argparse.Namespace, db: JobDB) -> None:
+    companies = load_json("companies.json")
+    mgr = build_auto_manager(db)
+    portal = args.portal.strip().lower()
+    query_url = (args.url or "").strip()
+    query_name = (args.name or "").strip()
+
+    if portal == "kariyer" and not query_url:
+        presets = companies.get("kariyer_queries") or []
+        if presets:
+            idx = args.query_index
+            if idx < 0 or idx >= len(presets):
+                print(
+                    f"ERROR: --query-index {idx} out of range (0..{len(presets) - 1}). Available presets:",
+                    file=sys.stderr,
+                )
+                for i, p in enumerate(presets):
+                    print(f"  [{i}] {p.get('name')} -> {p.get('url')}", file=sys.stderr)
+                sys.exit(1)
+            chosen = presets[idx]
+            query_url = str(chosen.get("url") or "")
+            if not query_name:
+                query_name = str(chosen.get("name") or "")
+
+    print(f"Starting {portal} discovery via {args.engine} (max_jobs={args.max_jobs})...")
+    if query_name:
+        print(f"  Query : {query_name}")
+    if query_url:
+        print(f"  URL   : {query_url}")
+
+    res = mgr.discover_portal_sync(
+        portal=portal,
+        query_url=query_url,
+        query_name=query_name,
+        max_jobs=args.max_jobs,
+        engine=args.engine,
+    )
+
+    status = res.get("status", "failed")
+    if status in ("paused_login", "paused_captcha"):
+        print(f"\n[PAUSED: {status}] {res.get('error')}")
+        if status == "paused_login":
+            print("Action: Run `python3 cli.py browser-login`, sign in, close the window, then re-run `discover`.")
+        else:
+            print("Action: Complete the CAPTCHA/verification manually in the browser, then retry later.")
+        sys.exit(2)
+
+    if not res.get("ok"):
+        print(f"\nERROR ({status}): {res.get('error')}", file=sys.stderr)
+        sys.exit(1)
+
+    jobs = res.get("jobs") or []
+    print(f"\nDiscovery complete: {len(jobs)} engineering roles | inserted={res['inserted']} updated={res['updated']}")
+    for j in jobs:
+        cv_name = Path(j["cv_path"]).name if j.get("cv_path") else "-"
+        print(f"  [{j['score']:3d}] ({j['track']:9s}) {j['company'][:18]:18s} | {j['title'][:42]:42s} | {cv_name}")
+
+
+def cmd_apply(args: argparse.Namespace, db: JobDB) -> None:
+    mgr = build_auto_manager(db)
+    job = db.get_job(args.job_id)
+    if not job:
+        print(f"ERROR: Job ID {args.job_id} not found.", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"Launching Claude Computer-Use Auto-Apply for Job #{job['id']}: {job['company']} — {job['title']}")
+    print(f"  Mode   : {args.mode}")
+    print(f"  Engine : {args.engine}")
+    if args.cv:
+        print(f"  CV     : {args.cv}")
+
+    res = mgr.apply_single_async(
+        job_id=args.job_id,
+        mode=args.mode,
+        cv_override=args.cv,
+        engine=args.engine,
+    )
+    if not res.get("ok"):
+        print(f"ERROR: {res.get('error')}", file=sys.stderr)
+        sys.exit(1)
+
+    run_id = int(res["run_id"])
+    print(f"  Run ID : #{run_id} (CV: {res.get('cv_used')})")
+
+    last_event = ""
+    try:
+        while True:
+            st = mgr.get_status()
+            ev = st.get("last_event") or ""
+            if ev != last_event:
+                print(f"  {ev}", flush=True)
+                last_event = ev
+            if not st.get("apply_running"):
+                break
+            time.sleep(1.5)
+    except KeyboardInterrupt:
+        print("\nInterrupted! Stopping active browser worker...", flush=True)
+        mgr.stop_queue(force=True)
+        time.sleep(1.0)
+
+    run = db.get_run(run_id)
+    if not run:
+        print(f"Run #{run_id} finished.")
+        return
+
+    print("\n=== Run Summary ===")
+    print(f"  Run ID : #{run['id']}")
+    print(f"  Status : {run['status']}")
+    print(f"  Portal : {run['portal']}")
+    print(f"  CV Used: {run['cv_used']}")
+    if run.get("confirmation_text"):
+        print(f"  Confirm: {run['confirmation_text']}")
+    if run.get("error_message"):
+        print(f"  Error  : {run['error_message']}")
+    if run.get("question_needed"):
+        print(f"  Question Needed:\n    {run['question_needed']}")
+        print("  -> Answer & resume via the Web Dashboard (`http://127.0.0.1:8787` -> Auto-Apply).")
+    shots = run.get("screenshots") or []
+    if shots:
+        print(f"  Screenshots ({len(shots)}):")
+        for s in shots:
+            print(f"    - {s}")
+
+
+def cmd_auto_apply(args: argparse.Namespace, db: JobDB) -> None:
+    mgr = build_auto_manager(db)
+    raw_sources = (args.sources or "all").strip().lower()
+    sources = None if raw_sources in ("", "all") else [s.strip() for s in raw_sources.split(",") if s.strip()]
+
+    existing_runs = db.list_runs(limit=1)
+    before_max_id = int(existing_runs[0]["id"]) if existing_runs else 0
+
+    res = mgr.start_queue(
+        mode=args.mode,
+        sources=sources,
+        min_score=args.min_score,
+        max_count=args.max_count,
+        only_shortlisted=args.shortlisted_only,
+        cooldown_min=args.cooldown_min,
+        cooldown_max=args.cooldown_max,
+        engine=args.engine,
+        cv_override=args.cv,
+    )
+    if not res.get("ok"):
+        print(f"ERROR: {res.get('error')}", file=sys.stderr)
+        sys.exit(1)
+
+    print(
+        f"Autopilot queue started: {res['queued']} job(s) | mode={res['mode']} | "
+        f"engine={res['engine']} | min_score={args.min_score}"
+    )
+    print("Press Ctrl+C once for graceful stop (finishes active step), twice to force-kill.\n")
+
+    last_event = ""
+    sigint_count = 0
+    while True:
+        try:
+            st = mgr.get_status()
+            ev = st.get("last_event") or ""
+            if ev != last_event:
+                progress = f"[{st.get('processed_in_batch', 0)}/{st.get('max_in_batch', 0)}]"
+                print(f"{progress} {ev}", flush=True)
+                last_event = ev
+            if not st.get("apply_running"):
+                break
+            time.sleep(2.0)
+        except KeyboardInterrupt:
+            sigint_count += 1
+            if sigint_count == 1:
+                print("\n[Ctrl+C] Graceful stop requested (press Ctrl+C again to force stop)...", flush=True)
+                mgr.stop_queue(force=False)
+            else:
+                print("\n[Ctrl+C] Force stopping active browser worker...", flush=True)
+                mgr.stop_queue(force=True)
+                time.sleep(1.0)
+                break
+
+    batch_runs = [r for r in db.list_runs(limit=max(50, args.max_count + 10)) if int(r["id"]) > before_max_id]
+    batch_runs.reverse()
+    print("\n=== Autopilot Batch Summary ===")
+    _print_runs_table(batch_runs)
+    st_final = mgr.get_status()
+    print(f"\nApplied today: {st_final['applied_today']} / {st_final['max_per_day']} | Paused runs: {len(st_final['paused_runs'])}")
+
+
+def cmd_runs(args: argparse.Namespace, db: JobDB) -> None:
+    st_filter = (args.status or "all").strip().lower()
+    if st_filter == "paused":
+        runs = db.list_paused_runs()[: args.limit]
+    else:
+        if st_filter != "all" and st_filter not in VALID_RUN_STATUSES:
+            print(
+                f"ERROR: Invalid status '{st_filter}'. Use 'all', 'paused', or one of: {', '.join(VALID_RUN_STATUSES)}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        runs = db.list_runs(status="" if st_filter == "all" else st_filter, limit=args.limit)
+    _print_runs_table(runs)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Application Optimizer CLI")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_harv = sub.add_parser("harvest", help="Harvest open roles (all, TR, NATO, linkedin, ats, public)")
+    p_harv.add_argument("--min-score", type=int, default=38)
+    p_harv.add_argument("--mode", default="all", help="all, TR, NATO, linkedin, ats, public")
+
+    p_top = sub.add_parser("top", help="Show top scored jobs")
+    p_top.add_argument("--limit", type=int, default=20)
+    p_top.add_argument("--region", default="all")
+    p_top.add_argument("--track", default="all")
+
+    sub.add_parser("export", help="Export tracker to data/applications_export.csv")
+
+    sub.add_parser("preflight", help="Check Claude CLI, npx, browser, profile cookies, CVs, and daily cap")
+
+    p_login = sub.add_parser("browser-login", help="Launch persistent Brave/Chromium window to log into portals once")
+    p_login.add_argument("--urls", nargs="*", help="Optional custom URLs (defaults to LinkedIn + Kariyer.net)")
+
+    p_disc = sub.add_parser("discover", help="Discover jobs via logged-in Claude browser session (Kariyer.net / LinkedIn)")
+    p_disc.add_argument("--portal", choices=["kariyer", "linkedin"], default="kariyer")
+    p_disc.add_argument("--query-index", type=int, default=0, help="Preset index from config/companies.json kariyer_queries")
+    p_disc.add_argument("--url", default="", help="Custom search results URL")
+    p_disc.add_argument("--name", default="", help="Custom label for the discovery query")
+    p_disc.add_argument("--max-jobs", type=int, default=15)
+    p_disc.add_argument("--engine", choices=["playwright_mcp", "chrome"], default="playwright_mcp")
+
+    p_apply = sub.add_parser("apply", help="Apply to a single job via Claude Computer-Use")
+    p_apply.add_argument("--job-id", type=int, required=True)
+    p_apply.add_argument("--mode", choices=["draft_and_pause", "auto_submit"], default="draft_and_pause")
+    p_apply.add_argument("--cv", default="", help="Optional path to specific CV PDF override")
+    p_apply.add_argument("--engine", choices=["playwright_mcp", "chrome"], default="playwright_mcp")
+
+    p_auto = sub.add_parser("auto-apply", help="Run background autopilot queue across matching jobs")
+    p_auto.add_argument("--mode", choices=["draft_and_pause", "auto_submit"], default="auto_submit")
+    p_auto.add_argument("--sources", default="all", help="all or comma-separated: linkedin,kariyer,ats,baykar")
+    p_auto.add_argument("--min-score", type=int, default=65)
+    p_auto.add_argument("--max", dest="max_count", type=int, default=10, help="Max jobs in this batch")
+    p_auto.add_argument("--shortlisted-only", action="store_true")
+    p_auto.add_argument("--cooldown-min", type=int, default=35)
+    p_auto.add_argument("--cooldown-max", type=int, default=65)
+    p_auto.add_argument("--engine", choices=["playwright_mcp", "chrome"], default="playwright_mcp")
+    p_auto.add_argument("--cv", default="", help="Optional CV PDF override for all queued jobs")
+
+    p_runs = sub.add_parser("runs", help="List recent automation runs")
+    p_runs.add_argument("--status", default="all", help="all, paused, or a specific run status")
+    p_runs.add_argument("--limit", type=int, default=20)
+
+    sub.add_parser("clear-history", help="Delete finished run records and their screenshots")
+
+    args = parser.parse_args()
+    db = JobDB(DB_PATH)
+
+    if args.cmd == "harvest":
+        profile = load_json("profile.json")
+        companies = load_json("companies.json")
+        res = harvest_all(companies, profile, mode=args.mode, min_score=args.min_score)
+        up = db.upsert_jobs(res["jobs"])
+        print(f"Harvested {res['count']} matching jobs | inserted={up['inserted']} updated={up['updated']}")
+        if res["errors"]:
+            print("Errors:", res["errors"])
+        print("Stats:", db.stats())
+
+    elif args.cmd == "top":
+        jobs = db.list_jobs(region=args.region, track=args.track, limit=args.limit)
+        for j in jobs:
+            cv_name = Path(j["cv_path"]).name if j["cv_path"] else "-"
+            print(f"#{j['id']:4d} [{j['score']:3d}] ({j['track']:9s}) {j['company'][:16]:16s} | {j['title'][:44]:44s} | {j['location'][:22]:22s} | {cv_name}")
+
+    elif args.cmd == "export":
+        out = ROOT_DIR / "data" / "applications_export.csv"
+        out.write_text(db.export_csv(), encoding="utf-8")
+        print(f"Exported to {out}")
+
+    elif args.cmd == "preflight":
+        cmd_preflight(db)
+
+    elif args.cmd == "browser-login":
+        cmd_browser_login(args)
+
+    elif args.cmd == "discover":
+        cmd_discover(args, db)
+
+    elif args.cmd == "apply":
+        cmd_apply(args, db)
+
+    elif args.cmd == "auto-apply":
+        cmd_auto_apply(args, db)
+
+    elif args.cmd == "clear-history":
+        print(f"Removed {build_auto_manager(db).clear_history()} run record(s).")
+
+    elif args.cmd == "runs":
+        cmd_runs(args, db)
+
+
+if __name__ == "__main__":
+    main()

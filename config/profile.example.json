@@ -1,0 +1,75 @@
+{
+  "identity": {
+    "full_name": "Ada Example",
+    "ascii_name": "Ada Example",
+    "first_name": "Ada",
+    "last_name": "Example",
+    "email": "ada@example.com",
+    "phone": "+900000000000",
+    "phone_digits": "900000000000",
+    "location": "Ankara, Turkey",
+    "city": "Ankara",
+    "country": "Turkey",
+    "nationality": "Turkish",
+    "availability": "Two weeks after an offer",
+    "website": "https://example.com",
+    "linkedin": "https://www.linkedin.com/in/example/",
+    "github": "https://github.com/example",
+    "huggingface": "",
+    "google_scholar": "",
+    "orcid": ""
+  },
+  "education": [
+    {
+      "degree": "B.Sc. in Software Engineering",
+      "institution": "Example University, Ankara, Turkey",
+      "dates": "Sep 2018 - Jun 2022",
+      "gpa": "3.50 / 4.00"
+    }
+  ],
+  "experience_summary": [
+    "Software Engineer, Example Ltd, Ankara (Aug 2022 - Present): Built the billing API in Python and PostgreSQL; cut nightly job time from 40 to 6 minutes."
+  ],
+  "embedded_and_systems": [
+    "Weather station on STM32F401: C drivers for I2C and UART."
+  ],
+  "certifications": [
+    "Example Cloud Certificate"
+  ],
+  "cv_root": "/home/you/cvs",
+  "master_cv": "/home/you/cvs/master.pdf",
+  "cvs": {
+    "general": {
+      "ai": "/home/you/cvs/general_ai.pdf",
+      "cyber": "/home/you/cvs/general_cyber.pdf",
+      "devsecops": "/home/you/cvs/general_devsecops.pdf",
+      "software": "/home/you/cvs/general_software.pdf",
+      "embedded": "/home/you/cvs/general_embedded.pdf"
+    },
+    "global": {
+      "ai": "/home/you/cvs/global_ai.pdf",
+      "cyber": "/home/you/cvs/global_cyber.pdf",
+      "devsecops": "/home/you/cvs/global_devsecops.pdf",
+      "software": "/home/you/cvs/global_software.pdf",
+      "embedded": "/home/you/cvs/global_embedded.pdf"
+    },
+    "nato": {
+      "ai": "/home/you/cvs/nato_ai.pdf",
+      "cyber": "/home/you/cvs/nato_cyber.pdf",
+      "devsecops": "/home/you/cvs/nato_devsecops.pdf",
+      "software": "/home/you/cvs/nato_software.pdf",
+      "embedded": "/home/you/cvs/nato_embedded.pdf"
+    }
+  },
+  "automation": {
+    "default_mode": "draft_and_pause",
+    "default_engine": "playwright_mcp",
+    "model": "sonnet",
+    "browser_executable": "/usr/bin/brave",
+    "max_per_run": 50,
+    "max_per_day": 50,
+    "cooldown_min_sec": 35,
+    "cooldown_max_sec": 65,
+    "claude_timeout_sec": 360
+  }
+}

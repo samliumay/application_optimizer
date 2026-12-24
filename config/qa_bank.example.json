@@ -1,0 +1,49 @@
+{
+  "quick_fields": [
+    {
+      "label": "Full Name",
+      "value": "Ada Example"
+    },
+    {
+      "label": "Email",
+      "value": "ada@example.com"
+    },
+    {
+      "label": "Phone",
+      "value": "+900000000000"
+    },
+    {
+      "label": "Location",
+      "value": "Ankara, Turkey"
+    },
+    {
+      "label": "LinkedIn",
+      "value": "https://www.linkedin.com/in/example/"
+    }
+  ],
+  "standard_answers": [
+    {
+      "label": "Short Bio (2 sentences)",
+      "value": "Software engineer with three years of backend work in Python and PostgreSQL. I currently build billing systems at Example Ltd."
+    },
+    {
+      "label": "Work Authorization (Turkey / Remote)",
+      "value": "Turkish citizen, authorized to work in Turkey without sponsorship."
+    }
+  ],
+  "auto_answers": {
+    "years_of_experience": "3",
+    "education_level": "Bachelor's degree, completed Jun 2022",
+    "english_proficiency": "Professional working proficiency",
+    "turkish_proficiency": "Native",
+    "work_auth_turkey": "Yes, no sponsorship required",
+    "work_auth_eu_uk_us": "Requires visa sponsorship",
+    "willing_to_relocate": "Yes",
+    "work_mode_preference": "Hybrid, Remote, or On-site",
+    "notice_period_en": "Two weeks",
+    "notice_period_tr": "İki hafta",
+    "eeo_policy": "Decline to self-identify on all voluntary demographic fields",
+    "salary_policy": "Enter Negotiable / Görüşülür where allowed; never invent a number. If only a number is accepted, treat it as an unknown fact."
+  },
+  "learned_answers": []
+}

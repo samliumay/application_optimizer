@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application Optimizer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <strong class="name">Application Optimizer</strong>
+  <nav class="tabs" aria-label="Views">
+    <button data-act="view" data-view="autopilot" aria-current="page">Auto-Apply</button>
+    <button data-act="view" data-view="human">Apply yourself <span id="humanTotal" class="count"></span></button>
+    <button data-act="view" data-view="jobs">Jobs <span id="jobTotal" class="count"></span></button>
+  </nav>
+  <div class="tools">
+    <button data-act="login">Login Browser</button>
+    <button data-act="open" data-dialog="answersDialog">My answers</button>
+    <button data-act="open" data-dialog="addDialog">Add job</button>
+  </div>
+</header>
+
+<main id="autopilotView">
+  <section class="hero" id="hero" data-state="off">
+    <div class="hero-row">
+      <div>
+        <h1 id="heroTitle">Loading</h1>
+        <p id="heroText" aria-live="polite"></p>
+      </div>
+      <button id="powerBtn" class="power" data-act="power" disabled>Turn on</button>
+    </div>
+    <div class="day" id="day" role="img" aria-label=""></div>
+    <p class="day-text" id="dayText"></p>
+    <div id="problems"></div>
+  </section>
+
+  <div class="columns">
+    <div class="main-col">
+      <section id="waitSection" hidden>
+        <h2>Needs you <span id="waitCount" class="count"></span></h2>
+        <div id="waiting"></div>
+      </section>
+      <section>
+        <div class="head-row">
+          <h2>History</h2>
+          <button class="quiet" id="clearBtn" data-act="clear">Clear history</button>
+        </div>
+        <div id="history"></div>
+      </section>
+    </div>
+
+    <aside>
+      <form id="settings" class="settings">
+        <h2>Settings</h2>
+        <label>Where to apply<select name="region">
+          <option value="turkey">Only in Turkey</option><option value="turkey_first">Turkey first, then abroad</option><option value="all">Everywhere</option>
+        </select></label>
+        <label>Minimum match score<input name="min_score" type="number" min="0" max="100" required></label>
+        <label>Minimum score on Kariyer.net<input name="kariyer_min_score" type="number" min="0" max="100" required></label>
+        <label>Applications per day<input name="max_per_day" type="number" min="1" max="100" required></label>
+        <label>Per company, every 30 days<input name="max_per_company" type="number" min="0" max="50" required></label>
+        <label>Look for new jobs every (hours)<input name="interval_hours" type="number" min="1" max="48" required></label>
+        <fieldset>
+          <legend>Apply to jobs from</legend>
+          <label class="check"><input type="checkbox" name="source" value="ats"> Greenhouse, Lever, Ashby</label>
+          <label class="check"><input type="checkbox" name="source" value="linkedin"> LinkedIn</label>
+          <label class="check"><input type="checkbox" name="source" value="kariyer"> Kariyer.net</label>
+          <label class="check"><input type="checkbox" name="source" value="baykar"> Baykar</label>
+          <label class="check"><input type="checkbox" name="source" value="other"> Other feeds and jobs you add</label>
+        </fieldset>
+        <label class="check"><input type="checkbox" name="only_shortlisted"> Only jobs I shortlisted</label>
+        <label class="check"><input type="checkbox" name="discover"> Search LinkedIn and Kariyer.net while logged in</label>
+        <label class="check"><input type="checkbox" name="easy_apply_first"> LinkedIn Easy Apply jobs first</label>
+        <label class="check"><input type="checkbox" name="prepare_nato"> Prepare NATO applications for me</label>
+        <button type="submit">Save settings</button>
+      </form>
+    </aside>
+  </div>
+</main>
+
+<main id="humanView" hidden>
+  <h1>Apply yourself</h1>
+  <p class="meta">Auto-apply cannot send these. Open the page, finish it, then press "I applied".</p>
+  <div id="human"></div>
+</main>
+
+<main id="jobsView" hidden>
+  <form class="filters" id="filters">
+    <input name="search" type="search" placeholder="Search company, title or skill" aria-label="Search jobs">
+    <select name="track" aria-label="Field">
+      <option value="all">All fields</option><option value="cyber">Cyber security</option><option value="ai">AI</option>
+      <option value="devsecops">DevSecOps</option><option value="software">Software</option><option value="embedded">Embedded</option>
+    </select>
+    <select name="region" aria-label="Region">
+      <option value="all">All regions</option><option value="TR">Turkey</option><option value="NATO">NATO</option><option value="EMEA">EMEA and remote</option>
+    </select>
+    <select name="status" aria-label="Status">
+      <option value="">Not skipped</option><option value="new">New</option><option value="shortlisted">Shortlisted</option>
+      <option value="applied">Applied</option><option value="interview">Interview</option><option value="offer">Offer</option>
+      <option value="rejected">Rejected</option><option value="skipped">Skipped</option><option value="all">Everything</option>
+    </select>
+    <label class="range">Score from <output id="scoreOut">45</output><input name="min_score" type="range" min="0" max="100" value="45"></label>
+    <span class="spacer"></span>
+    <select id="harvestMode" aria-label="Where to look for new jobs">
+      <option value="all">All sources</option><option value="TR">Turkey</option><option value="NATO">NATO</option><option value="linkedin">LinkedIn</option>
+    </select>
+    <button type="button" data-act="harvest">Find new jobs</button>
+    <a class="button" href="/api/export.csv">Export CSV</a>
+  </form>
+  <div class="split">
+    <div id="jobList" class="job-list"></div>
+    <article id="jobDetail" class="detail"><p class="empty">Select a job to see its match, CV and description.</p></article>
+  </div>
+</main>
+
+<dialog id="answersDialog">
+  <div class="head-row"><h2>My answers</h2><button data-act="close">Close</button></div>
+  <div id="answers"></div>
+</dialog>
+
+<dialog id="addDialog">
+  <form id="addForm">
+    <h2>Add job</h2>
+    <label>Company<input name="company" required></label>
+    <label>Job title<input name="title" required></label>
+    <label>Link to the job<input name="url" type="url" placeholder="https://"></label>
+    <label>Location<input name="location" placeholder="Ankara, Turkey"></label>
+    <label>CV version<select name="tier">
+      <option value="TR|general">General (Turkey)</option><option value="Global|global">Global</option><option value="EU|nato">NATO</option>
+    </select></label>
+    <label>Job description<textarea name="description" rows="5"></textarea></label>
+    <div class="actions"><button type="submit" class="primary">Add job</button><button type="button" data-act="close">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirmDialog">
+  <h2 id="confirmTitle"></h2>
+  <p id="confirmText"></p>
+  <div class="actions"><button id="confirmYes" class="primary"></button><button data-act="close">Cancel</button></div>
+</dialog>
+
+<dialog id="shotDialog" class="shot-dialog">
+  <div class="head-row"><h2>Screenshot</h2><button data-act="close">Close</button></div>
+  <img id="shotImg" alt="The application form as the worker saw it">
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

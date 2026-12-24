@@ -1,0 +1,427 @@
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const file = (p) => String(p || '').split('/').pop();
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+const shotUrl = (p) => `/api/auto/screenshot?path=${encodeURIComponent(p)}`;
+
+// "other" expands to every feed that has no checkbox of its own.
+const OTHER = ['arbeitnow', 'remotive', 'nato_unjobnet', 'manual'];
+const SOURCES = ['ats', 'linkedin', 'kariyer', 'baykar'];
+const STATUS = {
+  applied: ['Sent', 'sent'], already_applied: ['Already applied', 'sent'], failed: ['Failed', 'bad'],
+  skipped: ['Skipped', 'other'], cancelled: ['Cancelled', 'other'], running: ['Applying', 'other'], queued: ['Queued', 'other'],
+};
+const state = { meta: null, jobs: [], job: null, status: null, drafts: {}, waitSig: '', humanSig: '', human: [], histSig: '', loadSeq: 0, jobSeq: 0, settingsDirty: false, seenSent: null };
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok || data.ok === false || data.error) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text; el.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 5000);
+}
+
+function confirmThen(title, text, yes) {
+  $('confirmTitle').textContent = title; $('confirmText').textContent = text; $('confirmYes').textContent = yes;
+  const dlg = $('confirmDialog');
+  return new Promise((resolve) => {
+    let ok = false;
+    $('confirmYes').onclick = () => { ok = true; dlg.close(); };
+    dlg.addEventListener('close', () => resolve(ok), { once: true });
+    dlg.showModal();
+  });
+}
+
+// ---------- Auto-Apply ----------
+function heroCopy(st) {
+  const ap = st.autopilot, job = st.current_job;
+  const event = String(st.last_event || '').replace(/^\[[\d:]+\] /, '');
+  if (job) return ['busy', `Applying to ${job.company}`, job.title];
+  if (ap.phase === 'preparing') return ['busy', 'Preparing NATO applications', event];
+  if (st.discover_running || ap.phase === 'harvesting') return ['busy', 'Looking for new jobs', event];
+  if (!ap.enabled) {
+    if (st.apply_running) return ['busy', 'Finishing the current application', event];
+    return ['off', 'Auto-apply is off', `When it is on, it finds jobs${ap.region === 'turkey' ? ' in Turkey' : ''}, fills in the forms and sends applications scoring ${ap.min_score} or more. It answers the questions itself and skips any job that would need you.`];
+  }
+  if (ap.phase === 'waiting') {
+    const at = ap.next_cycle_at ? new Date(ap.next_cycle_at * 1000) : null;
+    const soon = at && at > new Date();
+    const day = soon && at.toDateString() !== new Date().toDateString() ? 'tomorrow at ' : 'at ';
+    return ['waiting', soon ? `Next round ${day}${at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Waiting to start', event];
+  }
+  return ['busy', 'Auto-apply is running', event];
+}
+
+function renderStatus(st) {
+  const [mode, title, text] = heroCopy(st);
+  const on = st.autopilot.enabled || st.running;
+  $('hero').dataset.state = on ? mode : 'off';
+  if ($('heroTitle').textContent !== title) $('heroTitle').textContent = title;
+  if ($('heroText').textContent !== text) $('heroText').textContent = text;
+  const btn = $('powerBtn');
+  btn.disabled = false;
+  btn.dataset.on = on ? '1' : '';
+  const stopping = st.stop_requested && st.running;
+  btn.textContent = stopping ? 'Stop now' : on ? 'Turn off' : 'Turn on';
+  btn.dataset.force = stopping ? '1' : '';
+
+  const cap = st.max_per_day, sent = st.applied_today;
+  $('day').innerHTML = Array.from({ length: Math.max(cap, sent) }, (_, i) =>
+    `<i class="${i < sent ? 'sent' : i === sent && st.current_job ? 'now' : ''}"></i>`).join('');
+  $('dayText').textContent = `${sent} of ${cap} applications sent today`;
+  $('day').setAttribute('aria-label', $('dayText').textContent);
+
+  const blocked = Object.entries(st.autopilot.blocked_portals || {}).map(([portal, why]) =>
+    `${portal} ${{ paused_login: 'asked for a login', paused_captcha: 'showed a CAPTCHA', no_progress: 'gave several jobs in a row that were closed, already applied to or could not be sent' }[why]}, so other platforms are used until the next round.`);
+  $('problems').innerHTML = [...(st.preflight.warnings || []), ...blocked].map((w) => `<p>${esc(w)}</p>`).join('');
+
+  if (!state.settingsDirty) fillSettings(st);
+  renderWaiting(st.paused_runs || []);
+}
+
+function fillSettings(st) {
+  const f = $('settings').elements, ap = st.autopilot;
+  f.region.value = ap.region; f.min_score.value = ap.min_score; f.kariyer_min_score.value = ap.kariyer_min_score ?? 55; f.max_per_day.value = st.max_per_day;
+  f.max_per_company.value = ap.max_per_company; f.interval_hours.value = ap.interval_hours;
+  f.only_shortlisted.checked = ap.only_shortlisted; f.discover.checked = ap.discover; f.prepare_nato.checked = ap.prepare_nato; f.easy_apply_first.checked = ap.easy_apply_first;
+  for (const box of f.source) {
+    box.checked = !ap.sources.length || ap.sources.includes(box.value === 'other' ? OTHER[0] : box.value);
+  }
+}
+
+const shotsHtml = (shots) => (shots || []).length ? `<div class="shots">${shots.map((p) =>
+  `<button data-act="shot" data-path="${esc(p)}" aria-label="Open screenshot ${esc(file(p))}"><img src="${esc(shotUrl(p))}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
+
+function renderWaiting(runs) {
+  $('waitCount').textContent = runs.length || '';
+  $('waitSection').hidden = !runs.length;
+  const sig = JSON.stringify(runs.map((r) => [r.id, r.status, r.question_needed, r.error_message, r.screenshots]));
+  if (sig === state.waitSig) return;
+  state.waitSig = sig;
+  const active = document.activeElement?.id, caret = document.activeElement?.selectionStart;
+  $('waiting').innerHTML = runs.map(waitHtml).join('');
+  if (active?.startsWith('answer') && $(active)) { $(active).focus(); $(active).setSelectionRange(caret, caret); }
+}
+
+function waitHtml(r) {
+  const btn = (act, label, cls = '', extra = '') => `<button class="${cls}" data-act="run" data-run="${r.id}" data-do="${act}" ${extra}>${label}</button>`;
+  const kinds = {
+    paused_question: ['This form asks you to write the answers yourself', r.question_needed || 'An extra answer is required.', btn('resume', 'Save answer and apply', 'primary', 'data-mode="auto_submit"')],
+    paused_review: ['Filled in and ready to send', r.error_message, btn('resume', 'Send application', 'primary', 'data-mode="auto_submit"')],
+    paused_login: [`${r.portal} needs you to log in`, r.error_message || 'Open the Login Browser, sign in, close that window, then try again.', btn('resume', 'Try again', 'primary')],
+    paused_captcha: ['The site showed a CAPTCHA', r.error_message || 'Apply on the site yourself, or try again later.', btn('resume', 'Try again')],
+    paused_unverified: ['It may already be sent', 'The worker stopped before it could confirm. Check your email or the site before trying again.', btn('resume', 'Not sent, try again')],
+  };
+  const [title, why, primary] = kinds[r.status] || ['Stopped', r.error_message, btn('resume', 'Try again')];
+  const url = safeUrl(r.url);
+  return `<div class="wait">
+    <div><h3>${esc(r.company)}: ${esc(r.title)}</h3><p class="meta">${esc(title)}</p></div>
+    ${why ? `<div class="why">${esc(why)}</div>` : ''}
+    ${r.status === 'paused_question' ? `<label>Your answer<textarea id="answer${r.id}" data-draft="${r.id}" rows="3">${esc(state.drafts[r.id] || '')}</textarea></label>
+      <label class="check"><input type="checkbox" id="save${r.id}" checked> Remember this answer for other applications</label>` : ''}
+    ${shotsHtml(r.screenshots)}
+    <div class="actions">${primary}${btn('mark_applied', 'I applied myself')}${btn('skip', 'Skip job')}
+      ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Open job page</a>` : ''}</div>
+  </div>`;
+}
+
+function renderHistory(all) {
+  const runs = all.filter((r) => !r.status.startsWith('paused_'));
+  const sig = JSON.stringify(runs.map((r) => [r.id, r.status]));
+  if (sig === state.histSig) return;
+  state.histSig = sig;
+  const open = new Set([...document.querySelectorAll('.run[open]')].map((d) => d.dataset.id));
+  $('clearBtn').hidden = !runs.length;
+  $('history').innerHTML = runs.map((r) => {
+    const [label, cls] = STATUS[r.status] || [r.status, 'other'];
+    const when = new Date(r.finished_at || r.started_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const note = r.confirmation_text || r.error_message;
+    return `<details class="run" data-id="${r.id}" ${open.has(String(r.id)) ? 'open' : ''}>
+      <summary><span><strong>${esc(r.company)}</strong> ${esc(r.title)}</span><span class="st ${cls}">${esc(label)}</span><span class="when">${esc(when)}</span></summary>
+      <div class="body">${note ? `<p class="prose">${esc(note)}</p>` : ''}
+        ${r.steps.length ? `<ol>${r.steps.map((s) => `<li>${esc(typeof s === 'string' ? s : JSON.stringify(s))}</li>`).join('')}</ol>` : ''}
+        <p class="meta">CV used: ${esc(file(r.cv_used))}</p>${shotsHtml(r.screenshots)}</div></details>`;
+  }).join('') || '<p class="empty">Applications appear here once they are sent.</p>';
+}
+
+async function refresh() {
+  clearTimeout(refresh.t);
+  try {
+    const [st, runs] = await Promise.all([api('/api/auto/status'), api('/api/auto/runs?limit=100')]);
+    state.status = st;
+    renderStatus(st); renderHistory(runs.runs);
+    $('jobTotal').textContent = st.stats.total;
+    $('humanTotal').textContent = st.human_count || '';
+    if (!$('humanView').hidden) await loadHuman();
+    const settled = `${st.stats.total}/${st.stats.by_status.applied || 0}`;
+    if (state.seenSent !== null && state.seenSent !== settled && !$('jobsView').hidden) loadJobs();
+    state.seenSent = settled;
+  } catch (err) {
+    $('heroTitle').textContent = 'Not connected';
+    $('heroText').textContent = 'Start the app with: python3 app.py';
+    $('powerBtn').disabled = true;
+  }
+  refresh.t = setTimeout(refresh, state.status?.running ? 2500 : 6000);
+}
+
+// ---------- Apply yourself ----------
+const HUMAN = [
+  ['paused_unverified', 'Check if it was sent', 'The worker stopped before the site confirmed. Look for a confirmation email first.'],
+  ['nato', 'NATO', 'Each vacancy gets a requirement check. A letter draft is added only where the vacancy does not forbid AI. Check the rules on the NATO site before you send anything.'],
+  ['paused_captcha', 'Robot test', 'The site wants to see that a person is applying.'],
+  ['paused_login', 'Login needed', 'Sign in or create an account on the site. After signing in through the Login Browser you can also put the job back in the queue.'],
+  ['paused_question', 'Your own answers', 'The form asks for something your profile does not have, or for your own writing.'],
+];
+async function loadHuman() {
+  const { jobs } = await api('/api/human');
+  $('humanTotal').textContent = jobs.length || '';
+  const sig = JSON.stringify(jobs.map((j) => [j.id, j.human_reason, j.prepared.length]));
+  if (sig === state.humanSig) return;
+  state.humanSig = sig; state.human = jobs;
+  const open = new Set([...document.querySelectorAll('#human details[open]')].map((d) => d.dataset.id));
+  $('human').innerHTML = HUMAN.map(([reason, title, help]) => {
+    const group = jobs.filter((j) => j.human_reason === reason);
+    if (!group.length) return '';
+    if (reason === 'nato') group.sort((a, b) => (a.closes || '9').localeCompare(b.closes || '9'));
+    return `<section><h2>${title} <span class="count">${group.length}</span></h2><p class="meta">${help}</p>${group.map((j) => humanHtml(j, open)).join('')}</section>`;
+  }).join('') || '<p class="empty">Nothing to do. Jobs that need a person appear here.</p>';
+}
+function humanHtml(j, open) {
+  const url = safeUrl(j.url), nato = j.human_reason === 'nato';
+  const btn = (act, label, cls = '') => `<button class="${cls}" data-act="${act}" data-id="${j.id}">${label}</button>`;
+  const side = nato ? `${j.prepared ? 'Prepared' : 'Not prepared yet'}${j.closes ? `, closes ${new Date(`${j.closes}T12:00`).toLocaleDateString([], { day: 'numeric', month: 'short' })}` : ''}` : `Match ${j.score}`;
+  return `<details data-id="${j.id}" ${open.has(String(j.id)) ? 'open' : ''}>
+    <summary><span><strong>${esc(j.title)}</strong> <span class="meta">${esc(j.company)}, ${esc(j.location || j.region)}</span></span><span class="meta nowrap">${esc(side)}</span></summary>
+    <div class="body">${j.human_detail ? `<p class="prose">${esc(j.human_detail)}</p>` : ''}
+      ${j.prepared ? `<p class="prose box">${esc(j.prepared)}</p>` : ''}
+      <p class="meta">CV: ${esc(file(j.cv_path))}</p>
+      <div class="actions">${url ? `<a class="button" href="${esc(url)}" target="_blank" rel="noopener">Open application</a>` : ''}
+        <a class="button" href="/api/cv/view?path=${esc(encodeURIComponent(j.cv_path))}" target="_blank" rel="noopener">View CV</a>
+        ${btn('humanCv', 'Copy CV path')}
+        ${nato ? (!j.prepared ? btn('humanPrepare', 'Prepare now') : /^MOTIVATION LETTER/m.test(j.prepared) ? btn('humanCopy', 'Copy letter') : '') : ''}
+        ${btn('humanApplied', 'I applied', 'primary')}
+        ${j.human_reason === 'paused_login' ? btn('humanQueue', 'Put back in queue') : ''}
+        ${btn('humanRemove', 'Remove')}</div></div></details>`;
+}
+const humanJob = (el) => state.human.find((j) => j.id === Number(el.dataset.id));
+async function humanStatus(el, status, text) {
+  await api(`/api/jobs/${el.dataset.id}/update`, { status });
+  toast(text); await loadHuman(); await refresh();
+}
+
+// ---------- Jobs ----------
+async function loadJobs() {
+  const seq = ++state.loadSeq;
+  const params = new URLSearchParams(new FormData($('filters')));
+  params.set('limit', '250');
+  const data = await api(`/api/jobs?${params}`);
+  if (seq !== state.loadSeq) return; // a newer search already answered
+  state.jobs = data.jobs;
+  renderJobs();
+}
+
+function renderJobs() {
+  $('jobList').innerHTML = state.jobs.map((j) => `
+    <button class="job" data-act="job" data-id="${j.id}" ${state.job?.id === j.id ? 'aria-current="true"' : ''}>
+      <b class="${j.score >= 65 ? 'hi' : ''}">${j.score}</b>
+      <span><strong>${esc(j.title)}</strong><span class="meta">${esc(j.company)}, ${esc(j.location || j.region)}${j.status !== 'new' ? ` (${esc(j.status)})` : ''}</span></span>
+    </button>`).join('') || '<p class="empty">No jobs match. Lower the score or find new jobs.</p>';
+}
+
+async function openJob(id) {
+  const seq = ++state.jobSeq;
+  const { job } = await api(`/api/jobs/${id}`);
+  if (seq !== state.jobSeq) return;
+  state.job = job;
+  renderJobs(); renderDetail();
+}
+
+function cvOptions(job) {
+  const p = state.meta.profile;
+  const paths = new Set([p.master_cv, ...Object.values(p.cvs || {}).flatMap((t) => Object.values(t || {}))].filter(Boolean));
+  return `<option value="">${esc(file(job.cv_path))} (best match)</option>`
+    + [...paths].map((x) => `<option value="${esc(x)}">${esc(file(x))}</option>`).join('');
+}
+
+function renderDetail() {
+  const j = state.job, url = safeUrl(j.url);
+  const set = (s, label) => `<button data-act="status" data-status="${s}" ${j.status === s ? 'disabled' : ''}>${label}</button>`;
+  $('jobDetail').innerHTML = `
+    <h1>${esc(j.title)}</h1>
+    <p class="meta">${esc(j.company)}, ${esc(j.location || j.region)}. Match ${j.score} of 100. Status: ${esc(j.status)}.</p>
+    <div class="actions">${set('shortlisted', 'Shortlist')}${set('applied', 'Mark applied')}${set('interview', 'Interview')}${set('offer', 'Offer')}${set('rejected', 'Rejected')}${set('skipped', 'Skip')}
+      ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Open job page</a>` : ''}</div>
+    <section class="box"><h2>Apply</h2>
+      <div class="actions"><select id="cvPick" aria-label="CV to send">${cvOptions(j)}</select><button data-act="cv">View CV</button></div>
+      <div class="actions"><button class="primary" data-act="apply" data-mode="auto_submit" ${url && j.status !== 'applied' ? '' : 'disabled'}>Apply now</button>
+      <button data-act="apply" data-mode="draft_and_pause" ${url && j.status !== 'applied' ? '' : 'disabled'}>Fill in, let me review</button></div>
+      ${url ? '' : '<p class="meta">This job has no link, so it cannot be applied to automatically.</p>'}
+    </section>
+    <section><h2>Why it matches</h2><p>${esc((j.reasons || []).join('. ') || 'No reasons recorded.')}</p>
+      <div class="actions"><button data-act="analyze">Analyze fit</button></div>
+      ${j.claude_analysis ? `<p class="prose box">${esc(j.claude_analysis)}</p>` : ''}</section>
+    <section><h2>Draft an answer</h2>
+      <textarea id="question" rows="2" placeholder="Paste a question from the form, or leave empty for a cover note" aria-label="Question"></textarea>
+      <div class="actions"><select id="lang" aria-label="Language"><option>English</option><option>Turkish</option></select><button data-act="draft">Write draft</button>
+      ${j.claude_draft ? '<button data-act="copyDraft">Copy draft</button>' : ''}</div>
+      ${j.claude_draft ? `<p class="prose box">${esc(j.claude_draft)}</p>` : ''}</section>
+    <section><h2>Notes</h2><textarea id="notes" rows="3" aria-label="Notes">${esc(j.notes)}</textarea>
+      <div class="actions"><button data-act="notes">Save notes</button></div></section>
+    <section><h2>Job description</h2><p class="prose">${esc(j.description || 'No description saved.')}</p></section>`;
+}
+
+function renderAnswers() {
+  const { qa_bank: qa, companies } = state.meta;
+  const row = (label, value) => `<div class="answer"><div><div class="meta">${esc(label)}</div>${esc(value)}</div><button data-act="copy" data-text="${esc(value)}">Copy</button></div>`;
+  $('answers').innerHTML = `<h3>Profile</h3>${qa.quick_fields.map((x) => row(x.label, x.value)).join('')}
+    <h3>Common questions</h3>${qa.standard_answers.map((x) => row(x.label, x.value)).join('')}
+    ${(qa.learned_answers || []).length ? `<h3>Answers you gave</h3>${qa.learned_answers.map((x) => row(x.question, x.answer)).join('')}` : ''}
+    <h3>Sites to check by hand</h3>${(companies.manual_portals || []).filter((p) => safeUrl(p.url)).map((p) => `<div class="answer"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a></div>`).join('')}`;
+}
+
+// ---------- Actions ----------
+const actions = {
+  view(el) {
+    const { view } = el.dataset, jobs = view === 'jobs';
+    for (const name of ['autopilot', 'human', 'jobs']) $(`${name}View`).hidden = name !== view;
+    document.querySelectorAll('.tabs button').forEach((b) => b.toggleAttribute('aria-current', b === el));
+    if (view === 'human') return loadHuman();
+    if (jobs) return loadJobs();
+  },
+  async open(el) {
+    if (el.dataset.dialog === 'answersDialog') { state.meta = await api('/api/meta'); renderAnswers(); }
+    $(el.dataset.dialog).showModal();
+  },
+  humanCv(el) { return copy(humanJob(el).cv_path); },
+  humanCopy(el) {
+    const letter = humanJob(el).prepared.match(/MOTIVATION LETTER\s*([\s\S]*?)\s*(?:REQUIREMENTS\s*\n|$)/);
+    return copy(letter ? letter[1] : humanJob(el).prepared);
+  },
+  async humanPrepare(el) { await api(`/api/jobs/${el.dataset.id}/prepare`, {}); toast('Prepared.'); await loadHuman(); },
+  humanApplied(el) { return humanStatus(el, 'applied', 'Marked as applied.'); },
+  humanQueue(el) { return humanStatus(el, 'new', 'Back in the queue.'); },
+  humanRemove(el) { return humanStatus(el, 'skipped', 'Removed.'); },
+  close(el) { el.closest('dialog').close(); },
+  async power(el) {
+    if (el.dataset.on) {
+      const force = Boolean(el.dataset.force);
+      await api('/api/auto/autopilot', { enabled: false, force });
+      toast(force ? 'Stopped.' : 'Turned off. An application in progress will finish first.');
+    } else {
+      const st = state.status;
+      const ok = await confirmThen('Turn on auto-apply?',
+        `It will send up to ${st.max_per_day} real applications a day in your name without asking first, until you turn it off. It also accepts privacy notices that a form requires.`, 'Turn on');
+      if (!ok) return;
+      await api('/api/auto/autopilot', { enabled: true });
+    }
+    await refresh();
+  },
+  async run(el) {
+    const id = el.dataset.run, act = el.dataset.do;
+    const answer = $(`answer${id}`)?.value.trim() || '';
+    if (act === 'resume' && $(`answer${id}`) && !answer) { $(`answer${id}`).focus(); throw new Error('Type an answer first.'); }
+    const res = await api('/api/auto/resume', {
+      run_id: Number(id), action: act, human_answer: answer, save_to_qa: $(`save${id}`)?.checked ?? true, mode_override: el.dataset.mode || '',
+    });
+    delete state.drafts[id];
+    toast(act === 'skip' ? 'Job skipped.' : act === 'mark_applied' ? 'Marked as applied.' : res.queued ? 'Queued. It runs next.' : 'Started.');
+    await refresh();
+  },
+  async clear() {
+    if (!await confirmThen('Clear history?', 'This deletes the records and screenshots of finished applications. Jobs stay marked as applied, and items under Needs you stay.', 'Clear history')) return;
+    const { removed } = await api('/api/auto/clear-history', {});
+    toast(`Removed ${removed} ${removed === 1 ? 'record' : 'records'}.`);
+    await refresh();
+  },
+  async login() { await api('/api/auto/login-browser', {}); toast('Sign in to LinkedIn and Kariyer.net in the new window, then close it.'); },
+  async harvest() {
+    const d = await api('/api/harvest', { mode: $('harvestMode').value });
+    toast(`Found ${d.inserted} new jobs.`); await loadJobs(); await refresh();
+  },
+  shot(el) { $('shotImg').src = shotUrl(el.dataset.path); $('shotDialog').showModal(); },
+  job(el) { return openJob(Number(el.dataset.id)); },
+  async status(el) {
+    await api(`/api/jobs/${state.job.id}/update`, { status: el.dataset.status });
+    await openJob(state.job.id); await loadJobs();
+  },
+  async notes() { const { job } = await api(`/api/jobs/${state.job.id}/update`, { notes: $('notes').value }); state.job = job; toast('Notes saved.'); },
+  cv() { window.open(`/api/cv/view?path=${encodeURIComponent($('cvPick').value || state.job.cv_path)}`, '_blank', 'noopener'); },
+  async apply(el) {
+    const send = el.dataset.mode === 'auto_submit', job = state.job;
+    if (send && !await confirmThen(`Apply to ${job.company}?`, `This sends a real application for ${job.title}.`, 'Apply now')) return;
+    const res = await api('/api/auto/apply-one', { job_id: job.id, mode: el.dataset.mode, cv_override: $('cvPick')?.value || '', engine: 'playwright_mcp' });
+    toast(res.queued ? 'Queued. It runs next.' : 'Started. Follow it under Auto-Apply.'); await refresh();
+  },
+  analyze() { return writeWithClaude('analyze', {}); },
+  draft() { return writeWithClaude('draft', { question: $('question').value.trim(), language: $('lang').value }); },
+  copyDraft() { return copy(state.job.claude_draft); },
+  copy(el) { return copy(el.dataset.text); },
+};
+async function writeWithClaude(kind, body) {
+  const id = state.job.id;
+  const { job } = await api(`/api/jobs/${id}/${kind}`, body);
+  if (state.job.id !== id) return;
+  const keep = { notes: $('notes').value, question: $('question').value };
+  state.job = job; renderDetail();
+  $('notes').value = keep.notes; $('question').value = keep.question;
+}
+async function copy(text) { await navigator.clipboard.writeText(text); toast('Copied.'); }
+
+async function guarded(el, fn) {
+  const label = el?.tagName === 'BUTTON' && !el.querySelector('*') ? el.textContent : null;
+  if (el) el.disabled = true;
+  const slow = setTimeout(() => { if (label) el.textContent = 'Working'; }, 600);
+  try { await fn(); } catch (err) { toast(err.message); } finally {
+    clearTimeout(slow);
+    if (el) { el.disabled = false; if (label && el.textContent === 'Working') el.textContent = label; }
+  }
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (el) guarded(el, () => actions[el.dataset.act](el));
+});
+document.addEventListener('input', (e) => {
+  if (e.target.dataset.draft) state.drafts[e.target.dataset.draft] = e.target.value;
+  if (e.target.form === $('settings')) state.settingsDirty = true;
+});
+$('filters').addEventListener('input', (e) => {
+  if (e.target.id === 'harvestMode') return;
+  $('scoreOut').textContent = $('filters').elements.min_score.value;
+  clearTimeout(loadJobs.t); loadJobs.t = setTimeout(() => guarded(null, loadJobs), 200);
+});
+$('filters').addEventListener('submit', (e) => e.preventDefault());
+$('settings').addEventListener('submit', (e) => {
+  e.preventDefault();
+  guarded(e.submitter, async () => {
+    const f = e.target.elements;
+    const on = [...f.source].filter((b) => b.checked).map((b) => b.value);
+    if (!on.length) throw new Error('Choose at least one source.');
+    const all = on.length === SOURCES.length + 1;
+    await api('/api/auto/autopilot', { settings: {
+      region: f.region.value, min_score: f.min_score.value, kariyer_min_score: f.kariyer_min_score.value, max_per_day: f.max_per_day.value, max_per_company: f.max_per_company.value, interval_hours: f.interval_hours.value,
+      sources: all ? [] : on.flatMap((s) => (s === 'other' ? OTHER : [s])), only_shortlisted: f.only_shortlisted.checked, discover: f.discover.checked, prepare_nato: f.prepare_nato.checked, easy_apply_first: f.easy_apply_first.checked,
+    } });
+    state.settingsDirty = false; toast('Settings saved.'); await refresh();
+  });
+});
+$('addForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  guarded(e.submitter, async () => {
+    const data = Object.fromEntries(new FormData(e.target));
+    [data.region, data.tier] = data.tier.split('|');
+    const { job } = await api('/api/jobs/manual', data);
+    e.target.reset(); $('addDialog').close(); toast(`Added. Match ${job.score} of 100.`); await refresh();
+    if (!$('jobsView').hidden) await loadJobs();
+  });
+});
+
+guarded(null, async () => { state.meta = await api('/api/meta'); });
+refresh();

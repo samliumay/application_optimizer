@@ -1,0 +1,10 @@
+# Personal: never commit
+/data/
+/config/*
+!/config/*.example.json
+*.pdf
+/.claude/
+
+__pycache__/
+*.pyc
+.venv/
