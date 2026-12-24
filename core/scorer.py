@@ -346,7 +346,7 @@ def score_and_route(
     tier = company_tier if company_tier in ("general", "global", "nato") else ("general" if is_tr else "global")
     if re.search(r"\bnato\b", title_low):
         tier = "nato"
-    cv_path = profile.get("cvs", {}).get(tier, {}).get(best_track, "")
+    cv_path = profile.get("cvs", {}).get(tier, {}).get(best_track) or profile.get("master_cv") or ""
 
     return {
         "score": score,

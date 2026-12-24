@@ -12,7 +12,7 @@ const STATUS = {
   applied: ['Sent', 'sent'], already_applied: ['Already applied', 'sent'], failed: ['Failed', 'bad'],
   skipped: ['Skipped', 'other'], cancelled: ['Cancelled', 'other'], running: ['Applying', 'other'], queued: ['Queued', 'other'],
 };
-const state = { meta: null, jobs: [], job: null, status: null, drafts: {}, waitSig: '', humanSig: '', human: [], histSig: '', loadSeq: 0, jobSeq: 0, settingsDirty: false, seenSent: null };
+const state = { meta: null, jobs: [], job: null, status: null, drafts: {}, waitSig: '', humanSig: '', human: [], histSig: '', loadSeq: 0, jobSeq: 0, settingsDirty: false, about: null, aboutDirty: false, repliesSig: '', seenSent: null };
 
 async function api(path, body) {
   const res = await fetch(path, body === undefined ? {} : {
@@ -81,7 +81,7 @@ function renderStatus(st) {
 
   const blocked = Object.entries(st.autopilot.blocked_portals || {}).map(([portal, why]) =>
     `${portal} ${{ paused_login: 'asked for a login', paused_captcha: 'showed a CAPTCHA', no_progress: 'gave several jobs in a row that were closed, already applied to or could not be sent' }[why]}, so other platforms are used until the next round.`);
-  $('problems').innerHTML = [...(st.preflight.warnings || []), ...blocked].map((w) => `<p>${esc(w)}</p>`).join('');
+  $('problems').innerHTML = [...(st.setup_problem ? [st.setup_problem] : []), ...(st.preflight.warnings || []), ...blocked].map((w) => `<p>${esc(w)}</p>`).join('');
 
   if (!state.settingsDirty) fillSettings(st);
   renderWaiting(st.paused_runs || []);
@@ -155,9 +155,9 @@ function renderHistory(all) {
 async function refresh() {
   clearTimeout(refresh.t);
   try {
-    const [st, runs] = await Promise.all([api('/api/auto/status'), api('/api/auto/runs?limit=100')]);
+    const [st, runs, summary] = await Promise.all([api('/api/auto/status'), api('/api/auto/runs?limit=100'), api('/api/summary')]);
     state.status = st;
-    renderStatus(st); renderHistory(runs.runs);
+    renderStatus(st); renderHistory(runs.runs); renderSummary(summary);
     $('jobTotal').textContent = st.stats.total;
     $('humanTotal').textContent = st.human_count || '';
     if (!$('humanView').hidden) await loadHuman();
@@ -170,6 +170,135 @@ async function refresh() {
     $('powerBtn').disabled = true;
   }
   refresh.t = setTimeout(refresh, state.status?.running ? 2500 : 6000);
+}
+
+// ---------- Last 24 hours ----------
+const day = (iso) => new Date(iso.length > 10 ? iso : `${iso}T12:00`).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+function renderSummary(s) {
+  const n = (k) => s.runs[k] || 0, lines = [];
+  if (n('applied') || n('already_applied') || n('skipped') || n('failed')) {
+    lines.push(`${plural(n('applied'), 'application')} sent${s.sent.length ? `: ${s.sent.slice(0, 8).map((x) => x.company).join(', ')}${s.sent.length > 8 ? ` and ${s.sent.length - 8} more` : ''}` : ''}`);
+    const rest = [[n('skipped'), 'skipped'], [n('already_applied'), 'already applied to before'], [n('failed'), 'failed']].filter(([c]) => c);
+    if (rest.length) lines.push(rest.map(([c, t]) => `${c} ${t}`).join(', '));
+  }
+  if (s.human) lines.push(`${plural(s.human, 'job')} waiting under Apply yourself`);
+  for (const i of s.interviews) lines.push(`Interview with ${i.company}: ${day(i.at)} ${new Date(i.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+  for (const c of s.closing) lines.push(`${c.title} closes ${day(c.closes)}`);
+  if (s.quiet) lines.push(`${plural(s.quiet, 'application')} without a reply for 2 weeks`);
+  const html = `<h2>Last 24 hours and coming up</h2><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+  $('summary').hidden = !lines.length;
+  if (renderSummary.last !== html) { renderSummary.last = html; $('summary').innerHTML = html; }
+}
+
+// ---------- Replies ----------
+const REPLY = [['applied', 'No reply yet'], ['interview', 'Interview'], ['offer', 'Offer'], ['rejected', 'Rejected']];
+async function loadReplies() {
+  const { jobs } = await api('/api/applications');
+  const sig = JSON.stringify(jobs.map((j) => [j.id, j.status, j.interview_at]));
+  if (sig === state.repliesSig) return;
+  state.repliesSig = sig;
+  const counts = REPLY.map(([s, label]) => [label, jobs.filter((j) => j.status === s).length]).filter(([, n]) => n);
+  $('replies').innerHTML = jobs.length ? `<p class="prose">${counts.map(([l, n]) => `${esc(l)}: ${n}`).join(', ')}</p>${jobs.map((j) => {
+    const url = safeUrl(j.url);
+    return `<div class="reply"><div><strong>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(j.title)}</a>` : esc(j.title)}</strong>
+      <div class="meta">${esc(j.company)}${j.applied_at ? `, sent ${esc(day(j.applied_at))}` : ''}${j.quiet ? ' <span class="late">No reply for 2 weeks. A short follow-up is reasonable.</span>' : ''}</div></div>
+      ${j.status === 'interview' ? `<input type="datetime-local" data-interview="${j.id}" value="${esc(j.interview_at)}" aria-label="Interview time, ${esc(j.company)}">` : '<span></span>'}
+      <select data-reply="${j.id}" aria-label="Reply from ${esc(j.company)}">${REPLY.map(([s, l]) => `<option value="${s}" ${s === j.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  }).join('')}` : '<p class="empty">Applications appear here once they are sent.</p>';
+}
+
+// ---------- About you ----------
+const DETAILS = [['full_name', 'Full name'], ['email', 'Email', 'email'], ['phone', 'Phone, with country code', 'tel'], ['location', 'City and country'],
+  ['nationality', 'Nationality'], ['availability', 'When you can start'], ['linkedin', 'LinkedIn', 'url'], ['github', 'GitHub', 'url'], ['website', 'Website', 'url']];
+const EDU = [['degree', 'Degree'], ['institution', 'School'], ['dates', 'Dates'], ['gpa', 'Grade'], ['focus', 'Focus'], ['notes', 'Notes']];
+const QUESTIONS = {
+  years_of_experience: 'Years of experience', education_level: 'Highest education', english_proficiency: 'English level', turkish_proficiency: 'Turkish level',
+  work_auth_turkey: 'May you work in Turkey?', work_auth_eu_uk_us: 'May you work in the EU, UK or US?', willing_to_relocate: 'Would you relocate?',
+  work_mode_preference: 'Office, hybrid or remote', notice_period_en: 'Notice period (English forms)', notice_period_tr: 'Notice period (Turkish forms)',
+  salary_expectation_turkey: 'Salary for jobs in Turkey', salary_policy: 'What to do when a salary is asked elsewhere', driving_licence: 'Driving licence', eeo_policy: 'Voluntary questions on gender, ethnicity or disability',
+};
+const TIER_NAMES = [['general', 'Turkey'], ['global', 'Abroad'], ['nato', 'NATO']];
+const TRACK_NAMES = [['ai', 'AI'], ['cyber', 'Cyber security'], ['devsecops', 'DevSecOps'], ['software', 'Software'], ['embedded', 'Embedded']];
+const removeBtn = '<button type="button" data-act="aboutRemove">Remove</button>';
+const itemHtml = {
+  education: (e = {}) => `<div class="item" data-item="education" data-orig="${esc(JSON.stringify(e))}"><div class="fields">${EDU.map(([k, l]) => `<label>${l}<input data-k="${k}" value="${esc(e[k])}"></label>`).join('')}</div>${removeBtn}</div>`,
+  text: (list, v = '', label = 'Entry') => `<div class="item" data-item="${list}"><textarea rows="${Math.min(6, Math.max(2, Math.ceil(v.length / 85)))}" aria-label="${label}">${esc(v)}</textarea>${removeBtn}</div>`,
+  answer: (group, q = '', a = '') => `<div class="item" data-item="${group}"><div class="pair"><textarea rows="2" data-k="q" placeholder="Question" aria-label="Question">${esc(q)}</textarea><textarea rows="2" data-k="a" placeholder="Your answer" aria-label="Answer">${esc(a)}</textarea></div>${removeBtn}</div>`,
+};
+const cvSelect = (name, files, value, none) => `<select name="${name}" aria-label="CV"><option value="">${none}</option>${files.map((p) => `<option value="${esc(p)}" ${p === value ? 'selected' : ''}>${esc(file(p))}</option>`).join('')}</select>`;
+
+async function loadAbout() {
+  if (state.about && state.aboutDirty) return;
+  state.about = await api('/api/profile');
+  renderAbout(state.about);
+}
+function renderAbout(a) {
+  const add = (what, label) => `<div><button type="button" data-act="aboutAdd" data-list="${what}">${label}</button></div>`;
+  const g = a.guidance, ans = a.answers, keys = [...new Set([...Object.keys(QUESTIONS), ...Object.keys(ans.auto_answers)])];
+  const lines = (v) => esc((v || []).join('\n'));
+  $('about').innerHTML = `
+    <section><h2>Your CV</h2>
+      <label>Add a CV (PDF)<input type="file" id="cvFile" accept="application/pdf,.pdf"></label>
+      <label>CV to send ${cvSelect('master_cv', a.cv_files, a.master_cv, 'None yet')}</label>
+      <div class="actions"><button type="button" data-act="aboutRead">Fill in this page from the CV</button><span class="meta">Claude reads it. You check the result before saving.</span></div>
+      <details><summary>Send a different CV for some jobs</summary><div class="cv-grid"><span></span>${TIER_NAMES.map(([, l]) => `<strong>${l}</strong>`).join('')}
+        ${TRACK_NAMES.map(([k, l]) => `<span>${l}</span>${TIER_NAMES.map(([t]) => cvSelect(`cv_${t}_${k}`, a.cv_files, a.cvs[t][k], 'Same as above')).join('')}`).join('')}</div></details></section>
+    <section><h2>Instructions for the agent</h2>
+      <label>What should it do, avoid or keep in mind?<textarea name="guide_text" rows="5" placeholder="For example: Skip jobs that need shift work. Prefer hybrid. Write Turkish answers formally. Do not mention my current employer.">${esc(g.text)}</textarea></label>
+      <div class="fields">
+        <label>Job titles to look for, one per line<textarea name="guide_titles" rows="4" placeholder="Backend Developer">${lines(g.search_titles)}</textarea></label>
+        <label>Always apply to these companies, one per line<textarea name="guide_want" rows="4" placeholder="ASELSAN">${lines(g.want_companies)}</textarea></label>
+        <label>Never apply to these companies, one per line<textarea name="guide_companies" rows="4">${lines(g.avoid_companies)}</textarea></label>
+        <label>Never apply if the title has these words, one per line<textarea name="guide_words" rows="4" placeholder="Intern">${lines(g.avoid_words)}</textarea></label></div>
+      <p class="meta">Companies under "Always apply" go first and need a match of only 40. Job titles are added to the searches in config/companies.json, up to 8. It never solves robot tests and never states something untrue, whatever you write here.</p></section>
+    <section><h2>Your details</h2><div class="fields">${DETAILS.map(([k, l, type = 'text']) => `<label>${l}<input name="id_${k}" type="${type}" value="${esc(a.identity[k])}" ${k === 'full_name' || k === 'email' ? 'required' : ''}></label>`).join('')}</div></section>
+    <section><h2>Education</h2><div data-list="education">${a.education.map((e) => itemHtml.education(e)).join('')}</div>${add('education', 'Add education')}</section>
+    <section><h2>Work experience</h2><p class="meta">One box per job: role, company, dates, what you did.</p><div data-list="experience_summary">${a.experience_summary.map((v) => itemHtml.text('experience_summary', v)).join('')}</div>${add('experience_summary', 'Add job')}</section>
+    <section><h2>Projects</h2><div data-list="embedded_and_systems">${a.embedded_and_systems.map((v) => itemHtml.text('embedded_and_systems', v)).join('')}</div>${add('embedded_and_systems', 'Add project')}</section>
+    <section><h2>Certificates</h2><label>One per line<textarea name="certifications" rows="${Math.max(3, a.certifications.length)}">${lines(a.certifications)}</textarea></label></section>
+    <section><h2>Answers for forms</h2><p class="meta">Leave a box empty if you do not want to answer. If a form requires it, that job is skipped.</p>
+      ${keys.map((k) => `<label>${esc(QUESTIONS[k] || k.replace(/_/g, ' '))}<textarea rows="${(ans.auto_answers[k] || '').length > 90 ? 3 : 1}" data-auto="${esc(k)}">${esc(ans.auto_answers[k])}</textarea></label>`).join('')}
+      <div data-list="learned_answers">${ans.quick_fields.map((x) => itemHtml.answer('quick_fields', x.label, x.value)).join('')}${ans.standard_answers.map((x) => itemHtml.answer('standard_answers', x.label, x.value)).join('')}${ans.learned_answers.map((x) => itemHtml.answer('learned_answers', x.question, x.answer)).join('')}</div>
+      ${add('learned_answers', 'Add question and answer')}</section>
+    <div class="save-bar"><button type="submit" class="primary">Save</button><span class="meta" id="aboutState"></span></div>`;
+  aboutChanged(false);
+}
+function aboutChanged(dirty = true) {
+  state.aboutDirty = dirty;
+  $('aboutState').textContent = dirty ? 'You have unsaved changes.' : '';
+}
+function collectAbout() {
+  const f = $('about').elements, all = (sel) => [...$('about').querySelectorAll(sel)];
+  const lines = (name) => f[name].value.split('\n').map((x) => x.trim()).filter(Boolean);
+  const texts = (list) => all(`[data-item=${list}] textarea`).map((t) => t.value);
+  const pairs = (group, q, a) => all(`[data-item=${group}]`).map((d) => ({ [q]: d.querySelector('[data-k=q]').value, [a]: d.querySelector('[data-k=a]').value }));
+  return {
+    identity: Object.fromEntries(DETAILS.map(([k]) => [k, f[`id_${k}`].value])),
+    education: all('[data-item=education]').map((d) => ({ ...JSON.parse(d.dataset.orig), ...Object.fromEntries([...d.querySelectorAll('input')].map((i) => [i.dataset.k, i.value])) })),
+    experience_summary: texts('experience_summary'), embedded_and_systems: texts('embedded_and_systems'), certifications: lines('certifications'),
+    guidance: { text: f.guide_text.value, search_titles: lines('guide_titles'), want_companies: lines('guide_want'), avoid_companies: lines('guide_companies'), avoid_words: lines('guide_words') },
+    master_cv: f.master_cv.value,
+    cvs: Object.fromEntries(TIER_NAMES.map(([t]) => [t, Object.fromEntries(TRACK_NAMES.map(([k]) => [k, f[`cv_${t}_${k}`].value]))])),
+    answers: {
+      auto_answers: Object.fromEntries(all('[data-auto]').map((t) => [t.dataset.auto, t.value])),
+      quick_fields: pairs('quick_fields', 'label', 'value'), standard_answers: pairs('standard_answers', 'label', 'value'), learned_answers: pairs('learned_answers', 'question', 'answer'),
+    },
+  };
+}
+async function uploadCv(input) {
+  const picked = input.files[0];
+  if (!picked) return;
+  if (picked.size > 10 * 1024 * 1024) throw new Error('The CV must be smaller than 10 MB.');
+  const url = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error('The file could not be read.')); r.readAsDataURL(picked); });
+  const { path, cv_files } = await api('/api/profile/cv', { name: picked.name, data: url.split(',')[1] || '' });
+  for (const sel of $('about').querySelectorAll('select')) {
+    const value = sel.name === 'master_cv' ? path : sel.value;
+    sel.innerHTML = sel.options[0].outerHTML + cv_files.map((p) => `<option value="${esc(p)}">${esc(file(p))}</option>`).join('');
+    sel.value = value;
+  }
+  state.about.cv_files = cv_files;
+  aboutChanged(); toast('CV added. Save the page to use it.');
 }
 
 // ---------- Apply yourself ----------
@@ -265,6 +394,9 @@ function renderDetail() {
       <button data-act="apply" data-mode="draft_and_pause" ${url && j.status !== 'applied' ? '' : 'disabled'}>Fill in, let me review</button></div>
       ${url ? '' : '<p class="meta">This job has no link, so it cannot be applied to automatically.</p>'}
     </section>
+    <section><h2>CV for this job</h2><p class="meta">Compares the CV with this job and suggests edits. It does not change the file.</p>
+      <div class="actions"><button data-act="cvAdvice">Suggest CV changes</button></div>
+      ${j.cv_advice ? `<p class="prose box">${esc(j.cv_advice)}</p>` : ''}</section>
     <section><h2>Why it matches</h2><p>${esc((j.reasons || []).join('. ') || 'No reasons recorded.')}</p>
       <div class="actions"><button data-act="analyze">Analyze fit</button></div>
       ${j.claude_analysis ? `<p class="prose box">${esc(j.claude_analysis)}</p>` : ''}</section>
@@ -291,9 +423,11 @@ function renderAnswers() {
 const actions = {
   view(el) {
     const { view } = el.dataset, jobs = view === 'jobs';
-    for (const name of ['autopilot', 'human', 'jobs']) $(`${name}View`).hidden = name !== view;
+    for (const name of ['autopilot', 'human', 'replies', 'jobs', 'about']) $(`${name}View`).hidden = name !== view;
     document.querySelectorAll('.tabs button').forEach((b) => b.toggleAttribute('aria-current', b === el));
     if (view === 'human') return loadHuman();
+    if (view === 'replies') return loadReplies();
+    if (view === 'about') return loadAbout();
     if (jobs) return loadJobs();
   },
   async open(el) {
@@ -309,6 +443,24 @@ const actions = {
   humanApplied(el) { return humanStatus(el, 'applied', 'Marked as applied.'); },
   humanQueue(el) { return humanStatus(el, 'new', 'Back in the queue.'); },
   humanRemove(el) { return humanStatus(el, 'skipped', 'Removed.'); },
+  aboutAdd(el) {
+    const list = el.dataset.list, box = $('about').querySelector(`div[data-list=${list}]`);
+    box.insertAdjacentHTML('beforeend', list === 'education' ? itemHtml.education() : list === 'learned_answers' ? itemHtml.answer(list) : itemHtml.text(list));
+    box.lastElementChild.querySelector('input, textarea').focus(); aboutChanged();
+  },
+  aboutRemove(el) { el.closest('.item').remove(); aboutChanged(); },
+  async aboutRead() {
+    const path = $('about').elements.master_cv.value;
+    if (!path) throw new Error('Add a CV first.');
+    const now = collectAbout();
+    if (now.experience_summary.some((x) => x.trim()) && !await confirmThen('Replace what is on this page?', 'Details, education, work experience, projects and certificates are replaced with what the CV says. Nothing is saved until you press Save.', 'Replace')) return;
+    toast('Reading the CV. This takes up to a minute.');
+    const { found } = await api('/api/profile/read-cv', { path });
+    const { cv_files } = state.about, current = collectAbout();
+    const identity = { ...current.identity, ...Object.fromEntries(Object.entries(found.identity).filter(([, v]) => v)) };
+    renderAbout({ ...current, ...found, identity, cv_files });
+    aboutChanged(); toast('Filled in from the CV. Check every line, then save.');
+  },
   close(el) { el.closest('dialog').close(); },
   async power(el) {
     if (el.dataset.on) {
@@ -360,6 +512,7 @@ const actions = {
     const res = await api('/api/auto/apply-one', { job_id: job.id, mode: el.dataset.mode, cv_override: $('cvPick')?.value || '', engine: 'playwright_mcp' });
     toast(res.queued ? 'Queued. It runs next.' : 'Started. Follow it under Auto-Apply.'); await refresh();
   },
+  cvAdvice() { return writeWithClaude('cv-advice', {}); },
   analyze() { return writeWithClaude('analyze', {}); },
   draft() { return writeWithClaude('draft', { question: $('question').value.trim(), language: $('lang').value }); },
   copyDraft() { return copy(state.job.claude_draft); },
@@ -391,6 +544,24 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => {
   if (e.target.dataset.draft) state.drafts[e.target.dataset.draft] = e.target.value;
   if (e.target.form === $('settings')) state.settingsDirty = true;
+  if (e.target.form === $('about') && e.target.id !== 'cvFile') aboutChanged();
+});
+document.addEventListener('change', (e) => {
+  const { reply, interview } = e.target.dataset;
+  if (e.target.id === 'cvFile') guarded(null, () => uploadCv(e.target));
+  if (reply || interview) guarded(null, async () => {
+    await api(`/api/jobs/${reply || interview}/update`, reply ? { status: e.target.value } : { interview_at: e.target.value });
+    toast('Saved.'); await loadReplies(); await refresh();
+  });
+});
+window.addEventListener('beforeunload', (e) => { if (state.aboutDirty) e.preventDefault(); });
+$('about').addEventListener('submit', (e) => {
+  e.preventDefault();
+  guarded(e.submitter, async () => {
+    state.about = await api('/api/profile', collectAbout());
+    renderAbout(state.about); state.meta = await api('/api/meta');
+    toast(state.about.problem || 'Saved. New applications use these details.'); await refresh();
+  });
 });
 $('filters').addEventListener('input', (e) => {
   if (e.target.id === 'harvestMode') return;

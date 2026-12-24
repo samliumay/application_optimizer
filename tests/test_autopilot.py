@@ -237,7 +237,7 @@ class TestAutopilot(AutopilotCase):
     def test_stops_round_after_three_failures_in_a_row(self) -> None:
         for i in range(5):
             self.job(f"F{i}", 90 - i)
-            self.replies[f"F{i}"] = "Claude usage limit reached"
+            self.replies[f"F{i}"] = "worker crashed"
         self.run_round()
         self.assertEqual(len(self.seen), 3)
 

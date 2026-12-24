@@ -13,11 +13,13 @@
   <nav class="tabs" aria-label="Views">
     <button data-act="view" data-view="autopilot" aria-current="page">Auto-Apply</button>
     <button data-act="view" data-view="human">Apply yourself <span id="humanTotal" class="count"></span></button>
+    <button data-act="view" data-view="replies">Replies</button>
     <button data-act="view" data-view="jobs">Jobs <span id="jobTotal" class="count"></span></button>
+    <button data-act="view" data-view="about">About you</button>
   </nav>
   <div class="tools">
     <button data-act="login">Login Browser</button>
-    <button data-act="open" data-dialog="answersDialog">My answers</button>
+    <button data-act="open" data-dialog="answersDialog">Copy answers</button>
     <button data-act="open" data-dialog="addDialog">Add job</button>
   </div>
 </header>
@@ -38,6 +40,7 @@
 
   <div class="columns">
     <div class="main-col">
+      <section id="summary" hidden></section>
       <section id="waitSection" hidden>
         <h2>Needs you <span id="waitCount" class="count"></span></h2>
         <div id="waiting"></div>
@@ -80,10 +83,22 @@
   </div>
 </main>
 
-<main id="humanView" hidden>
+<main id="humanView" class="page" hidden>
   <h1>Apply yourself</h1>
   <p class="meta">Auto-apply cannot send these. Open the page, finish it, then press "I applied".</p>
   <div id="human"></div>
+</main>
+
+<main id="repliesView" class="page" hidden>
+  <h1>Replies</h1>
+  <p class="meta">Record what each company answered. The app does not read your email.</p>
+  <div id="replies"></div>
+</main>
+
+<main id="aboutView" class="page" hidden>
+  <h1>About you</h1>
+  <p class="meta">Applications are filled in from this page. It is stored on this computer. Claude receives it when it reads your CV, writes a text or fills in a form.</p>
+  <form id="about"></form>
 </main>
 
 <main id="jobsView" hidden>
@@ -116,7 +131,7 @@
 </main>
 
 <dialog id="answersDialog">
-  <div class="head-row"><h2>My answers</h2><button data-act="close">Close</button></div>
+  <div class="head-row"><h2>Copy answers</h2><button data-act="close">Close</button></div>
   <div id="answers"></div>
 </dialog>
 

@@ -61,6 +61,7 @@ def _fold(text: str) -> str:
 
 NATO_ATS = "nato_unjobnet"
 NATO_LIST_MIN_SCORE = 35
+QUIET_AFTER_DAYS = 14
 # Messages of runs that ended before jobs had `human_reason`; used once, to fill in that column.
 OLD_SKIP_REASONS = {
     "paused_captcha": "Skipped: the site showed a CAPTCHA.",
@@ -176,7 +177,7 @@ class JobDB:
                 "CREATE INDEX IF NOT EXISTS idx_runs_job_id ON automation_runs(job_id)"
             )
             job_cols = {row["name"] for row in conn.execute("PRAGMA table_info(jobs)")}
-            for col in ("human_reason", "human_detail", "prepared"):
+            for col in ("human_reason", "human_detail", "prepared", "interview_at", "cv_advice"):
                 if col not in job_cols:
                     conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
             if "human_reason" not in job_cols:
@@ -332,6 +333,8 @@ class JobDB:
         human_reason: str | None = None,
         human_detail: str = "",
         prepared: str | None = None,
+        interview_at: str | None = None,
+        cv_advice: str | None = None,
     ) -> dict[str, Any] | None:
         now = _now_iso()
         sets = ["updated_at = ?"]
@@ -350,6 +353,16 @@ class JobDB:
         if status is not None or human_reason is not None:
             sets.append("human_reason = ?, human_detail = ?")
             params.extend([human_reason or "", human_detail])
+
+        if interview_at is not None:
+            if interview_at:
+                datetime.fromisoformat(interview_at)  # a ValueError tells the page the date is wrong
+            sets.append("interview_at = ?")
+            params.append(interview_at)
+
+        if cv_advice is not None:
+            sets.append("cv_advice = ?")
+            params.append(cv_advice)
 
         if prepared is not None:
             sets.append("prepared = ?")
@@ -395,6 +408,75 @@ class JobDB:
                     continue
             jobs.append(job)
         return jobs
+
+    def reroute_cvs(self, cvs: dict[str, dict[str, str]], master_cv: str) -> None:
+        """Point jobs not applied to yet at the CVs the user has just chosen."""
+        open_jobs = "(status IN ('new', 'shortlisted') OR human_reason != '')"
+        with self._connect() as conn:
+            for row in conn.execute(f"SELECT DISTINCT tier, track FROM jobs WHERE {open_jobs}").fetchall():
+                path = (cvs.get(row["tier"]) or {}).get(row["track"]) or master_cv
+                conn.execute(
+                    f"UPDATE jobs SET cv_path = ? WHERE tier = ? AND track = ? AND {open_jobs}",
+                    (path, row["tier"], row["track"]),
+                )
+
+    def list_applications(self) -> list[dict[str, Any]]:
+        """Everything applied to, newest first, with how long it has been quiet."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, company, title, location, url, status, applied_at, interview_at, notes, cv_path FROM jobs
+                WHERE status IN ('applied', 'interview', 'offer') OR (status = 'rejected' AND applied_at != '')
+                ORDER BY applied_at DESC, id DESC
+                """
+            ).fetchall()
+        quiet_since = (datetime.now(timezone.utc) - timedelta(days=QUIET_AFTER_DAYS)).isoformat()
+        return [
+            {**dict(r), "quiet": r["status"] == "applied" and "" < r["applied_at"] < quiet_since} for r in rows
+        ]
+
+    def summary(self) -> dict[str, Any]:
+        """What happened in the last 24 hours and what is coming up in the next 7 days."""
+        now = datetime.now()
+        today, week = now.date().isoformat(), (now + timedelta(days=7)).date().isoformat()
+        since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        with self._connect() as conn:
+            runs = {
+                r["status"]: r["n"]
+                for r in conn.execute(
+                    "SELECT status, COUNT(*) AS n FROM automation_runs WHERE finished_at >= ? GROUP BY status", (since,)
+                )
+            }
+            sent = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT j.company, j.title FROM automation_runs r JOIN jobs j ON j.id = r.job_id
+                    WHERE r.status = 'applied' AND r.finished_at >= ? ORDER BY r.id DESC
+                    """,
+                    (since,),
+                )
+            ]
+        human = self.list_human_jobs()
+        applications = self.list_applications()
+        return {
+            "runs": runs,
+            "sent": sent,
+            "human": len(human),
+            "closing": sorted(
+                ({"title": j["title"], "closes": j["closes"]} for j in human if today <= j["closes"] <= week),
+                key=lambda j: j["closes"],
+            ),
+            "interviews": sorted(
+                (
+                    {"company": a["company"], "title": a["title"], "at": a["interview_at"]}
+                    for a in applications
+                    if a["status"] == "interview" and today <= a["interview_at"][:10] <= week
+                ),
+                key=lambda a: a["at"],
+            ),
+            "quiet": sum(a["quiet"] for a in applications),
+        }
 
     def stats(self) -> dict[str, Any]:
         with self._connect() as conn:
@@ -599,6 +681,8 @@ class JobDB:
         easy_apply_first: bool = False,
         kariyer_min_score: int | None = None,
         skip: Callable[[dict[str, Any]], bool] | None = None,
+        wanted: Callable[[Any], bool] | None = None,
+        wanted_min_score: int = 0,
     ) -> list[dict[str, Any]]:
         """Best jobs to apply to next.
 
@@ -606,9 +690,12 @@ class JobDB:
         `max_failures` times, repeats of the same role under another listing, and
         (if set) companies that got `max_per_company` applications in 30 days.
         `region` is "all", "turkey_first" or "turkey"; jobs the user shortlisted always qualify.
+        Jobs for which `wanted` is true come first and only need `wanted_min_score`.
         """
         clauses = ["j.score >= CASE WHEN j.ats = 'kariyer' THEN ? ELSE ? END", "trim(j.url) != ''", f"j.ats != '{NATO_ATS}'"]
-        params: list[Any] = [min_score if kariyer_min_score is None else kariyer_min_score, min_score]
+        kariyer_min = min_score if kariyer_min_score is None else kariyer_min_score
+        low = wanted_min_score if wanted else 100
+        params: list[Any] = [min(kariyer_min, low), min(min_score, low)]
 
         if only_shortlisted:
             clauses.append("j.status = 'shortlisted'")
@@ -674,6 +761,10 @@ class JobDB:
                 key = r["company"].strip().casefold()
                 per_company[key] = per_company.get(key, 0) + 1
             rows = conn.execute(sql, params).fetchall()
+            if wanted:
+                rows = [
+                    r for r in rows if r["score"] >= (kariyer_min if r["ats"] == "kariyer" else min_score) or wanted(r)
+                ]
             if region == "turkey":
                 rows = [r for r in rows if r["status"] == "shortlisted" or is_turkey_job(r)]
             elif region == "turkey_first":
@@ -684,6 +775,8 @@ class JobDB:
                     region == "turkey_first" and not is_turkey_job(r),
                     not is_easy_apply(r),
                 ))
+            if wanted:
+                rows.sort(key=lambda r: (r["status"] != "shortlisted", not wanted(r)))
             for row in rows:
                 if len(picked) >= limit:
                     break

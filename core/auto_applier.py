@@ -18,6 +18,7 @@ import threading
 import time
 from typing import Any, Callable
 from urllib.parse import urljoin
+from zoneinfo import ZoneInfo
 
 from core.mcp_config import (
     detect_cdp_endpoint,
@@ -39,6 +40,7 @@ from core.playbooks import (
     detect_portal,
 )
 from core.scorer import is_engineering_role, score_and_route
+from core.setup import WANTED_MIN_SCORE, unwanted, wanted
 
 FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I | re.S)
 
@@ -92,6 +94,43 @@ DEFAULT_DISCOVER_URLS: dict[str, tuple[str, str]] = {
         "LinkedIn Easy Apply · Cyber Security (TR)",
     ),
 }
+
+
+LIMIT_RE = re.compile(r"hit your [^\n]{0,30}\blimit|usage limit reached", re.I)
+LIMIT_RESET_RE = re.compile(
+    r"resets?\s+(?:at\s+)?(?:(?P<month>[A-Z][a-z]{2})[a-z]*\s+(?P<day>\d{1,2}),?\s+(?:at\s+)?)?"
+    r"(?P<hour>\d{1,2})(?::(?P<minute>\d{2}))?\s*(?P<half>[ap]m)?(?:\s*\((?P<zone>[\w/+-]+)\))?",
+    re.I,
+)
+LIMIT_RETRY_SECONDS = 1800.0  # when the message gives no usable time
+
+
+def claude_limit_reset(text: str, now: datetime | None = None) -> float | None:
+    """When a used-up Claude limit resets, as a timestamp. None if the text is not about a limit."""
+    if not LIMIT_RE.search(text):
+        return None
+    now = now or datetime.now().astimezone()
+    fallback = now.timestamp() + LIMIT_RETRY_SECONDS
+    match = LIMIT_RESET_RE.search(text)
+    if not match:
+        return fallback
+    try:
+        local = now.astimezone(ZoneInfo(match["zone"])) if match["zone"] else now
+        hour = int(match["hour"])
+        if match["half"]:
+            hour = hour % 12 + (12 if match["half"].lower() == "pm" else 0)
+        reset = local.replace(hour=hour, minute=int(match["minute"] or 0), second=0, microsecond=0)
+        if match["month"]:
+            month = datetime.strptime(match["month"].title(), "%b").month
+            reset = reset.replace(month=month, day=int(match["day"]))
+            if reset < local - timedelta(days=1):
+                reset = reset.replace(year=reset.year + 1)
+        elif reset <= local:
+            reset += timedelta(days=1)
+    except (ValueError, KeyError, OSError):
+        return fallback
+    seconds = (reset - local).total_seconds()
+    return reset.timestamp() + 60 if 0 < seconds < 8 * 86400 else fallback
 
 
 def _now_iso() -> str:
@@ -252,6 +291,7 @@ SKIP_REASONS = {
     "paused_login": "the site asked for a login",
     "paused_captcha": "the site showed a CAPTCHA",
     "closed": "the job no longer accepts applications",
+    "not_wanted": "your instructions rule it out",
     "paused_unverified": "the worker stopped before confirming, so it may already be sent",
 }
 
@@ -266,8 +306,14 @@ class _GateTracker:
         self.unsent: dict[str, int] = {}
         self.failures = 0
         self.last_error = ""
+        self.limit = ""
 
     def record(self, portal: str, result: dict[str, Any]) -> None:
+        if result.get("limit"):
+            self.limit = self.last_error = str(result["limit"])
+            return
+        if result.get("gate") == "not_wanted":
+            return  # the user's choice, so it says nothing about the portal
         status = result.get("gate") or result.get("status")
         # LinkedIn often links to an employer's own site; a login there says nothing about LinkedIn.
         home = SINGLE_SESSION_PORTALS.get(portal)
@@ -291,7 +337,7 @@ class _GateTracker:
 
     @property
     def broken(self) -> bool:
-        return self.failures >= MAX_CONSECUTIVE_FAILURES
+        return bool(self.limit) or self.failures >= MAX_CONSECUTIVE_FAILURES
 
 
 class AutoApplyManager:
@@ -352,6 +398,7 @@ class AutoApplyManager:
         self._autopilot_phase = "off"
         self._next_cycle_at = 0.0
         self._blocked_portals: dict[str, str] = {}
+        self._limit_until = 0.0
         self._wake = threading.Event()
 
     # ------------------------------------------------------------------
@@ -570,13 +617,16 @@ class AutoApplyManager:
             with self._state_lock:
                 self._blocked_portals = {}
             self._refresh_jobs(interval, tracker)
-            self._prepare_nato()
+            self._prepare_nato(tracker)
             applied, already, skipped = self._apply_until_done(tracker)
 
             wait = interval
             if self.db.count_automated_applied_today() >= self._daily_cap():
                 wait = max(_seconds_to_tomorrow(), 60.0)
                 message = "Daily limit reached. Continues tomorrow."
+            elif tracker.limit:
+                wait = max(60.0, self._limit_until - time.time())
+                message = tracker.limit
             elif tracker.broken:
                 wait = min(interval, 1800.0)
                 message = f"Paused after {tracker.failures} failures in a row: {tracker.last_error}"
@@ -622,7 +672,7 @@ class AutoApplyManager:
         planned = linkedin + [kariyer[(start + i) % len(kariyer)] for i in range(turns)]
         self._save_autopilot(discover_index=start + turns)
         for query in planned:
-            if self._stop_event.is_set():
+            if self._stop_event.is_set() or tracker.limit:
                 return
             if query["portal"] in tracker.blocked:
                 continue
@@ -632,22 +682,26 @@ class AutoApplyManager:
                 query_name=str(query.get("name") or ""),
                 notify=False,
             )
-            if res.get("status") in ("paused_login", "paused_captcha"):
+            if res.get("limit") or res.get("status") in ("paused_login", "paused_captcha"):
                 tracker.record(query["portal"], res)
 
-    def _prepare_nato(self) -> None:
+    def _prepare_nato(self, tracker: _GateTracker) -> None:
         """Write the texts for NATO vacancies. NATO applications are always sent by the user."""
         if self._nato_preparer is None or not self._autopilot["prepare_nato"]:
             return
         todo = [j for j in self.db.list_human_jobs() if j["human_reason"] == "nato" and not j["prepared"]]
         for job in todo[:NATO_PREPARED_PER_ROUND]:
-            if self._stop_event.is_set():
+            if self._stop_event.is_set() or tracker.limit:
                 return
             self._set_phase("preparing")
             self._set_event(f"Preparing NATO application: {job['title']}")
             try:
                 self.db.update_job(job["id"], prepared=self._nato_preparer(job))
             except Exception as exc:
+                limit = self._note_limit(str(exc))
+                if limit:
+                    tracker.record("", {"limit": limit})
+                    return
                 self._set_event(f"Could not prepare the NATO application, trying again next round: {exc}")
                 return
 
@@ -669,6 +723,7 @@ class AutoApplyManager:
             if sent_today >= cap or tracker.broken or self._stop_event.is_set():
                 break
             settings = self._autopilot
+            profile = self._get_profile()
             picked = self.db.get_queue_candidates(
                 sources=settings["sources"] or None,
                 min_score=int(settings["min_score"]),
@@ -682,7 +737,10 @@ class AutoApplyManager:
                     j["id"] in attempted
                     or detect_portal(j) in tracker.blocked
                     or not self._resolve_cv_path(j)
+                    or unwanted(j, profile)
                 ),
+                wanted=lambda j: wanted(j, profile),
+                wanted_min_score=WANTED_MIN_SCORE,
             )
             if not picked:
                 break
@@ -700,6 +758,18 @@ class AutoApplyManager:
                 continue
             self._stop_event.wait(timeout=random.uniform(cd_min, cd_max))
         return applied, already, skipped
+
+    def _note_limit(self, text: str) -> str:
+        """If the text says the Claude limit is used up, remember when it resets and return a message."""
+        reset = claude_limit_reset(text)
+        if reset is None:
+            return ""
+        self._limit_until = reset
+        when = datetime.fromtimestamp(reset)
+        day = "" if when.date() == datetime.now().date() else f"{when:%d %b} "
+        message = f"The Claude limit is used up. Continues at {day}{when:%H:%M} with the same job."
+        self._set_event(message)
+        return message
 
     def _drain_queued(self, tracker: _GateTracker) -> None:
         """Run what the user started or answered while the browser was busy."""
@@ -1021,7 +1091,7 @@ class AutoApplyManager:
         if not keep_job:
             self.db.update_job(
                 job["id"], status="skipped", notes=_append_note(job.get("notes", ""), message),
-                human_reason="" if gate == "closed" else gate, human_detail=detail,
+                human_reason="" if gate in ("closed", "not_wanted") else gate, human_detail=detail,
             )
         self._set_event(f"{job.get('company')}: {reason}")
         return {"run_id": run_id, "job_id": job["id"], "status": "skipped", "gate": gate, "error_message": message}
@@ -1109,6 +1179,14 @@ class AutoApplyManager:
                 f"{(stderr or stdout)[-400:].strip()}"
             ).strip()
             shots = _collect_screenshots(shot_dir, [])
+            limit = self._note_limit(f"{stdout}\n{stderr}")
+            # The worker saves pre_submit.png before it presses Submit, so without it nothing was sent.
+            if limit and not (mode == "auto_submit" and (shot_dir / "pre_submit.png").is_file()):
+                self._safe_update_run(
+                    run_id, status="cancelled", error_message=limit, raw_output=raw_combined[-20000:],
+                    screenshots=shots, mark_finished=True,
+                )
+                return {"status": "cancelled", "limit": limit, "error_message": limit, "run_id": run_id}
             # The worker may have pressed Submit before it died. Retrying could apply twice.
             lost_status = "paused_unverified" if mode == "auto_submit" and opened_page else "failed"
             self._safe_update_run(
@@ -1121,7 +1199,7 @@ class AutoApplyManager:
             )
             self._set_event(f"Run #{run_id} ended without a result: {job.get('company')}")
             if lost_status == "paused_unverified":
-                return self._skip_run(run_id, job, lost_status, err_msg)
+                return {**self._skip_run(run_id, job, lost_status, err_msg), "limit": limit}
             return {"status": lost_status, "error_message": err_msg, "run_id": run_id}
 
         status = str(parsed.get("status") or "failed").strip().lower()
@@ -1137,7 +1215,7 @@ class AutoApplyManager:
 
         # Unattended runs never wait for the user. `draft_and_pause` runs were started by them, so those do.
         # A closed job is over in either mode.
-        skip_gate = status if status == "closed" or (mode == "auto_submit" and status in SKIP_REASONS) else ""
+        skip_gate = status if status in ("closed", "not_wanted") or (mode == "auto_submit" and status in SKIP_REASONS) else ""
         if skip_gate:
             status = "skipped"
 
@@ -1387,11 +1465,15 @@ class AutoApplyManager:
                         "error": f"{lock_reason} Close that Brave window (or reopen via 'Login Browser' for live CDP attach) before starting the queue.",
                     }
 
+        profile = self._get_profile()
         candidates = self.db.get_queue_candidates(
             sources=sources,
             min_score=int(min_score),
             only_shortlisted=bool(only_shortlisted),
             limit=effective_max,
+            skip=lambda j: unwanted(j, profile),
+            wanted=lambda j: wanted(j, profile),
+            wanted_min_score=WANTED_MIN_SCORE,
             max_per_company=int(self._autopilot["max_per_company"]),
             region=str(self._autopilot["region"]),
             easy_apply_first=bool(self._autopilot["easy_apply_first"]),
@@ -1444,7 +1526,7 @@ class AutoApplyManager:
 
                     if tracker.broken:
                         self._set_event(
-                            f"Queue stopped after {tracker.failures} failures in a row: {tracker.last_error}"
+                            tracker.limit or f"Queue stopped after {tracker.failures} failures in a row: {tracker.last_error}"
                         )
                         self._notify_desktop("Auto-Apply Queue Stopped", tracker.last_error)
                         break
@@ -1691,6 +1773,7 @@ class AutoApplyManager:
             with self._state_lock:
                 self._last_discover_result = res
             self._set_event("Discovery failed to parse results.")
+            res["limit"] = self._note_limit(f"{stdout}\n{stderr}")
             return res
 
         status = str(parsed.get("status") or "ok").strip().lower()

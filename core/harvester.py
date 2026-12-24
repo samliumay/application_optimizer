@@ -372,7 +372,7 @@ def _score_list(raw_jobs: list[dict[str, Any]], profile: dict[str, Any], min_sco
                 res["score"] = max(0, res["score"] - 12)
                 res["reasons"].append("-12 Temporary NATO post")
             res["tier"] = "nato"
-            res["cv_path"] = profile.get("cvs", {}).get("nato", {}).get(res["track"], res["cv_path"])
+            res["cv_path"] = profile.get("cvs", {}).get("nato", {}).get(res["track"]) or res["cv_path"]
 
         if res["score"] < min_score:
             continue

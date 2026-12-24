@@ -13,17 +13,36 @@ import time
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from core.auto_applier import AutoApplyManager
-from core.claude_helper import analyze_fit, claude_available, draft_answer, prepare_nato_application
+from core.auto_applier import AutoApplyManager, _atomic_write_json
+from core.claude_helper import (
+    analyze_fit,
+    claude_available,
+    draft_answer,
+    prepare_nato_application,
+    read_cv,
+    suggest_cv_changes,
+)
 from core.db import JobDB
 from core.harvester import fetch_nato_posting, harvest_all
 from core.mcp_config import launch_login_browser
 from core.scorer import score_and_route
+from core.setup import (
+    about_you,
+    cv_text,
+    list_cvs,
+    load_config,
+    save_about_you,
+    setup_problem,
+    store_cv,
+    with_own_searches,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = ROOT_DIR / "config"
 STATIC_DIR = ROOT_DIR / "static"
 DB_PATH = ROOT_DIR / "data" / "applications.db"
+CV_DIR = ROOT_DIR / "data" / "cvs"  # CVs uploaded on the page
+MAX_BODY_BYTES = 16 * 1024 * 1024
 STATIC_FILES = {
     "/static/app.css": "text/css; charset=utf-8",
     "/static/app.js": "text/javascript; charset=utf-8",
@@ -31,11 +50,7 @@ STATIC_FILES = {
 
 
 def load_json(name: str) -> dict[str, Any]:
-    path = CONFIG_DIR / name
-    if not path.is_file():
-        example = path.with_suffix(".example.json").name
-        raise SystemExit(f"Missing config/{name}. Copy config/{example} to config/{name} and fill in your own details.")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return load_config(CONFIG_DIR, name)
 
 
 class AppState:
@@ -66,16 +81,17 @@ class AppState:
 
     def discover_queries(self) -> list[dict[str, Any]]:
         """Searches that need the logged-in browser."""
+        companies = with_own_searches(self.companies, self.profile)
         return [
             {**query, "portal": portal}
             for portal, key in (("linkedin", "linkedin_easy_apply_queries"), ("kariyer", "kariyer_queries"))
-            for query in self.companies.get(key) or []
+            for query in companies.get(key) or []
         ]
 
     def harvest(self, mode: str = "all", min_score: int = 38) -> dict[str, Any]:
         """Search every configured source and store the matches."""
         self.reload_config()
-        result = harvest_all(self.companies, self.profile, mode=mode, min_score=min_score)
+        result = harvest_all(with_own_searches(self.companies, self.profile), self.profile, mode=mode, min_score=min_score)
         saved = self.db.upsert_jobs(result["jobs"])
         return {
             "harvested": result["count"],
@@ -107,6 +123,17 @@ class AppState:
             except Exception:
                 pass
         return cfg
+
+    def save_about_you(self, sent: dict[str, Any]) -> None:
+        self.reload_config()
+        profile, qa_bank = save_about_you(self.profile, self.qa_bank, sent, CV_DIR)
+        for name, data, previous in (("profile", profile, self.profile), ("qa_bank", qa_bank, self.qa_bank)):
+            _atomic_write_json(CONFIG_DIR / f"{name}.backup.json", previous)
+            _atomic_write_json(CONFIG_DIR / f"{name}.json", data)
+        cvs_changed = any(profile.get(k) != self.profile.get(k) for k in ("cvs", "master_cv"))
+        self.reload_config()
+        if cvs_changed:
+            self.db.reroute_cvs(profile["cvs"], profile["master_cv"])
 
     def reload_qa_bank(self) -> None:
         self.qa_bank = load_json("qa_bank.json")
@@ -149,6 +176,9 @@ class OptimizerHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         if length <= 0:
             return {}
+        if length > MAX_BODY_BYTES:
+            self.close_connection = True
+            raise ValueError("The file is too large.")
         raw = self.rfile.read(length).decode("utf-8", errors="replace")
         return json.loads(raw) if raw.strip() else {}
 
@@ -191,6 +221,18 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                 )
                 return
 
+            if path == "/api/profile":
+                self._send_json(about_you(STATE.profile, STATE.qa_bank, CV_DIR))
+                return
+
+            if path == "/api/summary":
+                self._send_json(STATE.db.summary())
+                return
+
+            if path == "/api/applications":
+                self._send_json({"jobs": STATE.db.list_applications()})
+                return
+
             if path == "/api/stats":
                 self._send_json(STATE.db.stats())
                 return
@@ -212,7 +254,7 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                 )
                 for job in jobs:
                     # Long text is served by /api/jobs/<id>; 250 of them would be megabytes.
-                    for key in ("description", "claude_analysis", "claude_draft", "prepared"):
+                    for key in ("description", "claude_analysis", "claude_draft", "prepared", "cv_advice"):
                         job.pop(key, None)
                 self._send_json({"jobs": jobs, "stats": STATE.db.stats()})
                 return
@@ -243,7 +285,7 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                 master_cv_raw = (STATE.profile.get("master_cv") or "").strip()
                 master_cv = Path(master_cv_raw).resolve() if master_cv_raw else None
                 # Strict path confinement to cv_root or configured master_cv
-                allowed = target.is_relative_to(STATE.cv_root) or (
+                allowed = target.is_relative_to(STATE.cv_root) or target.is_relative_to(CV_DIR.resolve()) or (
                     master_cv is not None and target == master_cv
                 )
                 if not allowed or not target.is_file() or target.suffix.lower() != ".pdf":
@@ -259,6 +301,7 @@ class OptimizerHandler(BaseHTTPRequestHandler):
             if path == "/api/auto/status":
                 status_payload = STATE.auto.get_status()
                 status_payload["stats"] = STATE.db.stats()
+                status_payload["setup_problem"] = setup_problem(STATE.profile)
                 status_payload["human_count"] = len(STATE.db.list_human_jobs())
                 self._send_json(status_payload)
                 return
@@ -330,6 +373,31 @@ class OptimizerHandler(BaseHTTPRequestHandler):
 
         try:
             body = self._read_json()
+
+            if path == "/api/profile":
+                STATE.save_about_you(body)
+                self._send_json({"ok": True, **about_you(STATE.profile, STATE.qa_bank, CV_DIR)})
+                return
+
+            if path == "/api/profile/cv":
+                saved = store_cv(CV_DIR, str(body.get("name") or ""), str(body.get("data") or ""))
+                self._send_json({"ok": True, "path": str(saved), "cv_files": list_cvs(STATE.profile, CV_DIR)})
+                return
+
+            if path == "/api/profile/read-cv":
+                cv = str(body.get("path") or "")
+                if cv not in list_cvs(STATE.profile, CV_DIR):
+                    self._send_json({"error": "Choose a CV from the list."}, status=400)
+                    return
+                self._send_json({"ok": True, "found": read_cv(cv_text(cv))})
+                return
+
+            starts_applying = path in ("/api/auto/apply-one", "/api/auto/start-queue", "/api/auto/resume") or (
+                path == "/api/auto/autopilot" and body.get("enabled") is True
+            )
+            if starts_applying and str(body.get("action") or "resume") == "resume" and setup_problem(STATE.profile):
+                self._send_json({"ok": False, "error": setup_problem(STATE.profile)}, status=400)
+                return
 
             if path == "/api/harvest":
                 result = STATE.harvest(
@@ -567,6 +635,7 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                         job_id,
                         status=body.get("status"),
                         notes=body.get("notes"),
+                        interview_at=body.get("interview_at"),
                     )
                     self._send_json({"job": updated, "stats": STATE.db.stats()})
                     return
@@ -575,6 +644,16 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                     analysis = analyze_fit(job, STATE.profile)
                     updated = STATE.db.update_job(job_id, claude_analysis=analysis)
                     self._send_json({"job": updated, "analysis": analysis})
+                    return
+
+                if action == "cv-advice":
+                    cv = STATE.auto._resolve_cv_path(job)
+                    if not cv:
+                        self._send_json({"error": "Add your CV under About you first."}, status=400)
+                        return
+                    others = [Path(p).name for p in list_cvs(STATE.profile, CV_DIR)]
+                    advice = suggest_cv_changes(job, Path(cv).name, cv_text(cv), others, STATE.profile)
+                    self._send_json({"job": STATE.db.update_job(job_id, cv_advice=advice)})
                     return
 
                 if action == "prepare":

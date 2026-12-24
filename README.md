@@ -18,13 +18,15 @@ A local job-application tool. It searches job boards, scores each job against yo
 ```bash
 git clone https://github.com/samliumay/application_optimizer.git
 cd application_optimizer
-for f in profile qa_bank companies; do cp config/$f.example.json config/$f.json; done
+python3 app.py
 ```
-1. `config/profile.json`: your details, experience and CV paths. The tool only uses facts written here and in `qa_bank.json`. CVs are chosen by tier (`general` for Turkey, `global`, `nato`) and track (`ai`, `cyber`, `devsecops`, `software`, `embedded`); the same PDF may be used for all.
-2. `config/qa_bank.json`: answers to common form questions, such as notice period and salary.
-3. `config/companies.json`: the boards and searches to watch.
+Open http://127.0.0.1:8787 and go to **About you**:
+1. Add your CV as a PDF and press **Fill in this page from the CV**. Claude reads it; you check every line. This needs `pdftotext` (package `poppler` or `poppler-utils`); without it, type your details in.
+2. Add the answers forms often ask for, such as notice period and salary.
+3. Write instructions for the agent: what to avoid, how to answer, companies to always or never apply to, and job titles to look for.
+4. Save. Nothing can be sent before your name, email and CV are there.
 
-Git ignores these three files and `data/`, so your details, browser session and history are not committed.
+Everything is stored in `config/` and `data/` on your computer, and Git ignores those files. The boards and searches to watch are in `config/companies.json`. The match score is written for engineering jobs, so other fields will find little.
 
 Sign in once to LinkedIn and Kariyer.net, close the window, then check the setup:
 ```bash
@@ -61,6 +63,7 @@ Press `Ctrl+C` once to finish the current application and stop, twice to stop im
 - **No invented facts.** Answers come from `config/profile.json` and `config/qa_bank.json`. Optional unknown questions stay blank. If a required fact is missing, or the form says you must write the answers yourself, the job is skipped. Only runs you start with "Fill in, let me review" wait for you, under **Needs you**. Required privacy notices are accepted, marketing opt-ins declined, and "written without AI" pledges are never agreed to.
 - **No double applications.** If the worker dies after opening a form, the job is skipped as "may already be sent" and is never retried automatically. The same role from another source is skipped.
 - **Limits.** A daily cap, a per-company cap, a random 35–65s pause between applications, and a stop after 3 failures in a row.
+- **Claude limit.** When your limit is used up, it waits until the reset time and continues with the same job.
 - **Local only.** The server refuses requests from other websites.
 
 ---
@@ -72,6 +75,8 @@ python3 app.py --port 8787
 ```
 - **Auto-Apply:** the on/off switch, today's progress, jobs that need you, history and settings.
 - **Apply yourself:** jobs only a person can finish, grouped by reason (robot test, login, your own answers, possibly sent) plus open NATO vacancies. For NATO, each round writes a requirement check for up to 3 vacancies, plus a letter draft unless the vacancy forbids AI-prepared applications; you review and send them.
+- **Replies:** what each company answered, interview times, and applications without a reply for 2 weeks. You record the answers; the app does not read email.
+- **About you:** your CV, details, form answers and instructions for the agent.
 - **Jobs:** search and filter, apply to one job, CV choice, fit analysis, drafts and notes.
 
 **Clear history** (or `python3 cli.py clear-history`) deletes finished run records and their screenshots. Jobs stay marked as applied.
@@ -110,7 +115,7 @@ python3 cli.py clear-history
 ```bash
 python3 -m unittest discover -s tests
 ```
-The tests need the three config files; copies of the examples are enough. Checks of your own CVs and history are skipped until those exist.
+Checks of your own CVs and history are skipped until those exist.
 
 ## License
 [MIT](LICENSE)

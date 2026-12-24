@@ -14,6 +14,7 @@ from core.auto_applier import AutoApplyManager
 from core.db import JobDB, VALID_RUN_STATUSES
 from core.harvester import harvest_all
 from core.mcp_config import launch_login_browser, preflight_check
+from core.setup import load_config, setup_problem, with_own_searches
 
 ROOT_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = ROOT_DIR / "config"
@@ -21,11 +22,7 @@ DB_PATH = ROOT_DIR / "data" / "applications.db"
 
 
 def load_json(name: str) -> dict[str, Any]:
-    path = CONFIG_DIR / name
-    if not path.is_file():
-        example = path.with_suffix(".example.json").name
-        raise SystemExit(f"Missing config/{name}. Copy config/{example} to config/{name} and fill in your own details.")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return load_config(CONFIG_DIR, name)
 
 
 def get_automation_cfg(profile: dict[str, Any]) -> dict[str, Any]:
@@ -215,6 +212,10 @@ def cmd_discover(args: argparse.Namespace, db: JobDB) -> None:
 
 
 def cmd_apply(args: argparse.Namespace, db: JobDB) -> None:
+    problem = setup_problem(load_json("profile.json"))
+    if problem:
+        print(f"ERROR: {problem} Run `python3 app.py` and open the page.", file=sys.stderr)
+        sys.exit(1)
     mgr = build_auto_manager(db)
     job = db.get_job(args.job_id)
     if not job:
@@ -281,6 +282,10 @@ def cmd_apply(args: argparse.Namespace, db: JobDB) -> None:
 
 
 def cmd_auto_apply(args: argparse.Namespace, db: JobDB) -> None:
+    problem = setup_problem(load_json("profile.json"))
+    if problem:
+        print(f"ERROR: {problem} Run `python3 app.py` and open the page.", file=sys.stderr)
+        sys.exit(1)
     mgr = build_auto_manager(db)
     raw_sources = (args.sources or "all").strip().lower()
     sources = None if raw_sources in ("", "all") else [s.strip() for s in raw_sources.split(",") if s.strip()]
@@ -412,7 +417,7 @@ def main() -> None:
 
     if args.cmd == "harvest":
         profile = load_json("profile.json")
-        companies = load_json("companies.json")
+        companies = with_own_searches(load_json("companies.json"), profile)
         res = harvest_all(companies, profile, mode=args.mode, min_score=args.min_score)
         up = db.upsert_jobs(res["jobs"])
         print(f"Harvested {res['count']} matching jobs | inserted={up['inserted']} updated={up['updated']}")
