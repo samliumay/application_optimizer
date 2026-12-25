@@ -144,3 +144,8 @@ dialog p { margin: var(--s3) 0 var(--s4); } dialog h3 { margin: var(--s5) 0 var(
   .detail { padding: var(--s4); }
   .filters { padding: var(--s3) var(--s4); } .filters [name=search] { width: 100%; }
 }
+
+#sites { display: grid; gap: var(--s4); margin-top: var(--s5); }
+.site { display: grid; gap: var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: var(--s4); }
+.change { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.change .check { font-size: 15px; } .change .late { color: var(--wait); }
