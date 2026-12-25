@@ -39,6 +39,15 @@ from core.playbooks import (
     build_discover_prompt,
     detect_portal,
 )
+from core.profile_sync import (
+    MAX_TEXT,
+    PROFILE_RESULT_END,
+    PROFILE_RESULT_START,
+    SITES,
+    build_check_prompt,
+    build_fill_prompt,
+    clean_changes,
+)
 from core.scorer import is_engineering_role, matches_own_title, score_and_route
 from core.setup import WANTED_MIN_SCORE, unwanted, wanted
 
@@ -405,6 +414,8 @@ class AutoApplyManager:
         self._blocked_portals: dict[str, str] = {}
         self._limit_until = 0.0
         self._wake = threading.Event()
+        self._profiles_path = self.root_dir / "data" / "site_profiles.json"
+        self._profile_task = ""
 
     # ------------------------------------------------------------------
     # Exclusive use of the browser, across threads and processes
@@ -1147,6 +1158,14 @@ class AutoApplyManager:
             self._safe_update_run(run_id, status="failed", error_message=err_msg, mark_finished=True)
             self._set_event(f"Run #{run_id} failed: {err_msg}")
             return {"status": "failed", "error_message": err_msg, "run_id": run_id}
+        profile = self._get_profile()
+        worker_transcript = ""
+        transcript = Path(str(profile.get("transcript") or "")).expanduser()
+        if transcript.is_file():
+            try:
+                worker_transcript = str(shutil.copyfile(transcript, shot_dir / f"transcript{transcript.suffix}"))
+            except OSError:
+                worker_transcript = ""  # most forms do not ask for it
 
         # A resumed run still has the screenshots of its first attempt. Only new ones say anything about this one.
         earlier = {p: p.stat().st_mtime_ns for p in shot_dir.glob("*.png")}
@@ -1154,7 +1173,6 @@ class AutoApplyManager:
         def is_new(shot: Path) -> bool:
             return shot.is_file() and earlier.get(shot) != shot.stat().st_mtime_ns
 
-        profile = self._get_profile()
         qa_bank = self._get_qa_bank()
         prompt = build_apply_prompt(
             job=job,
@@ -1165,6 +1183,7 @@ class AutoApplyManager:
             run_screenshot_dir=shot_dir,
             human_answer=human_answer,
             engine=engine,
+            transcript_path=worker_transcript,
         )
 
         with self._browser_lock:
@@ -1337,6 +1356,7 @@ class AutoApplyManager:
                 "processed_in_batch": self._processed_in_batch,
                 "max_in_batch": self._max_in_batch,
                 "last_event": self._last_event,
+                "profile_task": self._profile_task,
                 "last_discover_result": self._last_discover_result,
             }
 
@@ -1952,3 +1972,107 @@ class AutoApplyManager:
             "portal": (portal or "kariyer").strip().lower(),
             "query_name": query_name or portal,
         }
+
+    # ------------------------------------------------------------------
+    # The user's own LinkedIn and Kariyer.net profiles
+    # ------------------------------------------------------------------
+    def site_profiles(self) -> dict[str, Any]:
+        """The last check of each site, with what happened to every change."""
+        try:
+            saved = json.loads(self._profiles_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            saved = {}
+        return {site: saved.get(site) or {"checked_at": "", "status": "", "message": "", "changes": []} for site in SITES}
+
+    def _save_site(self, site: str, **changes: Any) -> None:
+        profiles = self.site_profiles()
+        profiles[site].update(changes)
+        _atomic_write_json(self._profiles_path, profiles)
+
+    def profile_task_async(self, site: str, approved: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        """Check one site's profile, or with `approved` ({id, new}) enter those changes."""
+        if site not in SITES:
+            return {"ok": False, "error": "Choose LinkedIn or Kariyer.net."}
+        todo: list[dict[str, Any]] = []
+        if approved is not None:
+            texts = {a.get("id"): str(a.get("new") or "").strip()[:MAX_TEXT] for a in approved if isinstance(a, dict)}
+            todo = [
+                {**c, "new": texts[c["id"]]} for c in self.site_profiles()[site]["changes"]
+                if texts.get(c["id"]) and c["state"] != "saved"
+            ]
+            if not todo:
+                return {"ok": False, "error": "Select at least one change."}
+        problem = self._browser_problem()
+        if problem:
+            return {"ok": False, "error": problem}
+        busy = self._claim(discover=True, engine="playwright_mcp", profile_task=SITES[site]["name"])
+        if busy:
+            return {"ok": False, "error": busy}
+
+        def _runner() -> None:
+            try:
+                if todo:
+                    self._fill_site(site, todo)
+                else:
+                    self._check_site(site)
+            except Exception as exc:
+                self._save_site(site, status="failed", message=str(exc))
+                self._set_event(f"{SITES[site]['name']} profile: {exc}")
+            finally:
+                self._profile_task = ""
+                self._release()
+
+        threading.Thread(target=_runner, name=f"profile-{site}", daemon=True).start()
+        return {"ok": True, "started": True}
+
+    def _run_profile_worker(self, prompt: str, timeout: int) -> tuple[str, str, dict[str, Any]]:
+        """Run one browser task. Returns its status, a message for the user, and the worker's answer."""
+        shot_dir = self.screenshots_root / "profile"
+        shot_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            with self._browser_lock:
+                rc, stdout, stderr = self._run_claude_browser(prompt=prompt, screenshot_dir=shot_dir, timeout=timeout)
+        finally:
+            shutil.rmtree(shot_dir, ignore_errors=True)  # pictures of the user's own profile are not needed
+        parsed = parse_tagged_json(stdout, PROFILE_RESULT_START, PROFILE_RESULT_END)
+        if parsed is None:
+            limit = self._note_limit(f"{stdout}\n{stderr}")
+            return "failed", limit or ("It took too long." if rc == 124 else "The worker stopped without a result."), {}
+        status = str(parsed.get("status") or "failed").strip().lower()
+        messages = {
+            "ok": "",
+            "paused_login": "You are not signed in. Press Login Browser, sign in, close that window and try again.",
+            "paused_captcha": "The site showed a robot test. Open it through Login Browser, pass the test yourself and try again.",
+        }
+        return status, messages.get(status, str(parsed.get("message") or "It did not work.")[:500]), parsed
+
+    def _check_site(self, site: str) -> None:
+        self._set_event(f"Reading your {SITES[site]['name']} profile")
+        prompt = build_check_prompt(site, self._get_profile(), self._get_qa_bank().get("auto_answers") or {})
+        status, message, answer = self._run_profile_worker(prompt, timeout=600)
+        if status == "ok":
+            self._save_site(site, status=status, message="", checked_at=_now_iso(), changes=clean_changes(answer.get("changes")))
+        else:
+            self._save_site(site, status=status, message=message)  # the previous list stays
+        self._set_event(message or f"Checked your {SITES[site]['name']} profile")
+
+    def _fill_site(self, site: str, todo: list[dict[str, Any]]) -> None:
+        self._set_event(f"Filling in your {SITES[site]['name']} profile")
+        status, message, answer = self._run_profile_worker(build_fill_prompt(site, todo), timeout=min(1800, 240 + 120 * len(todo)))
+        results = {r.get("id"): r for r in answer.get("results") or [] if isinstance(r, dict)}
+        texts = {c["id"]: c["new"] for c in todo}
+        changes = self.site_profiles()[site]["changes"]
+        for change in changes:
+            if change["id"] not in texts:
+                continue
+            result = results.get(change["id"])
+            done = bool(result) and result.get("done") is True
+            change.update(
+                new=texts[change["id"]],
+                state="saved" if done else "failed",
+                # Without a report it may have been saved before the worker stopped.
+                detail="" if done else str((result or {}).get("detail") or "Not confirmed. Look at your profile before you try again.")[:500],
+            )
+        self._save_site(site, status=status, message=message, changes=changes)
+        saved = sum(1 for c in changes if c["id"] in texts and c["state"] == "saved")
+        self._set_event(message or f"{SITES[site]['name']} profile: {saved} of {len(todo)} changes saved")

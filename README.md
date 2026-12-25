@@ -59,7 +59,7 @@ Press `Ctrl+C` once to finish the current application and stop, twice to stop im
 
 ## Safety
 - **No CAPTCHA or login bypass.** The job is skipped. LinkedIn and Kariyer.net are skipped for the rest of the round after one login wall or CAPTCHA, other portals after two.
-- **Worker sandbox.** The worker runs with `--tools "" --permission-mode dontAsk --allowedTools "mcp__playwright__*"`: no shell and no file tools. Playwright can only read that run's own folder, which holds a temporary copy of the CV.
+- **Worker sandbox.** The worker runs with `--tools "" --permission-mode dontAsk --allowedTools "mcp__playwright__*"`: no shell and no file tools. Playwright can only read that run's own folder, which holds a temporary copy of the CV, and of your transcript if `transcript` in `config/profile.json` names a file. It is uploaded only where a form asks for one.
 - **No invented facts.** Answers come from `config/profile.json` and `config/qa_bank.json`. Optional unknown questions stay blank. If a required fact is missing, or the form says you must write the answers yourself, the job is skipped. Only runs you start with "Fill in, let me review" wait for you, under **Needs you**. Required privacy notices are accepted, marketing opt-ins declined, and "written without AI" pledges are never agreed to.
 - **No double applications.** If the worker dies after opening a form, the job is skipped as "may already be sent" and is never retried automatically. The same role from another source is skipped.
 - **Limits.** A daily cap, a per-company cap, a random 35–65s pause between applications, and a stop after 3 failures in a row.
@@ -77,6 +77,7 @@ python3 app.py --port 8787
 - **Apply yourself:** jobs only a person can finish, grouped by reason (robot test, login, your own answers, possibly sent) plus open NATO vacancies. For NATO, each round writes a requirement check for up to 3 vacancies, plus a letter draft unless the vacancy forbids AI-prepared applications; you review and send them.
 - **Replies:** what each company answered, interview times, and applications without a reply for 2 weeks. You record the answers; the app does not read email.
 - **About you:** your CV, details, form answers and instructions for the agent.
+  It also checks your LinkedIn and Kariyer.net profiles: **Check profile** only reads and lists what is missing or wrong, and **Fill in selected** saves the changes you ticked. It never touches your photo, contact details or privacy settings and never deletes anything.
 - **Jobs:** search and filter, apply to one job, CV choice, fit analysis, drafts and notes.
 
 **Clear history** (or `python3 cli.py clear-history`) deletes finished run records and their screenshots. Jobs stay marked as applied.

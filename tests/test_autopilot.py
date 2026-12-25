@@ -108,6 +108,78 @@ class AutopilotCase(unittest.TestCase):
         return {r["company"]: r["status"] for r in self.db.list_runs()}
 
 
+class TestSiteProfiles(AutopilotCase):
+    CHANGES = [{"section": "Headline", "current": "Student", "new": "Security engineer", "reason": "Old"},
+               {"section": "Skills", "current": "", "new": "Rust", "reason": "Missing"},
+               {"section": "Empty", "new": ""}, {"section": "Same", "current": "x", "new": "x"}, "junk"]
+
+    def run_site(self, answer: dict, approved: list | None = None, rc: int = 0) -> dict:
+        def worker(prompt: str, screenshot_dir: Path, engine: str = "", timeout=None):
+            self.prompt = prompt
+            body = json.dumps(answer) if answer else ""
+            return rc, f"===PROFILE_RESULT_START===\n{body}\n===PROFILE_RESULT_END===" if answer else "", ""
+
+        self.mgr._run_claude_browser = worker
+        res = self.mgr.profile_task_async("linkedin", approved)
+        self.assertTrue(res["ok"], res)
+        self.until(lambda: not self.mgr.get_status()["running"])
+        return self.mgr.site_profiles()["linkedin"]
+
+    def test_check_lists_changes_and_fill_sends_only_the_approved_ones(self) -> None:
+        site = self.run_site({"status": "ok", "changes": self.CHANGES})
+        self.assertIn("READ ONLY", self.prompt)
+        self.assertEqual([(c["id"], c["section"], c["state"]) for c in site["changes"]],
+                         [(1, "Headline", "open"), (2, "Skills", "open")])
+        site = self.run_site({"status": "ok", "results": [{"id": 1, "done": True}]}, [{"id": 1, "new": "AI security engineer"}])
+        self.assertIn("AI security engineer", self.prompt)
+        self.assertNotIn("Rust", self.prompt)
+        self.assertEqual([(c["new"], c["state"]) for c in site["changes"]],
+                         [("AI security engineer", "saved"), ("Rust", "open")])
+        self.assertFalse(self.mgr.profile_task_async("linkedin", [{"id": 1, "new": "again"}])["ok"])
+
+    def test_a_worker_that_dies_never_counts_as_saved(self) -> None:
+        self.run_site({"status": "ok", "changes": self.CHANGES})
+        site = self.run_site({}, [{"id": 2, "new": "Rust"}], rc=124)
+        self.assertEqual(site["changes"][1]["state"], "failed")
+        self.assertIn("Look at your profile", site["changes"][1]["detail"])
+
+    def test_a_login_page_keeps_the_previous_list(self) -> None:
+        self.run_site({"status": "ok", "changes": self.CHANGES})
+        site = self.run_site({"status": "paused_login"})
+        self.assertIn("not signed in", site["message"])
+        self.assertEqual(len(site["changes"]), 2)
+
+    def test_unknown_site_and_empty_selection_are_refused(self) -> None:
+        self.assertFalse(self.mgr.profile_task_async("facebook")["ok"])
+        self.assertFalse(self.mgr.profile_task_async("linkedin", [])["ok"])
+
+
+class TestTranscript(AutopilotCase):
+    def test_the_transcript_is_offered_only_when_there_is_one(self) -> None:
+        prompts: list[str] = []
+
+        def reply(prompt: str, folder: Path):
+            prompts.append(prompt)
+            self.copied = (folder / "transcript.pdf").is_file()
+            return 0, result("applied"), ""
+
+        self.replies["A"] = self.replies["B"] = reply
+        self.job("A")
+        self.run_round()
+        self.assertNotIn("TRANSCRIPT_PATH (", prompts[0])
+        self.assertFalse(self.copied)
+        self.mgr.shutdown()
+        transcript = self.root / "grades.pdf"
+        transcript.write_bytes(b"%PDF-1.4")
+        self.mgr._profile_loader = {"master_cv": str(self.cv), "transcript": str(transcript)}
+        self.mgr._execute_apply_run(
+            run_id=self.db.create_run(self.job("B"), "lever", "auto_submit", cv_used=str(self.cv))["id"],
+            job=self.db.get_job(self.job("B")), mode="auto_submit", engine="playwright_mcp", cv_path=str(self.cv),
+        )
+        self.assertIn("TRANSCRIPT_PATH (", prompts[1])
+        self.assertTrue(self.copied)
+
+
 class TestAutopilot(AutopilotCase):
     def test_harvests_then_applies_and_passes_over_jobs_that_need_the_user(self) -> None:
         self.job("A", 90), self.job("B", 85), self.job("C", 80), self.job("Low", 40)

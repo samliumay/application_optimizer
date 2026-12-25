@@ -46,6 +46,7 @@ function heroCopy(st) {
   const event = String(st.last_event || '').replace(/^\[[\d:]+\] /, '');
   if (job) return ['busy', `Applying to ${job.company}`, job.title];
   if (ap.phase === 'preparing') return ['busy', 'Preparing NATO applications', event];
+  if (st.profile_task) return ['busy', `Working on your ${st.profile_task} profile`, event];
   if (st.discover_running || ap.phase === 'harvesting') return ['busy', 'Looking for new jobs', event];
   if (!ap.enabled) {
     if (st.apply_running) return ['busy', 'Finishing the current application', event];
@@ -161,6 +162,7 @@ async function refresh() {
     $('jobTotal').textContent = st.stats.total;
     $('humanTotal').textContent = st.human_count || '';
     if (!$('humanView').hidden) await loadHuman();
+    if (!$('aboutView').hidden) await loadSites();
     const settled = `${st.stats.total}/${st.stats.by_status.applied || 0}`;
     if (state.seenSent !== null && state.seenSent !== settled && !$('jobsView').hidden) loadJobs();
     state.seenSent = settled;
@@ -216,7 +218,7 @@ const QUESTIONS = {
   years_of_experience: 'Years of experience', education_level: 'Highest education', english_proficiency: 'English level', turkish_proficiency: 'Turkish level',
   work_auth_turkey: 'May you work in Turkey?', work_auth_eu_uk_us: 'May you work in the EU, UK or US?', willing_to_relocate: 'Would you relocate?',
   work_mode_preference: 'Office, hybrid or remote', notice_period_en: 'Notice period (English forms)', notice_period_tr: 'Notice period (Turkish forms)',
-  salary_expectation_turkey: 'Salary for jobs in Turkey', salary_policy: 'What to do when a salary is asked elsewhere', driving_licence: 'Driving licence', eeo_policy: 'Voluntary questions on gender, ethnicity or disability',
+  salary_expectation_turkey: 'Salary for jobs in Turkey', salary_expectation_abroad: 'Yearly salary for jobs abroad', high_school: 'High school', linux_experience: 'Linux experience', background_check: 'Do you accept a background check?', salary_policy: 'What to do when a salary is asked elsewhere', driving_licence: 'Driving licence', eeo_policy: 'Voluntary questions on gender, ethnicity or disability',
 };
 const TIER_NAMES = [['general', 'Turkey'], ['global', 'Abroad'], ['nato', 'NATO']];
 const TRACK_NAMES = [['ai', 'AI'], ['cyber', 'Cyber security'], ['devsecops', 'DevSecOps'], ['software', 'Software'], ['embedded', 'Embedded']];
@@ -230,6 +232,7 @@ const cvFileOptions = (files, value, none) => `<option value="">${none}</option>
 const cvSelect = (name, files, value, none) => `<select name="${name}" aria-label="CV">${cvFileOptions(files, value, none)}</select>`;
 
 async function loadAbout() {
+  await loadSites();
   if (state.about && state.aboutDirty) return;
   state.about = await api('/api/profile');
   renderAbout(state.about);
@@ -300,6 +303,31 @@ async function uploadCv(input) {
   }
   state.about.cv_files = cv_files;
   aboutChanged(); toast('CV added. Save the page to use it.');
+}
+
+// ---------- Your own LinkedIn and Kariyer.net profiles ----------
+const SITE_NAMES = { linkedin: 'LinkedIn', kariyer: 'Kariyer.net' };
+async function loadSites() {
+  const { sites, running } = await api('/api/profile/sites');
+  const sig = JSON.stringify([sites, running]);
+  if (sig === state.sitesSig) return;
+  state.sitesSig = sig;
+  $('sites').innerHTML = `<h2>Your LinkedIn and Kariyer.net profiles</h2>
+    <p class="meta">Finds what is missing or wrong, compared with this page. Nothing is changed until you choose what to fill in. Sign in through Login Browser first.</p>
+    ${Object.entries(sites).map(([site, s]) => siteHtml(site, s, running)).join('')}`;
+}
+function siteHtml(site, s, running) {
+  const name = SITE_NAMES[site], open = s.changes.filter((c) => c.state !== 'saved'), saved = s.changes.length - open.length;
+  const note = running === name ? 'Working in the browser. This can take several minutes.' : s.message
+    || (!s.checked_at ? 'Not checked yet.' : `Checked ${new Date(s.checked_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. ${open.length ? `${open.length} to fill in` : 'Nothing left to fill in'}${saved ? `, ${saved} saved` : ''}.`);
+  return `<div class="site" data-site="${site}">
+    <div class="head-row"><h3>${name}</h3><button type="button" data-act="siteCheck" data-site="${site}" ${running ? 'disabled' : ''}>${s.checked_at ? 'Check again' : 'Check profile'}</button></div>
+    <p class="meta" role="status">${esc(note)}</p>
+    ${open.map((c) => `<div class="change"><label class="check"><input type="checkbox" data-change="${c.id}" ${c.state === 'open' ? 'checked' : ''}> <strong>${esc(c.section)}</strong></label>
+      <p class="meta">${esc(c.reason)}</p>${c.detail ? `<p class="late">${esc(c.detail)}</p>` : ''}
+      ${c.current ? `<details><summary>What it says now</summary><p class="prose">${esc(c.current)}</p></details>` : ''}
+      <textarea rows="${Math.min(8, Math.max(1, c.new.split('\n').length, Math.ceil(c.new.length / 95)))}" data-new="${c.id}" aria-label="New text for ${esc(c.section)}">${esc(c.new)}</textarea></div>`).join('')}
+    ${open.length ? `<div class="actions"><button type="button" class="primary" data-act="siteFill" data-site="${site}" ${running ? 'disabled' : ''}>Fill in selected</button></div>` : ''}</div>`;
 }
 
 // ---------- Apply yourself ----------
@@ -462,6 +490,19 @@ const actions = {
     const identity = { ...current.identity, ...Object.fromEntries(Object.entries(found.identity).filter(([, v]) => v)) };
     renderAbout({ ...current, ...found, identity, cv_files });
     aboutChanged(); toast('Filled in from the CV. Check every line, then save.');
+  },
+  async siteCheck(el) {
+    const { site } = el.dataset;
+    await api('/api/profile/sites/check', { site });
+    toast('Started. It only reads your profile.'); await loadSites();
+  },
+  async siteFill(el) {
+    const { site } = el.dataset, box = el.closest('.site');
+    const changes = [...box.querySelectorAll('[data-change]:checked')].map((c) => ({ id: Number(c.dataset.change), new: box.querySelector(`[data-new="${c.dataset.change}"]`).value }));
+    if (!changes.length) throw new Error('Select at least one change.');
+    if (!await confirmThen(`Change your ${SITE_NAMES[site]} profile?`, `This saves ${changes.length} ${changes.length === 1 ? 'change' : 'changes'} on your real profile, where recruiters can see them.`, 'Fill in')) return;
+    await api('/api/profile/sites/fill', { site, changes });
+    toast('Started.'); await loadSites();
   },
   close(el) { el.closest('dialog').close(); },
   async power(el) {

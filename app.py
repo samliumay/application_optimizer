@@ -231,6 +231,10 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                 self._send_json(about_you(STATE.profile, STATE.qa_bank, CV_DIR))
                 return
 
+            if path == "/api/profile/sites":
+                self._send_json({"sites": STATE.auto.site_profiles(), "running": STATE.auto.get_status()["profile_task"]})
+                return
+
             if path == "/api/summary":
                 self._send_json(STATE.db.summary())
                 return
@@ -388,6 +392,18 @@ class OptimizerHandler(BaseHTTPRequestHandler):
             if path == "/api/profile/cv":
                 saved = store_cv(CV_DIR, str(body.get("name") or ""), str(body.get("data") or ""))
                 self._send_json({"ok": True, "path": str(saved), "cv_files": list_cvs(STATE.profile, CV_DIR)})
+                return
+
+            if path in ("/api/profile/sites/check", "/api/profile/sites/fill"):
+                if setup_problem(STATE.profile):
+                    self._send_json({"ok": False, "error": setup_problem(STATE.profile)}, status=400)
+                    return
+                approved = body.get("changes")
+                if path.endswith("/fill") and not isinstance(approved, list):
+                    self._send_json({"ok": False, "error": "Select at least one change."}, status=400)
+                    return
+                res = STATE.auto.profile_task_async(str(body.get("site") or ""), approved if path.endswith("/fill") else None)
+                self._send_json(res, status=200 if res["ok"] else 400)
                 return
 
             if path == "/api/profile/read-cv":
