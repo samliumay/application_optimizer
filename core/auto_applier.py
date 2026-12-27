@@ -1,4 +1,4 @@
-"""Thread-safe Claude Computer-Use + Playwright MCP Auto-Applier and Portal Discovery Engine."""
+"""Thread-safe Playwright MCP Auto-Applier and Portal Discovery Engine, driven by Claude Code or Antigravity."""
 
 from __future__ import annotations
 
@@ -19,13 +19,15 @@ import threading
 import time
 from typing import Any, Callable
 from urllib.parse import urljoin, urlsplit
-from zoneinfo import ZoneInfo
 
+from core import engine as ai
+from core.engine import claude_limit_reset  # noqa: F401 - re-exported; it lived here before
 from core.mcp_config import (
     detect_cdp_endpoint,
     find_browser_executable,
     get_profile_dir,
     is_profile_locked,
+    playwright_mcp_server,
     preflight_check,
     write_playwright_mcp_config,
 )
@@ -107,46 +109,6 @@ DEFAULT_DISCOVER_URLS: dict[str, tuple[str, str]] = {
         "LinkedIn Easy Apply · Cyber Security (TR)",
     ),
 }
-
-
-LIMIT_RE = re.compile(r"hit your [^\n]{0,30}\blimit|usage limit reached", re.I)
-LIMIT_RESET_RE = re.compile(
-    r"resets?\s+(?:at\s+)?(?:(?P<month>[A-Z][a-z]{2})[a-z]*\s+(?P<day>\d{1,2}),?\s+(?:at\s+)?)?"
-    r"(?P<hour>\d{1,2})(?::(?P<minute>\d{2}))?\s*(?P<half>[ap]m)?(?:\s*\((?P<zone>[\w/+-]+)\))?",
-    re.I,
-)
-LIMIT_JUST_RESET = timedelta(minutes=10)
-LIMIT_RETRY_SECONDS = 1800.0  # when the message gives no usable time
-
-
-def claude_limit_reset(text: str, now: datetime | None = None) -> float | None:
-    """When a used-up Claude limit resets, as a timestamp. None if the text is not about a limit."""
-    if not LIMIT_RE.search(text):
-        return None
-    now = now or datetime.now().astimezone()
-    fallback = now.timestamp() + LIMIT_RETRY_SECONDS
-    match = LIMIT_RESET_RE.search(text)
-    if not match:
-        return fallback
-    try:
-        local = now.astimezone(ZoneInfo(match["zone"])) if match["zone"] else now
-        hour = int(match["hour"])
-        if match["half"]:
-            hour = hour % 12 + (12 if match["half"].lower() == "pm" else 0)
-        reset = local.replace(hour=hour, minute=int(match["minute"] or 0), second=0, microsecond=0)
-        if match["month"]:
-            month = datetime.strptime(match["month"].title(), "%b").month
-            reset = reset.replace(month=month, day=int(match["day"]))
-            if reset < local - timedelta(days=1):
-                reset = reset.replace(year=reset.year + 1)
-        elif reset <= local:
-            if local - reset < LIMIT_JUST_RESET:
-                return now.timestamp() + 60  # the worker finished just after the reset
-            reset += timedelta(days=1)
-    except (ValueError, KeyError, OSError):
-        return fallback
-    seconds = (reset - local).total_seconds()
-    return reset.timestamp() + 60 if 0 < seconds < 8 * 86400 else fallback
 
 
 def _now_iso() -> str:
@@ -636,8 +598,11 @@ class AutoApplyManager:
 
     def _browser_problem(self) -> str:
         """Why the worker cannot start right now, or an empty string."""
-        if not (shutil.which("claude") or os.access("/usr/bin/claude", os.X_OK)):
-            return "The claude command was not found."
+        status = ai.engine_status(self._get_automation_cfg())
+        if not status["path"]:
+            return f"The {'agy' if status['name'] == ai.ANTIGRAVITY else 'claude'} command was not found."
+        if status["signed_in"] is False:
+            return "Antigravity is not signed in. Run `agy` in a terminal once and sign in."
         if not shutil.which("npx"):
             return "The npx command was not found (it runs the browser driver)."
         if not detect_cdp_endpoint():
@@ -829,15 +794,17 @@ class AutoApplyManager:
         return applied, already, skipped
 
     def _note_limit(self, text: str) -> str:
-        """If the text says the Claude limit is used up, remember when it resets and return a message."""
-        reset = claude_limit_reset(text)
+        """If the text says the engine's usage limit is used up, remember when it resets and return a message."""
+        cfg = self._get_automation_cfg()
+        engine = ai.choose(cfg)
+        reset = ai.limit_reset(text, engine, model=ai.agy_model(cfg, str(cfg.get("model") or "sonnet")))
         if reset is None:
             return ""
         self._limit_until = reset
         when = datetime.fromtimestamp(reset)
         day = "" if when.date() == datetime.now().date() else f"{when:%d %b} "
         then = "Continues at {} with the same job." if self._autopilot_on else "It resets at {}. Start again after that."
-        message = f"The Claude limit is used up. {then.format(f'{day}{when:%H:%M}')}"
+        message = f"The {ai.SHORT_LABELS[engine]} limit is used up. {then.format(f'{day}{when:%H:%M}')}"
         self._set_event(message)
         return message
 
@@ -1023,9 +990,41 @@ class AutoApplyManager:
         engine: str = "playwright_mcp",
         timeout: int | None = None,
     ) -> tuple[int, str, str]:
-        """Invoke `claude -p` locked strictly to Playwright MCP (or `--chrome`) inside `_browser_lock`."""
+        """Run the browser worker on the AI engine from the settings, inside `_browser_lock`.
+
+        The name is kept from when Claude Code was the only engine. Returns (exit code, final text, stderr).
+        """
         cfg = self._get_automation_cfg()
-        claude_bin = shutil.which("claude") or ("/usr/bin/claude" if os.access("/usr/bin/claude", os.X_OK) else None)
+        if ai.choose(cfg) == ai.ANTIGRAVITY:
+            return self._run_agy_browser(prompt, screenshot_dir, engine, timeout, cfg)
+        return self._run_claude_code_browser(prompt, screenshot_dir, engine, timeout, cfg)
+
+    def _playwright_target(self, cfg: dict[str, Any]) -> tuple[str | None, str | None]:
+        """The browser to launch (or the live login browser to attach to) for Playwright MCP."""
+        cdp_endpoint = detect_cdp_endpoint()
+        profile_dir = get_profile_dir(self.root_dir)
+        if not cdp_endpoint:
+            locked, lock_reason = is_profile_locked(profile_dir)
+            if locked:
+                raise RuntimeError(
+                    f"{lock_reason} Close that Brave window (or reopen via 'Login Browser' for live CDP attach) before running automation."
+                )
+
+        browser_exe = find_browser_executable(str(cfg.get("preferred_browser") or "/usr/bin/brave"))
+        if not browser_exe and not cdp_endpoint:
+            raise RuntimeError("No Brave/Chromium browser executable found for Playwright MCP.")
+        return browser_exe, cdp_endpoint
+
+    def _run_claude_code_browser(
+        self,
+        prompt: str,
+        screenshot_dir: Path,
+        engine: str,
+        timeout: int | None,
+        cfg: dict[str, Any],
+    ) -> tuple[int, str, str]:
+        """Invoke `claude -p` locked strictly to Playwright MCP (or `--chrome`)."""
+        claude_bin = ai.find_binary(ai.CLAUDE)
         if not claude_bin:
             raise RuntimeError("`claude` CLI not found in PATH.")
 
@@ -1049,19 +1048,7 @@ class AutoApplyManager:
                 "--no-session-persistence",
             ]
         else:
-            cdp_endpoint = detect_cdp_endpoint()
-            profile_dir = get_profile_dir(self.root_dir)
-            if not cdp_endpoint:
-                locked, lock_reason = is_profile_locked(profile_dir)
-                if locked:
-                    raise RuntimeError(
-                        f"{lock_reason} Close that Brave window (or reopen via 'Login Browser' for live CDP attach) before running automation."
-                    )
-
-            browser_exe = find_browser_executable(str(cfg.get("preferred_browser") or "/usr/bin/brave"))
-            if not browser_exe and not cdp_endpoint:
-                raise RuntimeError("No Brave/Chromium browser executable found for Playwright MCP.")
-
+            browser_exe, cdp_endpoint = self._playwright_target(cfg)
             mcp_cfg_path = write_playwright_mcp_config(
                 root_dir=self.root_dir,
                 browser_exe=browser_exe,
@@ -1121,6 +1108,73 @@ class AutoApplyManager:
             with self._state_lock:
                 if self._active_proc is proc:
                     self._active_proc = None
+
+    def _run_agy_browser(
+        self,
+        prompt: str,
+        screenshot_dir: Path,
+        engine: str,
+        timeout: int | None,
+        cfg: dict[str, Any],
+    ) -> tuple[int, str, str]:
+        """Invoke headless `agy` locked to the Playwright MCP tools (see core/engine.py for the three layers)."""
+        if (engine or "playwright_mcp").strip().lower() == "chrome":
+            raise RuntimeError(
+                "The Chrome extension engine needs Claude Code. With Antigravity, use the Playwright browser."
+            )
+        agy_bin = ai.find_binary(ai.ANTIGRAVITY)
+        if not agy_bin:
+            raise RuntimeError("`agy` CLI not found in PATH.")
+        model = ai.agy_model(cfg, str(cfg.get("model") or "sonnet"))
+        effective_timeout = int(timeout or cfg.get("apply_timeout_seconds") or 420)
+
+        browser_exe, cdp_endpoint = self._playwright_target(cfg)
+        server = playwright_mcp_server(
+            self.root_dir, browser_exe, screenshot_dir,
+            headless=bool(cfg.get("headless", False)), cdp_endpoint=cdp_endpoint,
+        )
+        settings_path = ai.write_agy_workspace(screenshot_dir, browser_mcp=server)
+        cmd = ai.agy_command(agy_bin, model, settings_path, effective_timeout)
+        violations: list[str] = []
+
+        def watch(line: str) -> bool:
+            try:
+                event = json.loads(line)
+            except ValueError:
+                return False
+            bad = ai.tool_violation(event, browser=True) if isinstance(event, dict) else ""
+            if bad:
+                violations.append(bad)
+            return bool(bad)
+
+        def started(proc: subprocess.Popen) -> None:
+            with self._state_lock:
+                self._active_proc = proc
+
+        try:
+            # The workspace is this run's folder: Playwright reads and uploads only below it.
+            rc, stdout, stderr, why = ai.run_streaming(
+                cmd, ai.agy_stdin(ai.AGY_BROWSER_PREAMBLE + prompt), screenshot_dir,
+                effective_timeout + 30, on_line=watch, on_start=started,
+            )
+        finally:
+            with self._state_lock:
+                self._active_proc = None
+            ai.remove_agy_workspace(screenshot_dir)
+        res = ai.parse_agy_output(stdout, browser=True)
+        ai.forget_conversation(agy_bin, res.conversation_id, cfg)
+        notes = []
+        if res.error:
+            notes.append(f"[Antigravity {res.status or 'ERROR'}] {res.error}")
+        if violations:
+            notes.append(f"SECURITY STOP: the worker used a tool it is not allowed to use ({', '.join(violations)}).")
+            return 125, "", "\n".join([stderr, *notes]).strip()
+        if why == "timeout":
+            notes.append(f"Timed out after {effective_timeout}s waiting for the Antigravity browser worker.")
+            rc = 124
+        elif why == "stopped" or (rc != 0 and not res.text):
+            notes.append(f"agy exited with code {rc}.")
+        return rc, res.text, "\n".join([stderr, *notes]).strip()
 
     def _append_learned_answer(self, question: str, answer: str, portal: str) -> None:
         if not answer.strip():
@@ -1264,7 +1318,7 @@ class AutoApplyManager:
         parsed = parse_tagged_json(stdout, APPLY_RESULT_START, APPLY_RESULT_END)
         if parsed is None:
             err_msg = (
-                f"Claude worker exited (code {rc}) without a valid {APPLY_RESULT_START} payload. "
+                f"The browser worker exited (code {rc}) without a valid {APPLY_RESULT_START} payload. "
                 f"{(stderr or stdout)[-400:].strip()}"
             ).strip()
             shots = _collect_screenshots(shot_dir, [])
@@ -1414,7 +1468,9 @@ class AutoApplyManager:
 
         snapshot["applied_today"] = self.db.count_automated_applied_today()
         snapshot["max_per_day"] = max_per_day
-        snapshot["preflight"] = preflight_check(self.root_dir, profile, preferred_browser=preferred_browser)
+        snapshot["preflight"] = preflight_check(
+            self.root_dir, profile, preferred_browser=preferred_browser, automation_cfg=cfg
+        )
         snapshot["paused_runs"] = self.db.list_paused_runs()
         snapshot["autopilot"] = self.autopilot_state()
         return snapshot

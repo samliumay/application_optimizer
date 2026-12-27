@@ -1,4 +1,4 @@
-"""Local Claude Code CLI (Sonnet) wrapper for fit analysis and application drafting."""
+"""Text-only AI calls (fit analysis, CV reading, application drafting) through Claude Code or Antigravity."""
 
 from __future__ import annotations
 
@@ -8,12 +8,26 @@ import shutil
 import subprocess
 from typing import Any
 
+from core import engine as ai
+
 
 def claude_available() -> bool:
     return shutil.which("claude") is not None
 
 
 def _run_claude(prompt: str, model: str = "sonnet", timeout: int = 90) -> str:
+    """One text-only call with no tools, on the engine chosen in the settings.
+
+    `model` is a Claude Code alias; on Antigravity it maps to `agy_text_model` / `agy_model` or a default.
+    """
+    cfg = ai.current_config()
+    if ai.choose(cfg) == ai.ANTIGRAVITY:
+        # Antigravity starts slower than Claude Code, so it gets a minute more.
+        return ai.run_agy_text(prompt, ai.agy_model(cfg, model, text=True), timeout + 60, cfg)
+    return _run_claude_code(prompt, model, timeout)
+
+
+def _run_claude_code(prompt: str, model: str = "sonnet", timeout: int = 90) -> str:
     claude_bin = shutil.which("claude")
     if not claude_bin:
         raise RuntimeError("`claude` CLI not found in PATH. Install Claude Code or check PATH.")
@@ -117,7 +131,7 @@ JOB: {job["title"]}, {job["company"]}, {job["location"]}
 
 
 def analyze_fit(job: dict[str, Any], profile: dict[str, Any]) -> str:
-    """Return a concise, honest fit verdict and keyword check using Claude Sonnet."""
+    """Return a concise, honest fit verdict and keyword check."""
     profile_brief = json.dumps(
         {
             "identity": profile["identity"],

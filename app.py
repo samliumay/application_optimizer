@@ -13,6 +13,7 @@ import time
 from typing import Any
 from urllib.parse import parse_qs, quote, urlparse
 
+from core import engine as ai
 from core.auto_applier import AutoApplyManager, _atomic_write_json
 from core.claude_helper import (
     analyze_fit,
@@ -152,6 +153,7 @@ class AppState:
 
 
 STATE = AppState()
+ai.set_config_source(STATE.get_automation_cfg)  # the text helpers use the engine from the settings
 
 
 class OptimizerHandler(BaseHTTPRequestHandler):
@@ -222,6 +224,7 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                         "qa_bank": STATE.qa_bank,
                         "companies": STATE.companies,
                         "claude_available": claude_available(),
+                        "ai_engine": ai.engine_status(STATE.get_automation_cfg(), check_login=False),
                         "stats": STATE.db.stats(),
                     }
                 )
@@ -473,6 +476,15 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                 }
                 STATE.db.upsert_jobs([job_rec])
                 self._send_json({"ok": True, "job": job_rec, "stats": STATE.db.stats()})
+                return
+
+            if path == "/api/settings/engine":
+                try:
+                    ai.save_engine_choice(CONFIG_DIR, body.get("ai_engine"), body.get("agy_model"))
+                except ValueError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, status=400)
+                    return
+                self._send_json({"ok": True, "engine": ai.engine_status(STATE.get_automation_cfg())})
                 return
 
             if path == "/api/auto/login-browser":
@@ -732,7 +744,8 @@ def main() -> None:
 
     server = ThreadingHTTPServer((args.host, args.port), OptimizerHandler)
     print(f"Application Optimizer running at http://{args.host}:{args.port}")
-    print(f"Claude Code CLI available: {claude_available()}")
+    status = ai.engine_status(STATE.get_automation_cfg(), check_login=False)
+    print(f"AI engine: {status['label']} ({status['path'] or 'not found'}), model {status['model']}")
 
     def _on_sigterm(*_: Any) -> None:
         raise KeyboardInterrupt
