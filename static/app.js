@@ -163,6 +163,7 @@ async function refresh() {
     $('humanTotal').textContent = st.human_count || '';
     if (!$('humanView').hidden) await loadHuman();
     if (!$('aboutView').hidden) await loadSites();
+    if (!$('pagesView').hidden) await loadPages();
     const settled = `${st.stats.total}/${st.stats.by_status.applied || 0}`;
     if (state.seenSent !== null && state.seenSent !== settled && !$('jobsView').hidden) loadJobs();
     state.seenSent = settled;
@@ -330,6 +331,23 @@ function siteHtml(site, s, running) {
     ${open.length ? `<div class="actions"><button type="button" class="primary" data-act="siteFill" data-site="${site}" ${running ? 'disabled' : ''}>Fill in selected</button></div>` : ''}</div>`;
 }
 
+// ---------- Career pages ----------
+async function loadPages() {
+  const { pages, reading } = await api('/api/career-pages');
+  const sig = JSON.stringify([pages, reading]);
+  if (sig === state.pagesSig) return;
+  state.pagesSig = sig;
+  $('pages').innerHTML = pages.map((p) => {
+    const note = reading === p.url ? 'Reading the page. This can take several minutes.' : p.message
+      || (!p.read_at ? 'Not read yet. Auto-apply reads it in its next round.' : `${p.found} ${p.found === 1 ? 'job' : 'jobs'} found, ${p.new} new. Read ${new Date(p.read_at * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`);
+    const btn = (act, label) => `<button type="button" data-act="${act}" data-url="${esc(p.url)}" ${reading ? 'disabled' : ''}>${label}</button>`;
+    return `<div class="site"><h3><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${esc(p.url.replace(/^https?:\/\//, ''))}</a></h3>
+      <p class="meta" role="status">${esc(note)}</p>
+      <p class="meta">${p.apply_all ? 'Applies to every job on this page.' : 'Applies to jobs that reach your minimum score.'}</p>
+      <div class="actions">${btn('pageRead', 'Look again')}${btn('pageRemove', 'Remove')}</div></div>`;
+  }).join('') || '<p class="empty">No career pages yet.</p>';
+}
+
 // ---------- Apply yourself ----------
 const HUMAN = [
   ['paused_unverified', 'Check if it was sent', 'The worker stopped before the site confirmed. Look for a confirmation email first.'],
@@ -453,10 +471,11 @@ function renderAnswers() {
 const actions = {
   view(el) {
     const { view } = el.dataset, jobs = view === 'jobs';
-    for (const name of ['autopilot', 'human', 'replies', 'jobs', 'about']) $(`${name}View`).hidden = name !== view;
+    for (const name of ['autopilot', 'human', 'replies', 'jobs', 'pages', 'about']) $(`${name}View`).hidden = name !== view;
     document.querySelectorAll('.tabs button').forEach((b) => b.toggleAttribute('aria-current', b === el));
     if (view === 'human') return loadHuman();
     if (view === 'replies') return loadReplies();
+    if (view === 'pages') return loadPages();
     if (view === 'about') return loadAbout();
     if (jobs) return loadJobs();
   },
@@ -503,6 +522,11 @@ const actions = {
     if (!await confirmThen(`Change your ${SITE_NAMES[site]} profile?`, `This saves ${changes.length} ${changes.length === 1 ? 'change' : 'changes'} on your real profile, where recruiters can see them.`, 'Fill in')) return;
     await api('/api/profile/sites/fill', { site, changes });
     toast('Started.'); await loadSites();
+  },
+  async pageRead(el) { await api('/api/career-pages/read', { url: el.dataset.url }); toast('Started.'); await loadPages(); },
+  async pageRemove(el) {
+    if (!await confirmThen('Remove this career page?', 'Auto-apply stops looking at it. Jobs already found stay in your list.', 'Remove')) return;
+    await api('/api/career-pages/remove', { url: el.dataset.url }); await loadPages();
   },
   close(el) { el.closest('dialog').close(); },
   async power(el) {
@@ -630,6 +654,14 @@ $('settings').addEventListener('submit', (e) => {
       sources: all ? [] : on.flatMap((s) => (s === 'other' ? OTHER : [s])), only_shortlisted: f.only_shortlisted.checked, discover: f.discover.checked, prepare_nato: f.prepare_nato.checked, easy_apply_first: f.easy_apply_first.checked,
     } });
     state.settingsDirty = false; toast('Settings saved.'); await refresh();
+  });
+});
+$('pageForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  guarded(e.submitter, async () => {
+    const f = e.target.elements;
+    const res = await api('/api/career-pages', { url: f.url.value, apply_all: f.apply_all.checked });
+    f.url.value = ''; toast(res.started ? 'Started. The jobs appear under Jobs.' : `Saved, but not read yet. ${res.note}`); await loadPages();
   });
 });
 $('addForm').addEventListener('submit', (e) => {

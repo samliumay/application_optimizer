@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import fcntl
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ import tempfile
 import threading
 import time
 from typing import Any, Callable
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 from core.mcp_config import (
@@ -92,6 +93,9 @@ KARIYER_SEARCHES_PER_ROUND = 2
 NATO_PREPARED_PER_ROUND = 3
 MAX_CONSECUTIVE_FAILURES = 3
 BUSY_ERROR = "Another browser automation task is already running."
+CAREER_PAGE = "career_page"
+CAREER_PAGE_EVERY = 24 * 3600  # auto-apply reads each saved career page once a day
+MAX_CAREER_PAGES = 50
 
 DEFAULT_DISCOVER_URLS: dict[str, tuple[str, str]] = {
     "kariyer": (
@@ -281,6 +285,29 @@ def _make_discover_external_id(portal: str, url: str, company: str, title: str) 
     return f"{p}:{digest}"
 
 
+def clean_page_url(raw: Any) -> str:
+    """A public web address, or ValueError. The worker must not be pointed at this computer or its network."""
+    url = str(raw or "").strip()
+    if url and "://" not in url:
+        url = f"https://{url}"
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").rstrip(".").lower()
+    except ValueError:
+        host = ""
+    try:
+        ipaddress.ip_address(host)
+        host = ""
+    except ValueError:
+        pass
+    if (
+        not host or parts.scheme not in ("http", "https") or parts.username or len(url) > 1000 or re.search(r"\s", url)
+        or not re.search(r"\.[a-z][a-z0-9-]+$", host) or host.endswith((".local", ".localhost", ".internal"))
+    ):
+        raise ValueError("Enter the web address of a career page, such as https://company.com/careers.")
+    return url  # with its fragment: some career pages are only reachable as company.com/#/jobs
+
+
 def _clean_worker_files(shot_dir: Path) -> None:
     """Drop Playwright's page dumps and console logs; screenshots stay."""
     for pattern in ("*.yml", "*.yaml", "*.log", "*.pdf"):
@@ -306,6 +333,12 @@ SKIP_REASONS = {
     "not_wanted": "your instructions rule it out",
     "paused_unverified": "the worker stopped before confirming, so it may already be sent",
 }
+
+
+def _site_key(job: dict[str, Any]) -> str:
+    """The site whose login wall or robot test counts. Each company's own site stands alone."""
+    portal = detect_portal(job)
+    return (urlsplit(job.get("url") or "").hostname or portal) if portal == "generic" else portal
 
 
 class _GateTracker:
@@ -416,6 +449,9 @@ class AutoApplyManager:
         self._wake = threading.Event()
         self._profiles_path = self.root_dir / "data" / "site_profiles.json"
         self._profile_task = ""
+        self._pages_path = self.root_dir / "data" / "career_pages.json"
+        self._pages_lock = threading.Lock()
+        self._reading_page = ""
 
     # ------------------------------------------------------------------
     # Exclusive use of the browser, across threads and processes
@@ -637,6 +673,7 @@ class AutoApplyManager:
             interval = float(self._autopilot["interval_hours"]) * 3600
             with self._state_lock:
                 self._blocked_portals = {}
+            self._read_due_pages(tracker)
             self._refresh_jobs(interval, tracker)
             self._prepare_nato(tracker)
             applied, already, skipped = self._apply_until_done(tracker)
@@ -667,8 +704,18 @@ class AutoApplyManager:
         finally:
             self._release()
 
+    def _read_due_pages(self, tracker: _GateTracker) -> None:
+        for page in self.career_pages():
+            if self._stop_event.is_set() or tracker.limit:
+                return
+            if time.time() - page["read_at"] >= CAREER_PAGE_EVERY:
+                self._set_phase("harvesting")
+                res = self._read_career_page(page["url"])
+                if res.get("limit"):
+                    tracker.record(CAREER_PAGE, res)
+
     def _refresh_jobs(self, interval: float, tracker: _GateTracker) -> None:
-        if time.time() - float(self._autopilot.get("last_harvest_at") or 0) < interval:
+        if tracker.limit or time.time() - float(self._autopilot.get("last_harvest_at") or 0) < interval:
             return
         self._set_phase("harvesting")
         if self._harvester is not None:
@@ -746,7 +793,8 @@ class AutoApplyManager:
             settings = self._autopilot
             profile = self._get_profile()
             picked = self.db.get_queue_candidates(
-                sources=settings["sources"] or None,
+                # The user added career pages one by one, so the list of sources does not hide them.
+                sources=[*settings["sources"], CAREER_PAGE] if settings["sources"] else None,
                 min_score=int(settings["min_score"]),
                 kariyer_min_score=int(settings["kariyer_min_score"]),
                 only_shortlisted=bool(settings["only_shortlisted"]),
@@ -756,7 +804,7 @@ class AutoApplyManager:
                 easy_apply_first=bool(settings["easy_apply_first"]),
                 skip=lambda j: (
                     j["id"] in attempted
-                    or detect_portal(j) in tracker.blocked
+                    or _site_key(j) in tracker.blocked
                     or not self._resolve_cv_path(j)
                     or unwanted(j, profile)
                 ),
@@ -768,7 +816,7 @@ class AutoApplyManager:
             job = picked[0]
             attempted.add(job["id"])
             res = self._apply_new(job, "auto_submit", "playwright_mcp")
-            tracker.record(detect_portal(job), res)
+            tracker.record(_site_key(job), res)
             if res["status"] == "applied":
                 applied += 1
             elif res["status"] == "already_applied":
@@ -816,7 +864,7 @@ class AutoApplyManager:
                 run_id=run["id"], job=job, mode=run["mode"], engine=run["engine"], cv_path=cv_path,
                 human_answer=run["human_answer"] or None, on_limit="queued",
             )
-            tracker.record(detect_portal(job), res)
+            tracker.record(_site_key(job), res)
 
     def _apply_new(self, job: dict[str, Any], mode: str, engine: str, cv_override: str = "") -> dict[str, Any]:
         cv_path = self._resolve_cv_path(job, cv_override=cv_override) or ""
@@ -1150,7 +1198,10 @@ class AutoApplyManager:
             run_id, status="running", mode=mode, human_answer=human_answer if human_answer else None
         )
         _clean_worker_files(shot_dir)
-        worker_cv = shot_dir / Path(cv_path).name
+        # The name carries the CV's last change, so a site's saved older copy cannot pass for it.
+        cv_file = Path(cv_path)
+        changed = f"_{datetime.fromtimestamp(cv_file.stat().st_mtime):%Y%m%d-%H%M}" if cv_file.is_file() else ""
+        worker_cv = shot_dir / f"{cv_file.stem}{changed}{cv_file.suffix}"
         try:
             shutil.copyfile(cv_path, worker_cv)
         except OSError as exc:
@@ -1357,6 +1408,7 @@ class AutoApplyManager:
                 "max_in_batch": self._max_in_batch,
                 "last_event": self._last_event,
                 "profile_task": self._profile_task,
+                "reading_page": self._reading_page,
                 "last_discover_result": self._last_discover_result,
             }
 
@@ -1564,7 +1616,7 @@ class AutoApplyManager:
                         self._set_event(f"Skipping job #{job['id']} ({job.get('company')}): no valid CV PDF.")
                         continue
 
-                    portal = detect_portal(job)
+                    portal = _site_key(job)
                     if portal in tracker.blocked:
                         continue
                     res = self._apply_new(job, norm_mode, norm_engine, cv_override=cv_override)
@@ -1771,6 +1823,8 @@ class AutoApplyManager:
 
         cfg = self._get_automation_cfg()
         timeout = int(cfg.get("discover_timeout_seconds") or 240)
+        if portal_norm == CAREER_PAGE:
+            timeout = max(timeout, 600)  # up to 40 jobs, on a site the worker has not seen before
         shot_dir = self.screenshots_root / "discover"
         shot_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1861,6 +1915,7 @@ class AutoApplyManager:
         raw_jobs = parsed.get("jobs") if isinstance(parsed.get("jobs"), list) else []
         profile = self._get_profile()
         base_origin = "https://www.kariyer.net" if portal_norm == "kariyer" else "https://www.linkedin.com"
+        own_page = portal_norm == CAREER_PAGE
         scored_jobs: list[dict[str, Any]] = []
         seen_ext: set[str] = set()
 
@@ -1868,22 +1923,32 @@ class AutoApplyManager:
             if not isinstance(item, dict):
                 continue
             title = str(item.get("title") or "").strip()
-            company = str(item.get("company") or "").strip() or f"{portal_norm.title()} Employer"
-            if not title or not (is_engineering_role(title) or matches_own_title(title, profile)):
+            company = str(item.get("company") or "").strip() or (
+                urlsplit(target_url).hostname if own_page else f"{portal_norm.title()} Employer"
+            )
+            # On a page the user chose, titles such as "Destek Uzmanı" count too.
+            if not title or not (own_page or is_engineering_role(title) or matches_own_title(title, profile)):
                 continue
 
             location = str(item.get("location") or ("Turkey" if portal_norm == "kariyer" else "")).strip()
             raw_url = str(item.get("url") or "").strip()
             job_url = urljoin(base_origin, raw_url) if raw_url and raw_url.startswith("/") else raw_url
+            if own_page:
+                try:
+                    job_url = clean_page_url(urljoin(target_url, raw_url))
+                except ValueError:
+                    continue
             snippet = str(item.get("description_snippet") or "").strip()
-            easy_apply = bool(item.get("easy_apply", False))
+            easy_apply = bool(item.get("easy_apply", False)) and not own_page
 
-            ext_id = _make_discover_external_id(portal_norm, job_url, company, title)
+            # Positions without a page of their own share the career page's address.
+            same_page = own_page and job_url.rstrip("/") == target_url.rstrip("/")
+            ext_id = _make_discover_external_id(portal_norm, f"{job_url}#{title}" if same_page else job_url, company, title)
             if ext_id in seen_ext:
                 continue
             seen_ext.add(ext_id)
 
-            loc_low = location.lower()
+            loc_low = location.lower().replace("i\u0307", "i")  # "İstanbul"
             is_tr = portal_norm == "kariyer" or any(
                 k in loc_low for k in ("turkey", "türkiye", "ankara", "istanbul", "izmir")
             )
@@ -1972,6 +2037,97 @@ class AutoApplyManager:
             "portal": (portal or "kariyer").strip().lower(),
             "query_name": query_name or portal,
         }
+
+    # ------------------------------------------------------------------
+    # Career pages the user added
+    # ------------------------------------------------------------------
+    def career_pages(self) -> list[dict[str, Any]]:
+        try:
+            saved = json.loads(self._pages_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        return [p for p in saved.get("pages") or [] if isinstance(p, dict) and p.get("url")]
+
+    def _change_page(self, url: str, **changes: Any) -> None:
+        """Update one saved page. A page removed in the meantime stays removed."""
+        with self._pages_lock:
+            pages = self.career_pages()
+            for page in pages:
+                if page["url"] == url:
+                    page.update(changes)
+            _atomic_write_json(self._pages_path, {"pages": pages})
+
+    def add_career_page(self, url: Any, apply_all: bool = False) -> dict[str, Any]:
+        """Save a career page and read it now, or in the next round if the browser is busy."""
+        try:
+            clean = clean_page_url(url)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        with self._pages_lock:
+            pages = self.career_pages()
+            page = next((p for p in pages if p["url"] == clean), None)
+            if page is None:
+                if len(pages) >= MAX_CAREER_PAGES:
+                    return {"ok": False, "error": f"You can save up to {MAX_CAREER_PAGES} career pages."}
+                page = {"url": clean, "read_at": 0, "found": 0, "new": 0, "message": ""}
+                pages.append(page)
+            page["apply_all"] = bool(apply_all)
+            _atomic_write_json(self._pages_path, {"pages": pages})
+        res = self.read_career_page_async(clean)
+        return {"ok": True, "started": res["ok"], "note": "" if res["ok"] else res["error"]}
+
+    def remove_career_page(self, url: str) -> dict[str, Any]:
+        with self._pages_lock:
+            _atomic_write_json(self._pages_path, {"pages": [p for p in self.career_pages() if p["url"] != url]})
+        return {"ok": True}
+
+    def read_career_page_async(self, url: str) -> dict[str, Any]:
+        if not any(p["url"] == url for p in self.career_pages()):
+            return {"ok": False, "error": "This career page is not saved."}
+        problem = self._browser_problem()
+        if problem:
+            return {"ok": False, "error": problem}
+        busy = self._claim(discover=True, engine="playwright_mcp")
+        if busy:
+            return {"ok": False, "error": busy}
+
+        def _runner() -> None:
+            try:
+                self._read_career_page(url)
+            finally:
+                self._release()
+
+        threading.Thread(target=_runner, name="career-page", daemon=True).start()
+        return {"ok": True, "started": True}
+
+    def _read_career_page(self, url: str) -> dict[str, Any]:
+        """List a page's jobs. The caller must hold the claim."""
+        self._reading_page = url
+        try:
+            res = self._discover(CAREER_PAGE, url, urlsplit(url).hostname or url, max_jobs=40, notify=False)
+            if not res["ok"]:
+                messages = {
+                    "paused_login": "The page asks you to sign in.",
+                    "paused_captcha": "The page showed a robot test.",
+                }
+                message = messages.get(res["status"]) or res.get("limit") or f"Could not read the page. {res['error']}"[:300]
+                # A usage limit or the user's Stop is not the page's fault, so it is read again in the next round.
+                again = res.get("limit") or self._stop_event.is_set()
+                self._change_page(url, message=message, **({} if again else {"read_at": time.time()}))
+                return res
+            page = next((p for p in self.career_pages() if p["url"] == url), None)
+            if page and page.get("apply_all"):
+                found = {j["external_id"] for j in res["jobs"]}
+                for job in self.db.list_jobs(status="new", limit=100_000):
+                    if job["external_id"] in found:
+                        self.db.update_job(job["id"], status="shortlisted")
+            self._change_page(url, read_at=time.time(), found=len(res["jobs"]), new=res["inserted"], message="")
+            return res
+        except Exception as exc:
+            self._change_page(url, read_at=time.time(), message=f"Could not read the page. {exc}"[:300])
+            return {"ok": False, "status": "failed", "error": str(exc)}
+        finally:
+            self._reading_page = ""
 
     # ------------------------------------------------------------------
     # The user's own LinkedIn and Kariyer.net profiles

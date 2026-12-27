@@ -24,6 +24,8 @@ python3 app.py
 3. Try one job first: open it under **Jobs** and press **Fill in, let me review**.
 4. Press **Turn on** under **Auto-Apply**. It applies on its own until you turn it off.
 
+To cover one company, paste its career page under **Career pages**.
+
 There is also a command line: `python3 cli.py --help`.
 
 [MIT license](LICENSE)
