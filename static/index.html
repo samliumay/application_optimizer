@@ -15,6 +15,7 @@
     <button data-act="view" data-view="human">Apply yourself <span id="humanTotal" class="count"></span></button>
     <button data-act="view" data-view="replies">Replies</button>
     <button data-act="view" data-view="jobs">Jobs <span id="jobTotal" class="count"></span></button>
+    <button data-act="view" data-view="pages">Career pages</button>
     <button data-act="view" data-view="about">About you</button>
   </nav>
   <div class="tools">
@@ -93,6 +94,17 @@
   <h1>Replies</h1>
   <p class="meta">Record what each company answered. The app does not read your email.</p>
   <div id="replies"></div>
+</main>
+
+<main id="pagesView" class="page" hidden>
+  <h1>Career pages</h1>
+  <p class="meta">Paste the link to a company's career page. Its open jobs are added to your list, and auto-apply looks at the page again once a day.</p>
+  <form id="pageForm" class="page-form">
+    <label>Link to the career page<input name="url" type="text" inputmode="url" placeholder="https://company.com/careers" required></label>
+    <label class="check"><input type="checkbox" name="apply_all" checked> Apply to every job on this page, whatever its score</label>
+    <div class="actions"><button type="submit" class="primary">Look for jobs</button></div>
+  </form>
+  <div id="pages"></div>
 </main>
 
 <main id="aboutView" class="page" hidden>

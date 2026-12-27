@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import os
 import fcntl
 from http.server import ThreadingHTTPServer
 import json
@@ -22,6 +23,7 @@ from urllib.request import Request, urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import app as web_app
+from core import playbooks
 from core.auto_applier import AutoApplyManager
 from core.db import JobDB
 from core.playbooks import APPLY_RESULT_END, APPLY_RESULT_START
@@ -178,6 +180,144 @@ class TestTranscript(AutopilotCase):
         )
         self.assertIn("TRANSCRIPT_PATH (", prompts[1])
         self.assertTrue(self.copied)
+
+
+class TestCareerPages(AutopilotCase):
+    URL = "https://www.firm.com.tr/kariyer"
+
+    def page_worker(self, jobs: list | None = None, status: str = "ok"):
+        apply_worker = self.worker
+
+        def run(prompt: str, screenshot_dir: Path, engine: str = "", timeout=None):
+            if "TARGET JOB:" in prompt:
+                return apply_worker(prompt, screenshot_dir, engine, timeout)
+            self.prompt = prompt
+            self.reads = getattr(self, "reads", 0) + 1
+            body = json.dumps({"status": status, "jobs": jobs or []})
+            return 0, f"{playbooks.DISCOVER_RESULT_START}\n{body}\n{playbooks.DISCOVER_RESULT_END}", ""
+
+        self.mgr._run_claude_browser = run
+
+    def add(self, apply_all: bool = True) -> dict:
+        self.assertTrue(self.mgr.add_career_page(self.URL, apply_all)["started"])
+        self.until(lambda: not self.mgr.get_status()["running"])
+        return self.mgr.career_pages()[0]
+
+    JOBS = [{"title": t, "company": "Firm", "location": "İstanbul", "url": f"/kariyer/{i}"}
+            for i, t in enumerate(("Destek Uzmanı", "L1 Analist", "L2 Analist", "Purple Team", "Yazılım Mühendisi"))]
+
+    def test_every_job_on_the_page_is_applied_to_whatever_the_score_or_company_limit(self) -> None:
+        self.page_worker(self.JOBS + [{"title": "Trap", "url": "http://127.0.0.1:8787/x"}, {"title": "Script", "url": "javascript:x"}])
+        page = self.add()
+        self.assertEqual((page["found"], page["new"], page["message"]), (5, 5, ""))
+        self.assertIn(self.URL, self.prompt)
+        jobs = self.db.list_jobs(status="all")
+        self.assertEqual({j["status"] for j in jobs}, {"shortlisted"})
+        self.assertEqual({j["region"] for j in jobs}, {"TR"})
+        self.assertIn("https://www.firm.com.tr/kariyer/0", {j["url"] for j in jobs})
+        self.mgr.configure_autopilot({"min_score": 100, "max_per_company": 1})
+        self.run_round()
+        self.assertEqual(self.seen, ["Firm"] * 5)
+        self.assertEqual(self.reads, 1)  # read today already
+
+    def test_without_apply_to_all_the_usual_limits_hold(self) -> None:
+        self.page_worker(self.JOBS)
+        self.add(apply_all=False)
+        self.assertEqual({j["status"] for j in self.db.list_jobs(status="all")}, {"new"})
+        self.mgr.configure_autopilot({"min_score": 100})
+        self.run_round()
+        self.assertEqual(self.seen, [])
+
+    def test_a_job_already_handled_is_not_put_back(self) -> None:
+        self.page_worker(self.JOBS[:2])
+        self.add()
+        first = self.db.list_jobs(status="all")[0]
+        self.db.update_job(first["id"], status="skipped")
+        self.assertEqual(self.add()["new"], 0)
+        self.assertEqual(self.db.get_job(first["id"])["status"], "skipped")
+
+    def test_positions_without_their_own_page_stay_separate(self) -> None:
+        self.page_worker([{"title": "A", "url": self.URL}, {"title": "B", "url": ""}])
+        self.assertEqual(self.add()["found"], 2)
+
+    def test_a_busy_browser_saves_the_page_for_the_next_round(self) -> None:
+        self.page_worker(self.JOBS)
+        self.assertIsNone(self.mgr._claim())
+        res = self.mgr.add_career_page(self.URL, True)
+        self.assertEqual((res["ok"], res["started"]), (True, False))
+        self.mgr._release()
+        self.run_round()
+        self.assertEqual(len(self.seen), 5)
+
+    def test_a_robot_test_on_one_company_site_does_not_block_another(self) -> None:
+        for i in range(3):
+            self.job("Walled", title=f"Role {i}", ats="career_page", url=f"https://walled.com/{i}")
+        self.job("Open", score=60, ats="career_page", url="https://open.com/1")
+        self.replies["Walled"] = result("paused_captcha")
+        self.mgr.configure_autopilot({"min_score": 50, "max_per_company": 0})
+        self.run_round()
+        self.assertEqual(self.seen, ["Walled", "Walled", "Open"])
+        self.assertEqual(self.mgr.autopilot_state()["blocked_portals"], {"walled.com": "paused_captcha"})
+
+    def test_a_source_filter_does_not_hide_career_pages(self) -> None:
+        self.page_worker(self.JOBS[:1])
+        self.add()
+        self.job("Lever Firm")
+        self.mgr.configure_autopilot({"sources": ["linkedin"]})
+        self.run_round()
+        self.assertEqual(self.seen, ["Firm"])
+
+    def test_a_page_hit_by_the_usage_limit_is_read_in_the_next_round(self) -> None:
+        self.mgr._save_autopilot(last_harvest_at=time.time())  # no job search is due
+        self.page_worker(self.JOBS)
+        with mock.patch.object(self.mgr, "_discover", return_value={"ok": False, "status": "failed", "error": "x", "limit": "used up"}):
+            self.add()
+        self.assertEqual(self.mgr.career_pages()[0]["read_at"], 0)
+        self.run_round()
+        self.assertEqual(len(self.seen), 5)
+
+    def test_a_page_address_keeps_its_fragment(self) -> None:
+        self.page_worker([{"title": t, "url": f"https://spa.com/#/jobs/{t}"} for t in "AB"])
+        self.mgr.add_career_page("spa.com/#/jobs", True)
+        self.until(lambda: not self.mgr.get_status()["running"])
+        self.assertIn("https://spa.com/#/jobs", self.prompt)
+        self.assertEqual({j["url"] for j in self.db.list_jobs(status="all")}, {"https://spa.com/#/jobs/A", "https://spa.com/#/jobs/B"})
+
+    def test_login_is_reported_and_private_addresses_are_refused(self) -> None:
+        self.page_worker(status="paused_login")
+        self.assertIn("sign in", self.add()["message"])
+        for bad in ("", "x", "javascript:alert(1)", "file:///etc/passwd", "http://localhost:8787", "http://127.0.0.1/",
+                    "http://[::1]/", "http://192.168.1.1", "http://2130706433/", "https://a:b@firm.com", "http://nas.local/"):
+            with self.subTest(bad):
+                self.assertFalse(self.mgr.add_career_page(bad)["ok"])
+        self.assertTrue(self.mgr.remove_career_page(self.URL)["ok"])
+        self.assertEqual(self.mgr.career_pages(), [])
+
+
+class TestFreshCv(AutopilotCase):
+    def test_an_updated_cv_gets_a_new_name_and_must_be_uploaded(self) -> None:
+        names: list[str] = []
+        prompts: list[str] = []
+
+        def reply(prompt: str, folder: Path):
+            prompts.append(prompt)
+            names.extend(p.name for p in folder.glob("*.pdf"))
+            return 0, result("applied"), ""
+
+        self.replies["A"] = reply
+        job = self.db.get_job(self.job("A"))
+        for stamp in (1_700_000_000, 1_700_086_400):
+            os.utime(self.cv, (stamp, stamp))
+            self.mgr._execute_apply_run(
+                run_id=self.db.create_run(job["id"], "linkedin", "auto_submit", cv_used=str(self.cv))["id"],
+                job=job, mode="auto_submit", engine="playwright_mcp", cv_path=str(self.cv),
+            )
+        self.assertEqual(len(set(names)), 2)
+        for name, prompt in zip(names, prompts, strict=True):
+            self.assertIn(name, prompt)
+        rules = playbooks._portal_playbook("linkedin")
+        self.assertIn("ALWAYS upload `CV_PATH`", rules)
+        self.assertNotIn("or verify the matching CV", rules)
 
 
 class TestAutopilot(AutopilotCase):
@@ -552,7 +692,7 @@ class TestWorkerSandbox(AutopilotCase):
         self.job("A")
 
         def work(prompt, shots):
-            self.assertTrue((shots / "My_CV.pdf").is_file())
+            self.assertEqual(len(list(shots.glob("My_CV_*.pdf"))), 1)
             for name in ("page-1.yml", "console-1.log", "confirmation.png"):
                 (shots / name).write_text("x")
             return 0, result("applied"), ""

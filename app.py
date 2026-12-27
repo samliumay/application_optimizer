@@ -231,6 +231,10 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                 self._send_json(about_you(STATE.profile, STATE.qa_bank, CV_DIR))
                 return
 
+            if path == "/api/career-pages":
+                self._send_json({"pages": STATE.auto.career_pages(), "reading": STATE.auto.get_status()["reading_page"]})
+                return
+
             if path == "/api/profile/sites":
                 self._send_json({"sites": STATE.auto.site_profiles(), "running": STATE.auto.get_status()["profile_task"]})
                 return
@@ -392,6 +396,17 @@ class OptimizerHandler(BaseHTTPRequestHandler):
             if path == "/api/profile/cv":
                 saved = store_cv(CV_DIR, str(body.get("name") or ""), str(body.get("data") or ""))
                 self._send_json({"ok": True, "path": str(saved), "cv_files": list_cvs(STATE.profile, CV_DIR)})
+                return
+
+            if path in ("/api/career-pages", "/api/career-pages/read", "/api/career-pages/remove"):
+                url = str(body.get("url") or "")
+                if path.endswith("/read"):
+                    res = STATE.auto.read_career_page_async(url)
+                elif path.endswith("/remove"):
+                    res = STATE.auto.remove_career_page(url)
+                else:
+                    res = STATE.auto.add_career_page(url, body.get("apply_all") is True)
+                self._send_json(res, status=200 if res["ok"] else 400)
                 return
 
             if path in ("/api/profile/sites/check", "/api/profile/sites/fill"):

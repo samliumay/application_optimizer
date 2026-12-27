@@ -47,6 +47,11 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
+def from_chosen_page(job: Any) -> bool:
+    """True for a job from a career page where the user asked to apply to everything."""
+    return job["ats"] == "career_page" and job["status"] == "shortlisted"
+
+
 TURKEY_RE = re.compile(
     r"t[uü]rk(ey|iye)|\b(istanbul|ankara|izmir|kocaeli|gebze|bursa|eski[sş]ehir|antalya|manisa|konya|tur)\b"
 )
@@ -690,9 +695,11 @@ class JobDB:
         `max_failures` times, repeats of the same role under another listing, and
         (if set) companies that got `max_per_company` applications in 30 days.
         `region` is "all", "turkey_first" or "turkey"; jobs the user shortlisted always qualify.
+        Shortlisted jobs from a career page the user added need no score and have no company limit.
         Jobs for which `wanted` is true come first and only need `wanted_min_score`.
         """
-        clauses = ["j.score >= CASE WHEN j.ats = 'kariyer' THEN ? ELSE ? END", "trim(j.url) != ''", f"j.ats != '{NATO_ATS}'"]
+        chosen_page = "(j.ats = 'career_page' AND j.status = 'shortlisted')"
+        clauses = [f"({chosen_page} OR j.score >= CASE WHEN j.ats = 'kariyer' THEN ? ELSE ? END)", "trim(j.url) != ''", f"j.ats != '{NATO_ATS}'"]
         kariyer_min = min_score if kariyer_min_score is None else kariyer_min_score
         low = wanted_min_score if wanted else 100
         params: list[Any] = [min(kariyer_min, low), min(min_score, low)]
@@ -763,7 +770,8 @@ class JobDB:
             rows = conn.execute(sql, params).fetchall()
             if wanted:
                 rows = [
-                    r for r in rows if r["score"] >= (kariyer_min if r["ats"] == "kariyer" else min_score) or wanted(r)
+                    r for r in rows
+                    if r["score"] >= (kariyer_min if r["ats"] == "kariyer" else min_score) or from_chosen_page(r) or wanted(r)
                 ]
             if region == "turkey":
                 rows = [r for r in rows if r["status"] == "shortlisted" or is_turkey_job(r)]
@@ -784,7 +792,8 @@ class JobDB:
                 role = (company, row["title"].strip().casefold())
                 hidden = bool(HIDDEN_EMPLOYER_RE.match(_fold(row["company"])))
                 if not hidden and (
-                    role in taken or (max_per_company and per_company.get(company, 0) >= max_per_company)
+                    role in taken
+                    or (max_per_company and per_company.get(company, 0) >= max_per_company and not from_chosen_page(row))
                 ):
                     continue
                 job = self._row_to_dict(row)

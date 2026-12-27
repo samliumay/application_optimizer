@@ -145,6 +145,9 @@ dialog p { margin: var(--s3) 0 var(--s4); } dialog h3 { margin: var(--s5) 0 var(
   .filters { padding: var(--s3) var(--s4); } .filters [name=search] { width: 100%; }
 }
 
+.page-form { display: grid; gap: var(--s3); margin: var(--s5) 0; max-width: 620px; }
+.page-form label:not(.check) { display: grid; gap: var(--s1); font-size: 14px; }
+#pages { display: grid; gap: var(--s3); } .site h3 { overflow-wrap: anywhere; }
 #sites { display: grid; gap: var(--s4); margin-top: var(--s5); }
 .site { display: grid; gap: var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: var(--s4); }
 .change { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
