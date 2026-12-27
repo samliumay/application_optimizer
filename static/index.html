@@ -58,6 +58,14 @@
     <aside>
       <form id="settings" class="settings">
         <h2>Settings</h2>
+        <fieldset>
+          <legend>AI engine</legend>
+          <label>Engine<select name="ai_engine">
+            <option value="">Automatic (whichever is installed)</option><option value="claude">Claude Code</option><option value="antigravity">Antigravity</option>
+          </select></label>
+          <label>Antigravity model<input name="agy_model" placeholder="gemini-4-neon-medium" spellcheck="false" autocomplete="off"></label>
+          <p class="meta" id="engineState" aria-live="polite"></p>
+        </fieldset>
         <label>Where to apply<select name="region">
           <option value="turkey">Only in Turkey</option><option value="turkey_first">Turkey first, then abroad</option><option value="all">Everywhere</option>
         </select></label>
@@ -109,7 +117,7 @@
 
 <main id="aboutView" class="page" hidden>
   <h1>About you</h1>
-  <p class="meta">Applications are filled in from this page. It is stored on this computer. Claude receives it when it reads your CV, writes a text or fills in a form.</p>
+  <p class="meta">Applications are filled in from this page. It is stored on this computer. The AI engine (Claude Code or Antigravity) receives it when it reads your CV, writes a text or fills in a form.</p>
   <section id="sites" aria-label="Your LinkedIn and Kariyer.net profiles"></section>
   <form id="about"></form>
 </main>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Command-line utility for harvesting jobs, running Claude Computer-Use Auto-Applier, and managing runs."""
+"""Command-line utility for harvesting jobs, running the browser Auto-Applier (Claude Code or Antigravity), and managing runs."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import sys
 import time
 from typing import Any
 
+from core import engine as ai
 from core.auto_applier import AutoApplyManager
 from core.db import JobDB, VALID_RUN_STATUSES
 from core.harvester import harvest_all
@@ -89,12 +90,32 @@ def _print_runs_table(runs: list[dict[str, Any]]) -> None:
         )
 
 
+def cmd_engine(args: argparse.Namespace) -> None:
+    if args.choice is not None or args.model is not None:
+        choice = "" if args.choice in (None, "auto") else args.choice
+        if args.choice is None:
+            choice = str(get_automation_cfg(load_json("profile.json")).get("ai_engine") or "")
+        try:
+            ai.save_engine_choice(CONFIG_DIR, choice, args.model)
+        except ValueError as exc:
+            sys.exit(str(exc))
+    status = ai.engine_status(get_automation_cfg(load_json("profile.json")))
+    print(f"AI engine : {status['label']} ({status['path'] or 'not found in PATH'})")
+    print(f"Chosen    : {status['chosen'] or 'automatic'}  installed: "
+          + ", ".join(f"{ai.LABELS[e]} {'yes' if ok else 'no'}" for e, ok in status["installed"].items()))
+    print(f"Model     : {status['model']}")
+    if status["name"] == ai.ANTIGRAVITY:
+        print(f"Signed in : {({True: 'yes', False: 'no', None: 'unknown'})[status['signed_in']]}")
+    for w in status["warnings"]:
+        print(f"  - {w}")
+
+
 def cmd_preflight(db: JobDB) -> None:
     profile = load_json("profile.json")
     cfg = get_automation_cfg(profile)
     preferred = str(cfg.get("preferred_browser") or "/usr/bin/brave")
     max_per_day = int(cfg.get("max_per_day") or 25)
-    pf = preflight_check(ROOT_DIR, profile, preferred_browser=preferred)
+    pf = preflight_check(ROOT_DIR, profile, preferred_browser=preferred, automation_cfg=cfg)
     applied_today = db.count_automated_applied_today()
     paused = db.list_paused_runs()
 
@@ -107,7 +128,9 @@ def cmd_preflight(db: JobDB) -> None:
     cvs = pf["cvs"]
 
     print("=== Application Optimizer · Auto-Applier Preflight ===")
-    print(f"{_badge(pf['claude']['ok'])} Claude CLI        : {pf['claude']['path'] or 'Not found in PATH'}")
+    eng = pf["engine"]
+    login = {True: ", signed in", False: ", NOT signed in", None: ""}[eng["signed_in"]]
+    print(f"{_badge(eng['ok'])} AI engine         : {eng['label']} ({eng['path'] or 'not found in PATH'}{login}), model {eng['model']}")
     print(f"{_badge(pf['npx']['ok'])} npx (Playwright)  : {pf['npx']['path'] or 'Not found in PATH'}")
     print(f"{_badge(pf['browser']['ok'])} Browser Binary    : {pf['browser']['path'] or 'No Brave/Chromium found'}")
     cookie_state = "cookies saved" if bp["has_cookies"] else "no cookies yet (run browser-login)"
@@ -376,12 +399,16 @@ def main() -> None:
 
     sub.add_parser("export", help="Export tracker to data/applications_export.csv")
 
-    sub.add_parser("preflight", help="Check Claude CLI, npx, browser, profile cookies, CVs, and daily cap")
+    sub.add_parser("preflight", help="Check the AI engine, npx, browser, profile cookies, CVs, and daily cap")
+
+    p_engine = sub.add_parser("engine", help="Show or choose the AI engine: claude, antigravity or auto")
+    p_engine.add_argument("choice", nargs="?", choices=["claude", "antigravity", "auto"])
+    p_engine.add_argument("--model", default=None, help="Antigravity model (from `agy models`); empty for the default")
 
     p_login = sub.add_parser("browser-login", help="Launch persistent Brave/Chromium window to log into portals once")
     p_login.add_argument("--urls", nargs="*", help="Optional custom URLs (defaults to LinkedIn + Kariyer.net)")
 
-    p_disc = sub.add_parser("discover", help="Discover jobs via logged-in Claude browser session (Kariyer.net / LinkedIn)")
+    p_disc = sub.add_parser("discover", help="Discover jobs via the logged-in browser session (Kariyer.net / LinkedIn)")
     p_disc.add_argument("--portal", choices=["kariyer", "linkedin"], default="kariyer")
     p_disc.add_argument("--query-index", type=int, default=0, help="Preset index from config/companies.json kariyer_queries")
     p_disc.add_argument("--url", default="", help="Custom search results URL")
@@ -389,7 +416,7 @@ def main() -> None:
     p_disc.add_argument("--max-jobs", type=int, default=15)
     p_disc.add_argument("--engine", choices=["playwright_mcp", "chrome"], default="playwright_mcp")
 
-    p_apply = sub.add_parser("apply", help="Apply to a single job via Claude Computer-Use")
+    p_apply = sub.add_parser("apply", help="Apply to a single job through the browser worker")
     p_apply.add_argument("--job-id", type=int, required=True)
     p_apply.add_argument("--mode", choices=["draft_and_pause", "auto_submit"], default="draft_and_pause")
     p_apply.add_argument("--cv", default="", help="Optional path to specific CV PDF override")
@@ -413,6 +440,10 @@ def main() -> None:
     sub.add_parser("clear-history", help="Delete finished run records and their screenshots")
 
     args = parser.parse_args()
+    ai.set_config_source(lambda: get_automation_cfg(load_json("profile.json")))
+    if args.cmd == "engine":
+        cmd_engine(args)
+        return
     db = JobDB(DB_PATH)
 
     if args.cmd == "harvest":

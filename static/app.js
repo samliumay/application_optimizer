@@ -88,8 +88,19 @@ function renderStatus(st) {
   renderWaiting(st.paused_runs || []);
 }
 
+function engineText(e) {
+  if (!e) return '';
+  const where = e.path ? `${e.label} (${e.model})` : `${e.label} is not installed`;
+  const login = e.signed_in === false ? ', not signed in' : e.signed_in ? ', signed in' : '';
+  const left = (e.quota || []).filter((q) => q.group.toLowerCase().includes(e.model.startsWith('claude-') ? 'claude' : 'gemini'))
+    .map((q) => `${q.window.replace(' Limit Remaining', '').toLowerCase()} ${q.remaining}% left`).join(', ');
+  return `Using ${where}${login}${left ? `. Quota: ${left}` : ''}.`;
+}
+
 function fillSettings(st) {
-  const f = $('settings').elements, ap = st.autopilot;
+  const f = $('settings').elements, ap = st.autopilot, e = st.preflight.engine;
+  if (e) { f.ai_engine.value = e.chosen || ''; f.agy_model.value = e.agy_model_set || ''; f.agy_model.placeholder = e.agy_model; }
+  $('engineState').textContent = engineText(e);
   f.region.value = ap.region; f.min_score.value = ap.min_score; f.kariyer_min_score.value = ap.kariyer_min_score ?? 55; f.max_per_day.value = st.max_per_day;
   f.max_per_company.value = ap.max_per_company; f.interval_hours.value = ap.interval_hours;
   f.only_shortlisted.checked = ap.only_shortlisted; f.discover.checked = ap.discover; f.prepare_nato.checked = ap.prepare_nato; f.easy_apply_first.checked = ap.easy_apply_first;
@@ -246,7 +257,7 @@ function renderAbout(a) {
     <section><h2>Your CV</h2>
       <label>Add a CV (PDF)<input type="file" id="cvFile" accept="application/pdf,.pdf"></label>
       <label>CV to send ${cvSelect('master_cv', a.cv_files, a.master_cv, 'None yet')}</label>
-      <div class="actions"><button type="button" data-act="aboutRead">Fill in this page from the CV</button><span class="meta">Claude reads it. You check the result before saving.</span></div>
+      <div class="actions"><button type="button" data-act="aboutRead">Fill in this page from the CV</button><span class="meta">The AI engine reads it. You check the result before saving.</span></div>
       <details><summary>Send a different CV for some jobs</summary><div class="cv-grid"><span></span>${TIER_NAMES.map(([, l]) => `<strong>${l}</strong>`).join('')}
         ${TRACK_NAMES.map(([k, l]) => `<span>${l}</span>${TIER_NAMES.map(([t]) => cvSelect(`cv_${t}_${k}`, a.cv_files, a.cvs[t][k], 'Same as above')).join('')}`).join('')}</div></details></section>
     <section><h2>Instructions for the agent</h2>
@@ -653,6 +664,7 @@ $('settings').addEventListener('submit', (e) => {
       region: f.region.value, min_score: f.min_score.value, kariyer_min_score: f.kariyer_min_score.value, max_per_day: f.max_per_day.value, max_per_company: f.max_per_company.value, interval_hours: f.interval_hours.value,
       sources: all ? [] : on.flatMap((s) => (s === 'other' ? OTHER : [s])), only_shortlisted: f.only_shortlisted.checked, discover: f.discover.checked, prepare_nato: f.prepare_nato.checked, easy_apply_first: f.easy_apply_first.checked,
     } });
+    await api('/api/settings/engine', { ai_engine: f.ai_engine.value, agy_model: f.agy_model.value });
     state.settingsDirty = false; toast('Settings saved.'); await refresh();
   });
 });

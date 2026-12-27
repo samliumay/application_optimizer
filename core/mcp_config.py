@@ -1,4 +1,4 @@
-"""Playwright MCP configuration, browser discovery, login launcher, and preflight checks."""
+"""Playwright MCP configuration, browser discovery, login launcher, and preflight checks (both AI engines)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 from typing import Any
 import urllib.request
+
+from core import engine as ai
 
 DEFAULT_CDP_PORT = 9333
 
@@ -137,14 +139,14 @@ def detect_cdp_endpoint(port: int = DEFAULT_CDP_PORT, timeout: float = 0.5) -> s
     return None
 
 
-def write_playwright_mcp_config(
+def playwright_mcp_server(
     root_dir: Path,
     browser_exe: str | None,
     screenshot_dir: Path,
     headless: bool = False,
     cdp_endpoint: str | None = None,
-) -> Path:
-    """Write `<root_dir>/data/playwright_mcp_config.json` for `@playwright/mcp@latest`."""
+) -> dict[str, Any]:
+    """The `@playwright/mcp@latest` server entry (command and args), shared by both AI engines."""
     root = Path(root_dir).resolve()
     profile_dir = get_profile_dir(root)
     profile_dir.mkdir(parents=True, exist_ok=True)
@@ -174,17 +176,21 @@ def write_playwright_mcp_config(
             args.extend(["--executable-path", str(Path(browser_exe).expanduser().resolve())])
         if headless:
             args.append("--headless")
+    return {"command": "npx", "args": args}
 
-    config_payload: dict[str, Any] = {
-        "mcpServers": {
-            "playwright": {
-                "command": "npx",
-                "args": args,
-            }
-        }
-    }
 
-    config_path = get_mcp_config_path(root)
+def write_playwright_mcp_config(
+    root_dir: Path,
+    browser_exe: str | None,
+    screenshot_dir: Path,
+    headless: bool = False,
+    cdp_endpoint: str | None = None,
+) -> Path:
+    """Write `<root_dir>/data/playwright_mcp_config.json` for `@playwright/mcp@latest`."""
+    server = playwright_mcp_server(root_dir, browser_exe, screenshot_dir, headless=headless, cdp_endpoint=cdp_endpoint)
+    config_payload: dict[str, Any] = {"mcpServers": {"playwright": server}}
+
+    config_path = get_mcp_config_path(Path(root_dir).resolve())
     _atomic_write_json(config_path, config_payload)
     return config_path
 
@@ -303,10 +309,12 @@ def preflight_check(
     root_dir: Path,
     profile: dict[str, Any],
     preferred_browser: str = "/usr/bin/brave",
+    automation_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Verify Claude CLI, npx, browser binary, persistent profile cookies, and CV PDF files."""
+    """Verify the AI engine (Claude Code or Antigravity), npx, browser binary, profile cookies and CV PDFs."""
     root = Path(root_dir).resolve()
-    claude_path = shutil.which("claude") or ("/usr/bin/claude" if _is_executable_file("/usr/bin/claude") else None)
+    engine = ai.engine_status(automation_cfg or {})
+    claude_path = ai.find_binary(ai.CLAUDE)
     npx_path = shutil.which("npx")
     browser_path = find_browser_executable(preferred_browser)
 
@@ -321,9 +329,7 @@ def preflight_check(
     existing_cvs = len(cv_paths) - len(missing_cvs)
     cvs_ok = len(cv_paths) > 0 and len(missing_cvs) == 0
 
-    warnings: list[str] = []
-    if not claude_path:
-        warnings.append("`claude` CLI not found in PATH.")
+    warnings: list[str] = list(engine["warnings"])
     if not npx_path:
         warnings.append("`npx` binary not found in PATH (required for @playwright/mcp).")
     if not browser_path:
@@ -340,9 +346,10 @@ def preflight_check(
     if missing_cvs:
         warnings.append(f"{len(missing_cvs)} configured CV PDF file(s) missing on disk.")
 
-    ready = bool(claude_path and npx_path and browser_path and cvs_ok)
+    ready = bool(engine["ok"] and npx_path and browser_path and cvs_ok)
     return {
         "ready": ready,
+        "engine": engine,
         "claude": {"ok": bool(claude_path), "path": claude_path or ""},
         "npx": {"ok": bool(npx_path), "path": npx_path or ""},
         "browser": {"ok": bool(browser_path), "path": browser_path or ""},
