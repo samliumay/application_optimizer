@@ -38,4 +38,14 @@ Pick the engine under **Settings > AI engine**, or run `python3 cli.py engine an
 
 There is also a command line: `python3 cli.py --help`.
 
+### Desktop app (Linux)
+A window instead of a browser tab: it starts `app.py` on a private port, shows Auto-Apply in the tray and stops the server when you quit. Build it, then run `unemployment-defeater-giga`:
+
+```bash
+cd desktop && npm ci && npm run build:appimage
+scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Application-Optimizer_0.1.0_amd64.AppImage
+```
+
+It still runs the Python code from your clone. Details and security notes: [desktop/README.md](desktop/README.md).
+
 [MIT license](LICENSE)

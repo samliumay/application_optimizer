@@ -1,0 +1,45 @@
+/* The launcher: one calm card. Follows the system's light or dark setting. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f2;
+  --card: #ffffff;
+  --text: #1d1d1f;
+  --muted: #5f6368;
+  --line: #e3e1dc;
+  --accent: #1f6f5c;
+  --accent-text: #ffffff;
+  --code: #f0eee9;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Cantarell, Ubuntu, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18191b;
+    --card: #222326;
+    --text: #ececec;
+    --muted: #a3a6ab;
+    --line: #34363a;
+    --accent: #3fa58a;
+    --accent-text: #0d1512;
+    --code: #2c2e32;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); }
+main { width: min(500px, calc(100vw - 32px)); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px 28px; }
+h1 { margin: 0 0 16px; font-size: 13px; font-weight: 600; color: var(--muted); }
+h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+p { margin: 0 0 12px; }
+.note { color: var(--muted); font-size: 13px; }
+code { background: var(--code); border-radius: 4px; padding: 1px 4px; font-size: 13px; word-break: break-all; }
+pre { max-height: 160px; overflow: auto; margin: 0 0 16px; padding: 10px 12px; background: var(--code); border-radius: 8px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+#starting { display: flex; align-items: center; gap: 12px; }
+#starting[hidden], section[hidden] { display: none; }
+#step { margin: 0; }
+.spinner { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
