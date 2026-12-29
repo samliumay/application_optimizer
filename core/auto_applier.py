@@ -4,24 +4,25 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import fcntl
-import hashlib
-import ipaddress
 import json
 import os
 from pathlib import Path
 import random
-import re
 import shutil
 import signal
 import subprocess
 import threading
 import time
 from typing import Any, Callable
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlsplit
 
 from core import engine as ai
 from core.automation_config import DEFAULT_AUTOMATION_CFG, with_defaults
+from core.autopilot_settings import DEFAULT_AUTOPILOT, clean_autopilot_settings, load_autopilot_settings
+from core.career_pages import CAREER_PAGE, CAREER_PAGE_EVERY, CareerPageStore, clean_page_url
+from core.discovery import DEFAULT_DISCOVER_URLS, jobs_from_discovery, make_discover_external_id
 from core.engine import claude_limit_reset  # noqa: F401 - re-exported; it lived here before
+from core.gates import SINGLE_SESSION_PORTALS, SKIP_REASONS, GateTracker, site_key
 from core.jsonfile import atomic_write_json, read_json_object
 from core.mcp_config import (
     detect_cdp_endpoint,
@@ -52,144 +53,26 @@ from core.profile_sync import (
     build_fill_prompt,
     clean_changes,
 )
-from core.scorer import is_engineering_role, matches_own_title, score_and_route
 from core.setup import WANTED_MIN_SCORE, unwanted, wanted
+from core.worker_output import clean_worker_files, collect_screenshots, parse_tagged_json
 
-_atomic_write_json = atomic_write_json  # the old name, kept for imports from before the split
+# Names that lived in this module before it was split, for code and tests that import them from here.
+_atomic_write_json = atomic_write_json
+_GateTracker = GateTracker
+_make_discover_external_id = make_discover_external_id
+__all__ = [
+    "AutoApplyManager", "WorkerStopped", "BUSY_ERROR", "DEFAULT_AUTOMATION_CFG", "DEFAULT_AUTOPILOT",
+    "DEFAULT_DISCOVER_URLS", "CAREER_PAGE", "SKIP_REASONS", "clean_page_url", "claude_limit_reset",
+    "parse_tagged_json",
+]
 
-FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I | re.S)
-
-DEFAULT_AUTOPILOT: dict[str, Any] = {
-    "enabled": False,
-    "min_score": 65,
-    "kariyer_min_score": 55,  # Kariyer.net listings are short, so good matches score lower there
-    "sources": [],  # empty = every source
-    "only_shortlisted": False,
-    "easy_apply_first": False,
-    "region": "all",  # all, turkey_first or turkey
-    "interval_hours": 3,
-    "max_per_day": 0,  # 0 = use max_per_day from the automation config
-    "max_per_company": 3,
-    "discover": True,
-    "prepare_nato": True,
-    "last_harvest_at": 0.0,
-    "discover_index": 0,
-}
-
-# One gate on these means the shared account session is blocked; elsewhere it may be a single employer.
-SINGLE_SESSION_PORTALS = {"linkedin": "linkedin.com", "kariyer": "kariyer.net"}
-MAX_DEAD_ENDS = 3  # already applied, closed or failed in a row on one portal, then use the others
-MAX_WITHOUT_SENDING = 5  # the same, but also counting skipped jobs
-KARIYER_SEARCHES_PER_ROUND = 2
+KARIYER_SEARCHES_PER_ROUND = 2  # every browser search costs a session, so Kariyer.net searches take turns
 NATO_PREPARED_PER_ROUND = 3
-MAX_CONSECUTIVE_FAILURES = 3
 BUSY_ERROR = "Another browser automation task is already running."
-CAREER_PAGE = "career_page"
-CAREER_PAGE_EVERY = 24 * 3600  # auto-apply reads each saved career page once a day
-MAX_CAREER_PAGES = 50
-
-DEFAULT_DISCOVER_URLS: dict[str, tuple[str, str]] = {
-    "kariyer": (
-        "https://www.kariyer.net/is-ilanlari?kw=siber+guvenlik",
-        "Kariyer.net · Siber Güvenlik",
-    ),
-    "linkedin": (
-        "https://www.linkedin.com/jobs/search/?keywords=cyber%20security%20engineer&location=Turkey&f_AL=true",
-        "LinkedIn Easy Apply · Cyber Security (TR)",
-    ),
-}
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-
-
-def _extract_first_json_object(blob: str) -> dict[str, Any] | None:
-    decoder = json.JSONDecoder()
-    idx = 0
-    last_obj: dict[str, Any] | None = None
-    while idx < len(blob):
-        brace = blob.find("{", idx)
-        if brace == -1:
-            break
-        try:
-            obj, end = decoder.raw_decode(blob, brace)
-            if isinstance(obj, dict):
-                last_obj = obj
-            idx = max(end, brace + 1)
-        except json.JSONDecodeError:
-            idx = brace + 1
-    return last_obj
-
-
-def parse_tagged_json(text: str, start_tag: str, end_tag: str) -> dict[str, Any] | None:
-    """Parse JSON wrapped between start_tag and end_tag, handling markdown fences or raw fallback."""
-    if not text:
-        return None
-
-    # Use the LAST occurrence of start_tag in case the prompt template was echoed earlier
-    start_idx = text.rfind(start_tag)
-    if start_idx != -1:
-        after_start = text[start_idx + len(start_tag) :]
-        end_idx = after_start.find(end_tag)
-        candidate = after_start[:end_idx] if end_idx != -1 else after_start
-        candidate = candidate.strip()
-        candidate = FENCE_RE.sub("", candidate).strip()
-        try:
-            parsed = json.loads(candidate)
-            if isinstance(parsed, dict):
-                return parsed
-        except json.JSONDecodeError:
-            extracted = _extract_first_json_object(candidate)
-            if extracted is not None:
-                return extracted
-
-    # Fallback: search markdown fenced JSON blocks from the end of text
-    fenced_blocks = re.findall(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.I | re.S)
-    for block in reversed(fenced_blocks):
-        try:
-            parsed = json.loads(block.strip())
-            if isinstance(parsed, dict) and "status" in parsed:
-                return parsed
-        except json.JSONDecodeError:
-            continue
-
-    # Last-resort fallback: scan tail of text for a raw JSON object containing "status"
-    tail_obj = _extract_first_json_object(text[-12000:])
-    if isinstance(tail_obj, dict) and "status" in tail_obj:
-        return tail_obj
-    return None
-
-
-def _collect_screenshots(shot_dir: Path, reported: Any) -> list[str]:
-    paths: list[str] = []
-    seen: set[str] = set()
-
-    def _add(p_str: str) -> None:
-        if not p_str:
-            return
-        p = Path(p_str)
-        if not p.is_absolute():
-            p = shot_dir / p
-        try:
-            resolved = str(p.resolve())
-        except OSError:
-            resolved = str(p)
-        if Path(resolved).is_file() and resolved not in seen:
-            seen.add(resolved)
-            paths.append(resolved)
-
-    if isinstance(reported, list):
-        for item in reported:
-            if isinstance(item, str):
-                _add(item)
-
-    if shot_dir.is_dir():
-        for ext in ("*.png", "*.jpg", "*.jpeg", "*.webp"):
-            for fp in sorted(shot_dir.glob(ext)):
-                _add(str(fp))
-
-    return paths
 
 
 def _append_note(existing: str, line: str) -> str:
@@ -201,125 +84,14 @@ def _append_note(existing: str, line: str) -> str:
     return f"{existing_clean}\n{line}"
 
 
-def _make_discover_external_id(portal: str, url: str, company: str, title: str) -> str:
-    p = (portal or "portal").strip().lower()
-    clean_url = (url or "").strip()
-    if p == "linkedin":
-        m = re.search(r"(\d{6,})", clean_url)
-        if m:
-            return f"linkedin:{m.group(1)}"
-    elif p == "kariyer":
-        m = re.search(r"(\d{5,})(?:[/?#]|$)", clean_url)
-        if m:
-            return f"kariyer:{m.group(1)}"
-
-    digest_src = clean_url.lower() if clean_url else f"{company.lower()}|{title.lower()}"
-    digest = hashlib.sha1(digest_src.encode("utf-8")).hexdigest()[:16]
-    return f"{p}:{digest}"
-
-
-def clean_page_url(raw: Any) -> str:
-    """A public web address, or ValueError. The worker must not be pointed at this computer or its network."""
-    url = str(raw or "").strip()
-    if url and "://" not in url:
-        url = f"https://{url}"
-    try:
-        parts = urlsplit(url)
-        host = (parts.hostname or "").rstrip(".").lower()
-    except ValueError:
-        host = ""
-    try:
-        ipaddress.ip_address(host)
-        host = ""
-    except ValueError:
-        pass
-    if (
-        not host or parts.scheme not in ("http", "https") or parts.username or len(url) > 1000 or re.search(r"\s", url)
-        or not re.search(r"\.[a-z][a-z0-9-]+$", host) or host.endswith((".local", ".localhost", ".internal"))
-    ):
-        raise ValueError("Enter the web address of a career page, such as https://company.com/careers.")
-    return url  # with its fragment: some career pages are only reachable as company.com/#/jobs
-
-
-def _clean_worker_files(shot_dir: Path) -> None:
-    """Drop Playwright's page dumps and console logs; screenshots stay."""
-    for pattern in ("*.yml", "*.yaml", "*.log", "*.pdf"):
-        for fp in shot_dir.glob(pattern):
-            try:
-                fp.unlink()
-            except OSError:
-                pass
-
-
 def _seconds_to_tomorrow() -> float:
     now = datetime.now().astimezone()
     tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=1, second=0, microsecond=0)
     return max(60.0, (tomorrow - now).total_seconds())
 
 
-# Why an unattended application was skipped instead of waiting for the user.
-SKIP_REASONS = {
-    "paused_question": "the form needs answers only you can give",
-    "paused_login": "the site asked for a login",
-    "paused_captcha": "the site showed a CAPTCHA",
-    "closed": "the job no longer accepts applications",
-    "not_wanted": "your instructions rule it out",
-    "paused_unverified": "the worker stopped before confirming, so it may already be sent",
-}
-
-
-def _site_key(job: dict[str, Any]) -> str:
-    """The site whose login wall or robot test counts. Each company's own site stands alone."""
-    portal = detect_portal(job)
-    return (urlsplit(job.get("url") or "").hostname or portal) if portal == "generic" else portal
-
-
 class WorkerStopped(RuntimeError):
     """Stop was pressed before the browser worker started, so it was not started at all."""
-
-
-class _GateTracker:
-    """Stops visiting a portal after it shows a login wall or CAPTCHA, and spots repeated failures."""
-
-    def __init__(self) -> None:
-        self.gates: dict[str, int] = {}
-        self.blocked: dict[str, str] = {}
-        self.dead_ends: dict[str, int] = {}
-        self.unsent: dict[str, int] = {}
-        self.failures = 0
-        self.last_error = ""
-        self.limit = ""
-
-    def record(self, portal: str, result: dict[str, Any]) -> None:
-        if result.get("limit"):
-            self.limit = self.last_error = str(result["limit"])
-            return
-        if result.get("gate") == "not_wanted":
-            return  # the user's choice, so it says nothing about the portal
-        status = result.get("gate") or result.get("status")
-        # LinkedIn often links to an employer's own site; a login there says nothing about LinkedIn.
-        home = SINGLE_SESSION_PORTALS.get(portal)
-        site = str(result.get("gate_site") or "").lower()
-        elsewhere = bool(home and site and home not in site)
-        if status in ("paused_login", "paused_captcha") and not elsewhere:
-            self.gates[portal] = self.gates.get(portal, 0) + 1
-            if portal in SINGLE_SESSION_PORTALS or self.gates[portal] >= 2:
-                self.blocked[portal] = str(status)
-        dead_end = status in ("already_applied", "closed", "failed")
-        self.dead_ends[portal] = self.dead_ends.get(portal, 0) + 1 if dead_end else 0
-        self.unsent[portal] = 0 if status == "applied" else self.unsent.get(portal, 0) + 1
-        if self.dead_ends[portal] >= MAX_DEAD_ENDS or self.unsent[portal] >= MAX_WITHOUT_SENDING:
-            self.blocked.setdefault(portal, "no_progress")
-        # Only a worker that died without an answer points to a broken setup (or used-up Claude limit).
-        if status == "paused_unverified" or (status == "failed" and "steps" not in result):
-            self.failures += 1
-            self.last_error = str(result.get("error_message") or "unknown error")[:160]
-        else:
-            self.failures = 0
-
-    @property
-    def broken(self) -> bool:
-        return bool(self.limit) or self.failures >= MAX_CONSECUTIVE_FAILURES
 
 
 class AutoApplyManager:
@@ -386,8 +158,7 @@ class AutoApplyManager:
         self._wake = threading.Event()
         self._profiles_path = self.root_dir / "data" / "site_profiles.json"
         self._profile_task = ""
-        self._pages_path = self.root_dir / "data" / "career_pages.json"
-        self._pages_lock = threading.Lock()
+        self._pages = CareerPageStore(self.root_dir / "data" / "career_pages.json")
         self._reading_page = ""
 
     # ------------------------------------------------------------------
@@ -437,55 +208,15 @@ class AutoApplyManager:
     # Autopilot settings
     # ------------------------------------------------------------------
     def _load_autopilot(self) -> dict[str, Any]:
-        settings = dict(DEFAULT_AUTOPILOT)
-        try:
-            saved = json.loads(self._autopilot_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return settings
-        if isinstance(saved, dict):
-            settings.update({k: v for k, v in saved.items() if k in DEFAULT_AUTOPILOT})
-        return settings
+        return load_autopilot_settings(self._autopilot_path)
 
     def _save_autopilot(self, **changes: Any) -> None:
         with self._state_lock:
             self._autopilot.update(changes)
             atomic_write_json(self._autopilot_path, self._autopilot)
 
-    @staticmethod
-    def _clean_autopilot_settings(raw: dict[str, Any]) -> dict[str, Any]:
-        """Validate user-supplied settings. Raises ValueError on anything malformed."""
-        clean: dict[str, Any] = {}
-        limits = {
-            "min_score": (0, 100),
-            "kariyer_min_score": (0, 100),
-            "interval_hours": (1, 48),
-            "max_per_day": (0, 100),
-            "max_per_company": (0, 50),
-        }
-        for key, (low, high) in limits.items():
-            if key in raw:
-                try:
-                    value = int(raw[key])
-                except (TypeError, ValueError):
-                    raise ValueError(f"{key} must be a whole number.") from None
-                if not low <= value <= high:
-                    raise ValueError(f"{key} must be between {low} and {high}.")
-                clean[key] = value
-        for key in ("only_shortlisted", "discover", "easy_apply_first", "prepare_nato"):
-            if key in raw:
-                if not isinstance(raw[key], bool):
-                    raise ValueError(f"{key} must be true or false.")
-                clean[key] = raw[key]
-        if "region" in raw:
-            if raw["region"] not in ("all", "turkey_first", "turkey"):
-                raise ValueError("region must be all, turkey_first or turkey.")
-            clean["region"] = raw["region"]
-        if "sources" in raw:
-            sources = raw["sources"]
-            if not isinstance(sources, list) or not all(isinstance(x, str) for x in sources):
-                raise ValueError("sources must be a list of names.")
-            clean["sources"] = [x.strip().lower() for x in sources if x.strip()]
-        return clean
+    # Kept as a method for callers from before the settings moved to core/autopilot_settings.py.
+    _clean_autopilot_settings = staticmethod(clean_autopilot_settings)
 
     def daily_cap(self) -> int:
         """How many applications may be sent automatically today: the autopilot setting, else the config."""
@@ -497,7 +228,7 @@ class AutoApplyManager:
     # ------------------------------------------------------------------
     def configure_autopilot(self, settings: dict[str, Any]) -> dict[str, Any]:
         try:
-            clean = self._clean_autopilot_settings(settings)
+            clean = clean_autopilot_settings(settings)
         except ValueError as exc:
             return {"ok": False, "error": str(exc)}
         if any(clean.get(k, self._autopilot[k]) != self._autopilot[k] for k in ("region", "easy_apply_first")):
@@ -600,7 +331,7 @@ class AutoApplyManager:
                 self._set_event(f"{problem} Checking again in a minute.")
                 return 60.0
 
-            tracker = _GateTracker()
+            tracker = GateTracker()
             self._drain_queued(tracker)
             if tracker.limit and self._autopilot_on:
                 wait = max(60.0, self._limit_until - time.time())
@@ -645,7 +376,7 @@ class AutoApplyManager:
         finally:
             self._release()
 
-    def _read_due_pages(self, tracker: _GateTracker) -> None:
+    def _read_due_pages(self, tracker: GateTracker) -> None:
         for page in self.career_pages():
             if self._stop_event.is_set() or tracker.limit:
                 return
@@ -655,7 +386,7 @@ class AutoApplyManager:
                 if res.get("limit"):
                     tracker.record(CAREER_PAGE, res)
 
-    def _refresh_jobs(self, interval: float, tracker: _GateTracker) -> None:
+    def _refresh_jobs(self, interval: float, tracker: GateTracker) -> None:
         if tracker.limit or time.time() - float(self._autopilot.get("last_harvest_at") or 0) < interval:
             return
         self._set_phase("harvesting")
@@ -694,7 +425,7 @@ class AutoApplyManager:
             if res.get("limit") or res.get("status") in ("paused_login", "paused_captcha"):
                 tracker.record(query["portal"], res)
 
-    def _prepare_nato(self, tracker: _GateTracker) -> None:
+    def _prepare_nato(self, tracker: GateTracker) -> None:
         """Write the texts for NATO vacancies. NATO applications are always sent by the user."""
         if self._nato_preparer is None or not self._autopilot["prepare_nato"]:
             return
@@ -714,7 +445,7 @@ class AutoApplyManager:
                 self._set_event(f"Could not prepare the NATO application, trying again next round: {exc}")
                 return
 
-    def _apply_until_done(self, tracker: _GateTracker) -> tuple[int, int]:
+    def _apply_until_done(self, tracker: GateTracker) -> tuple[int, int]:
         self._set_phase("applying")
         cfg = self._get_automation_cfg()
         cd_min = max(5.0, float(cfg.get("cooldown_min") or 35))
@@ -745,7 +476,7 @@ class AutoApplyManager:
                 easy_apply_first=bool(settings["easy_apply_first"]),
                 skip=lambda j: (
                     j["id"] in attempted
-                    or _site_key(j) in tracker.blocked
+                    or site_key(j) in tracker.blocked
                     or not self._resolve_cv_path(j)
                     or unwanted(j, profile)
                 ),
@@ -757,7 +488,7 @@ class AutoApplyManager:
             job = picked[0]
             attempted.add(job["id"])
             res = self._apply_new(job, "auto_submit", "playwright_mcp")
-            tracker.record(_site_key(job), res)
+            tracker.record(site_key(job), res)
             if res["status"] == "applied":
                 applied += 1
             elif res["status"] == "already_applied":
@@ -784,7 +515,7 @@ class AutoApplyManager:
         self._set_event(message)
         return message
 
-    def _drain_queued(self, tracker: _GateTracker) -> None:
+    def _drain_queued(self, tracker: GateTracker) -> None:
         """Run what the user started or answered while the browser was busy."""
         while not self._stop_event.is_set() and not tracker.limit:
             run = self.db.next_queued_run()
@@ -814,7 +545,7 @@ class AutoApplyManager:
                 run_id=run["id"], job=job, mode=run["mode"], engine=run["engine"], cv_path=cv_path,
                 human_answer=run["human_answer"] or None, on_limit="queued",
             )
-            tracker.record(_site_key(job), res)
+            tracker.record(site_key(job), res)
 
     def _apply_new(self, job: dict[str, Any], mode: str, engine: str, cv_override: str = "") -> dict[str, Any]:
         cv_path = self._resolve_cv_path(job, cv_override=cv_override) or ""
@@ -1235,7 +966,7 @@ class AutoApplyManager:
         self._safe_update_run(
             run_id, status="running", mode=mode, human_answer=human_answer if human_answer else None
         )
-        _clean_worker_files(shot_dir)
+        clean_worker_files(shot_dir)
         # The name carries the CV's last change, so a site's saved older copy cannot pass for it.
         cv_file = Path(cv_path)
         changed = f"_{datetime.fromtimestamp(cv_file.stat().st_mtime):%Y%m%d-%H%M}" if cv_file.is_file() else ""
@@ -1284,14 +1015,14 @@ class AutoApplyManager:
                 )
             except WorkerStopped as exc:
                 # Nothing was sent, so the run goes back to where it was (like a used-up limit).
-                _clean_worker_files(shot_dir)
+                clean_worker_files(shot_dir)
                 self._safe_update_run(
                     run_id, status=on_limit, error_message=str(exc), mark_finished=on_limit == "cancelled"
                 )
                 self._set_event(f"Run #{run_id} was not started: {exc}")
                 return {"status": "cancelled", "error_message": str(exc), "run_id": run_id}
             except Exception as exc:
-                _clean_worker_files(shot_dir)
+                clean_worker_files(shot_dir)
                 err_msg = str(exc)
                 self._safe_update_run(
                     run_id,
@@ -1305,7 +1036,7 @@ class AutoApplyManager:
 
         # A page dump or screenshot means the worker got as far as opening the application.
         opened_page = engine == "chrome" or any(shot_dir.glob("page-*")) or any(map(is_new, shot_dir.glob("*.png")))
-        _clean_worker_files(shot_dir)
+        clean_worker_files(shot_dir)
         raw_combined = stdout if not stderr else f"{stdout}\n\n[STDERR]\n{stderr}"
         parsed = parse_tagged_json(stdout, APPLY_RESULT_START, APPLY_RESULT_END)
         if parsed is None:
@@ -1313,7 +1044,7 @@ class AutoApplyManager:
                 f"The browser worker exited (code {rc}) without a valid {APPLY_RESULT_START} payload. "
                 f"{(stderr or stdout)[-400:].strip()}"
             ).strip()
-            shots = _collect_screenshots(shot_dir, [])
+            shots = collect_screenshots(shot_dir, [])
             limit = self._note_limit(f"{stdout}\n{stderr}")
             # The worker saves pre_submit.png before it presses Submit, so without it nothing was sent.
             # The chrome engine cannot save files there, so its runs may always have been sent.
@@ -1345,7 +1076,7 @@ class AutoApplyManager:
 
         steps = parsed.get("steps") if isinstance(parsed.get("steps"), list) else []
         filled_fields = parsed.get("filled_fields") if isinstance(parsed.get("filled_fields"), dict) else {}
-        shots = _collect_screenshots(shot_dir, parsed.get("screenshots"))
+        shots = collect_screenshots(shot_dir, parsed.get("screenshots"))
         question_needed = str(parsed.get("question_needed") or "").strip()
         confirmation_text = str(parsed.get("confirmation_text") or "").strip()
         error_message = str(parsed.get("error_message") or "").strip()
@@ -1646,7 +1377,7 @@ class AutoApplyManager:
         def _queue_worker() -> None:
             try:
                 self._set_event(f"Queue started: {len(candidates)} job(s), mode={norm_mode}, engine={norm_engine}")
-                tracker = _GateTracker()
+                tracker = GateTracker()
                 for idx, cand in enumerate(candidates):
                     if self._stop_event.is_set():
                         self._set_event("Queue stopped by user.")
@@ -1664,7 +1395,7 @@ class AutoApplyManager:
                         self._set_event(f"Skipping job #{job['id']} ({job.get('company')}): no valid CV PDF.")
                         continue
 
-                    portal = _site_key(job)
+                    portal = site_key(job)
                     if portal in tracker.blocked:
                         continue
                     res = self._apply_new(job, norm_mode, norm_engine, cv_override=cv_override)
@@ -1908,7 +1639,7 @@ class AutoApplyManager:
             self._set_event(f"Discovery failed: {exc}")
             return res
         finally:
-            _clean_worker_files(shot_dir)
+            clean_worker_files(shot_dir)
 
         parsed = parse_tagged_json(stdout, DISCOVER_RESULT_START, DISCOVER_RESULT_END)
         if parsed is None:
@@ -1961,79 +1692,7 @@ class AutoApplyManager:
             return res
 
         raw_jobs = parsed.get("jobs") if isinstance(parsed.get("jobs"), list) else []
-        profile = self._get_profile()
-        base_origin = "https://www.kariyer.net" if portal_norm == "kariyer" else "https://www.linkedin.com"
-        own_page = portal_norm == CAREER_PAGE
-        scored_jobs: list[dict[str, Any]] = []
-        seen_ext: set[str] = set()
-
-        for item in raw_jobs[:cap]:
-            if not isinstance(item, dict):
-                continue
-            title = str(item.get("title") or "").strip()
-            company = str(item.get("company") or "").strip() or (
-                urlsplit(target_url).hostname if own_page else f"{portal_norm.title()} Employer"
-            )
-            # On a page the user chose, titles such as "Destek Uzmanı" count too.
-            if not title or not (own_page or is_engineering_role(title) or matches_own_title(title, profile)):
-                continue
-
-            location = str(item.get("location") or ("Turkey" if portal_norm == "kariyer" else "")).strip()
-            raw_url = str(item.get("url") or "").strip()
-            job_url = urljoin(base_origin, raw_url) if raw_url and raw_url.startswith("/") else raw_url
-            try:
-                # The worker copies these from a web page, and the apply worker opens them later.
-                if own_page:
-                    job_url = clean_page_url(urljoin(target_url, raw_url))
-                elif job_url:
-                    job_url = clean_page_url(job_url)
-            except ValueError:
-                continue
-            snippet = str(item.get("description_snippet") or "").strip()
-            easy_apply = bool(item.get("easy_apply", False)) and not own_page
-
-            # Positions without a page of their own share the career page's address.
-            same_page = own_page and job_url.rstrip("/") == target_url.rstrip("/")
-            ext_id = _make_discover_external_id(portal_norm, f"{job_url}#{title}" if same_page else job_url, company, title)
-            if ext_id in seen_ext:
-                continue
-            seen_ext.add(ext_id)
-
-            loc_low = location.lower().replace("i\u0307", "i")  # "İstanbul"
-            is_tr = portal_norm == "kariyer" or any(
-                k in loc_low for k in ("turkey", "türkiye", "ankara", "istanbul", "izmir")
-            )
-            company_region = "TR" if is_tr else ("EU" if "europe" in loc_low or "emea" in loc_low else "Global")
-            company_tier = "general" if is_tr else "global"
-
-            desc = snippet or f"Discovered via {target_name} ({portal_norm})."
-            if easy_apply:
-                desc = f"[Easy Apply] {desc}"
-
-            scored = score_and_route(
-                title=title,
-                location=location or ("Turkey" if is_tr else "Remote"),
-                description=desc,
-                company_region=company_region,
-                company_tier=company_tier,
-                profile=profile,
-                ats=portal_norm,
-            )
-            scored_jobs.append(
-                {
-                    "external_id": ext_id,
-                    "company": company,
-                    "ats": portal_norm,
-                    "title": title,
-                    "location": location or ("Turkey" if is_tr else "Remote"),
-                    "region": company_region,
-                    "url": job_url,
-                    "description": desc[:8000],
-                    "easy_apply": easy_apply,
-                    **scored,
-                }
-            )
-
+        scored_jobs = jobs_from_discovery(raw_jobs, portal_norm, target_url, target_name, cap, self._get_profile())
         db_res = self.db.upsert_jobs(scored_jobs) if scored_jobs else {"inserted": 0, "updated": 0}
         res = {
             "ok": True,
@@ -2093,17 +1752,8 @@ class AutoApplyManager:
     # Career pages the user added
     # ------------------------------------------------------------------
     def career_pages(self) -> list[dict[str, Any]]:
-        pages = read_json_object(self._pages_path).get("pages")
-        return [p for p in pages if isinstance(p, dict) and p.get("url")] if isinstance(pages, list) else []
-
-    def _change_page(self, url: str, **changes: Any) -> None:
-        """Update one saved page. A page removed in the meantime stays removed."""
-        with self._pages_lock:
-            pages = self.career_pages()
-            for page in pages:
-                if page["url"] == url:
-                    page.update(changes)
-            atomic_write_json(self._pages_path, {"pages": pages})
+        """The saved career pages, as stored in data/career_pages.json."""
+        return self._pages.all()
 
     def add_career_page(self, url: Any, apply_all: bool = False) -> dict[str, Any]:
         """Save a career page and read it now, or in the next round if the browser is busy."""
@@ -2111,26 +1761,18 @@ class AutoApplyManager:
             clean = clean_page_url(url)
         except ValueError as exc:
             return {"ok": False, "error": str(exc)}
-        with self._pages_lock:
-            pages = self.career_pages()
-            page = next((p for p in pages if p["url"] == clean), None)
-            if page is None:
-                if len(pages) >= MAX_CAREER_PAGES:
-                    return {"ok": False, "error": f"You can save up to {MAX_CAREER_PAGES} career pages."}
-                page = {"url": clean, "read_at": 0, "found": 0, "new": 0, "message": ""}
-                pages.append(page)
-            page["apply_all"] = bool(apply_all)
-            atomic_write_json(self._pages_path, {"pages": pages})
+        error = self._pages.save(clean, apply_all)
+        if error:
+            return {"ok": False, "error": error}
         res = self.read_career_page_async(clean)
         return {"ok": True, "started": res["ok"], "note": "" if res["ok"] else res["error"]}
 
     def remove_career_page(self, url: str) -> dict[str, Any]:
-        with self._pages_lock:
-            atomic_write_json(self._pages_path, {"pages": [p for p in self.career_pages() if p["url"] != url]})
+        self._pages.remove(url)
         return {"ok": True}
 
     def read_career_page_async(self, url: str) -> dict[str, Any]:
-        if not any(p["url"] == url for p in self.career_pages()):
+        if self._pages.find(url) is None:
             return {"ok": False, "error": "This career page is not saved."}
         problem = self._browser_problem()
         if problem:
@@ -2161,18 +1803,18 @@ class AutoApplyManager:
                 message = messages.get(res["status"]) or res.get("limit") or f"Could not read the page. {res['error']}"[:300]
                 # A usage limit or the user's Stop is not the page's fault, so it is read again in the next round.
                 again = res.get("limit") or self._stop_event.is_set()
-                self._change_page(url, message=message, **({} if again else {"read_at": time.time()}))
+                self._pages.change(url, message=message, **({} if again else {"read_at": time.time()}))
                 return res
-            page = next((p for p in self.career_pages() if p["url"] == url), None)
+            page = self._pages.find(url)
             if page and page.get("apply_all"):
                 found = {j["external_id"] for j in res["jobs"]}
                 for job in self.db.list_jobs(status="new", limit=100_000):
                     if job["external_id"] in found:
                         self.db.update_job(job["id"], status="shortlisted")
-            self._change_page(url, read_at=time.time(), found=len(res["jobs"]), new=res["inserted"], message="")
+            self._pages.change(url, read_at=time.time(), found=len(res["jobs"]), new=res["inserted"], message="")
             return res
         except Exception as exc:
-            self._change_page(url, read_at=time.time(), message=f"Could not read the page. {exc}"[:300])
+            self._pages.change(url, read_at=time.time(), message=f"Could not read the page. {exc}"[:300])
             return {"ok": False, "status": "failed", "error": str(exc)}
         finally:
             self._reading_page = ""
