@@ -57,9 +57,10 @@ AGENTS_DIR = ".agents"
 
 # Told to the Antigravity browser worker before the shared playbooks, which name Claude Code's tool names.
 AGY_BROWSER_PREAMBLE = """ANTIGRAVITY SESSION RULES (READ FIRST):
-- Your only tools are the Playwright MCP browser tools of the MCP server named `playwright`. Call them with `call_mcp_tool`, ServerName `playwright` and ToolName set to the Playwright tool, for example `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_file_upload`, `browser_take_screenshot`, `browser_wait_for`.
+- Your only tools are the Playwright MCP browser tools of the MCP server named `playwright`. Call them with `call_mcp_tool`, ServerName `playwright` and ToolName set to the Playwright tool, for example `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_file_upload`, `browser_take_screenshot`, `browser_wait_for`, `browser_evaluate`.
 - Where the instructions below say `mcp__playwright__<name>` or just `<name>`, they mean that Playwright tool through `call_mcp_tool`.
 - Antigravity's own browser_* tools, the terminal, file reading and writing, web search and URL reading, subagents and every other MCP server are switched off for this session. Do not try them: they are denied.
+- If a `browser_snapshot` result is too large and saved to a file, do NOT try `read_file` (it is denied). Use a compact read-only `browser_evaluate` DOM query or `browser_take_screenshot` instead.
 
 """
 

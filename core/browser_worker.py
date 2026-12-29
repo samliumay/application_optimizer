@@ -197,9 +197,12 @@ class AntigravityRunner:
         effective_timeout = _timeout(timeout, cfg)
 
         browser_exe, cdp_endpoint = self.playwright_target(cfg)
+        # No element boxes in Antigravity's page snapshots. They make every snapshot bigger, and agy puts
+        # a result that is too big into a file, which this worker may not read (see AGY_BROWSER_PREAMBLE).
         server = playwright_mcp_server(
             self.root_dir, browser_exe, screenshot_dir,
             headless=bool(cfg.get("headless", False)), cdp_endpoint=cdp_endpoint,
+            snapshot_boxes=False,
         )
         # Layers 1 and 2: deny rules and the guard hook, in the run folder's own .agents/.
         settings_path = ai.write_agy_workspace(screenshot_dir, browser_mcp=server)

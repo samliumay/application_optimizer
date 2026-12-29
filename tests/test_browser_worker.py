@@ -75,6 +75,45 @@ class TestRunnerChoice(unittest.TestCase):
         fake.run.assert_not_called()
 
 
+class TestSnapshotBoxes(unittest.TestCase):
+    """Antigravity's worker runs Playwright without --snapshot-boxes; Claude Code's keeps them."""
+
+    def test_default_keeps_boxes_and_false_drops_them(self) -> None:
+        from core.mcp_config import playwright_mcp_server
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertIn("--snapshot-boxes", playwright_mcp_server(root, None, root / "s")["args"])
+            args = playwright_mcp_server(root, None, root / "s", snapshot_boxes=False)["args"]
+        self.assertNotIn("--snapshot-boxes", args)
+        self.assertEqual(args[:4], ["-y", "@playwright/mcp@latest", "--caps", "vision"])
+        self.assertIn("--output-dir", args)
+
+    def test_each_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shots = root / "s"
+            target = lambda cfg: ("/usr/bin/brave", None)
+            slot = ProcessSlot(threading.Event())
+            with mock.patch.object(ai, "find_binary", return_value="/bin/agy"), \
+                    mock.patch.object(ai, "run_streaming", return_value=(0, "", "", "")) as run, \
+                    mock.patch.object(ai, "write_agy_workspace", return_value=root / "settings.json") as workspace, \
+                    mock.patch.object(ai, "forget_conversation"):
+                AntigravityRunner(root, slot, target).run("P", shots, "playwright_mcp", 5, {})
+            run.assert_called_once()
+            self.assertNotIn("--snapshot-boxes", workspace.call_args.kwargs["browser_mcp"]["args"])
+            with mock.patch.object(ai, "find_binary", return_value="/bin/claude"), \
+                    mock.patch("core.browser_worker.subprocess.Popen") as popen:
+                popen.return_value.communicate.return_value = ("", "")
+                ClaudeCodeRunner(root, slot, target).run("P", shots, "playwright_mcp", 5, {})
+            config = (root / "data" / "playwright_mcp_config.json").read_text()
+            self.assertIn("--snapshot-boxes", config)
+
+    def test_antigravity_is_told_about_large_snapshots(self) -> None:
+        self.assertIn("browser_evaluate", ai.AGY_BROWSER_PREAMBLE)
+        self.assertIn("do NOT try `read_file`", ai.AGY_BROWSER_PREAMBLE)
+
+
 class TestProcessSlot(unittest.TestCase):
     def test_terminate_without_a_process(self) -> None:
         self.assertFalse(ProcessSlot(threading.Event()).terminate())

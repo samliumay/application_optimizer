@@ -127,6 +127,7 @@ def playwright_mcp_server(
     screenshot_dir: Path,
     headless: bool = False,
     cdp_endpoint: str | None = None,
+    snapshot_boxes: bool = True,
 ) -> dict[str, Any]:
     """The `@playwright/mcp@latest` server entry (command and args), shared by both AI engines."""
     root = Path(root_dir).resolve()
@@ -141,7 +142,7 @@ def playwright_mcp_server(
         "@playwright/mcp@latest",
         "--caps",
         "vision",
-        "--snapshot-boxes",
+        *(["--snapshot-boxes"] if snapshot_boxes else []),
         "--output-dir",
         str(shot_dir),
         "--viewport-size",
