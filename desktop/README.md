@@ -111,6 +111,12 @@ sites, so the app treats it as untrusted:
   the window gets an `HttpOnly`, `SameSite=Strict` cookie once from `/desktop/session`. Everything else
   gets 403. The server removes the secret from its environment at start, so the AI engine and the browser
   it drives never see it. Without the variable (`python3 app.py` by hand) nothing changes.
+- **The secret only goes to the app's own server.** The port is free when the app picks it, but until
+  Python binds it another program could (the port is visible to every account in the server's command
+  line). So the app sends nothing to the port until `/proc` shows that the socket listening there belongs
+  to the server process it started (`src-tauri/src/listener.rs`), and each port attempt gets a new
+  secret. A server "already running" on the folder is offered only if it is your own process and it
+  really listens on its port.
 - **Outside the AppImage's environment.** Programs the app starts (the server, and through it the AI
   engine and the browser; `xdg-open`) get your own environment, not the AppImage's library paths and
   GTK theme.

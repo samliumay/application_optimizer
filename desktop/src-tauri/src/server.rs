@@ -14,7 +14,7 @@ use std::sync::{Mutex, OnceLock, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::http;
+use crate::{http, listener};
 
 /// How long the server gets to shut down cleanly (it stops a running application first).
 pub const STOP_GRACE: Duration = Duration::from_secs(10);
@@ -99,6 +99,8 @@ impl ServerProcess {
     }
 
     /// Polls `path` every `interval` until it answers 200, the process ends, or `timeout` passes.
+    /// Nothing (and so never the secret) is sent until the port's listener is this very process:
+    /// another program may have taken the port first (see `listener`).
     pub fn wait_ready(
         &mut self,
         path: &str,
@@ -111,9 +113,11 @@ impl ServerProcess {
             if let Some(status) = self.exit_status() {
                 return Err(NotReady::Exited(status));
             }
-            let answer = http::get(self.addr, path, token, Duration::from_secs(2));
-            if answer.is_ok_and(|r| r.status == 200) {
-                return Ok(());
+            if listener::pid_listens_on(self.pid(), self.addr.port()) {
+                let answer = http::get(self.addr, path, token, Duration::from_secs(2));
+                if answer.is_ok_and(|r| r.status == 200) {
+                    return Ok(());
+                }
             }
             if started.elapsed() >= timeout {
                 return Err(NotReady::TimedOut(timeout));
@@ -349,6 +353,61 @@ mod tests {
         assert_eq!(wrong.unwrap().status, 403);
         server.stop(Duration::from_secs(5));
         assert!(server.exit_status().is_some());
+    }
+
+    #[test]
+    fn a_program_that_took_the_port_first_never_gets_the_secret() {
+        use std::io::{Read as _, Write as _};
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        // Another program binds the port before the server can, answers 200 to everything and
+        // records what it is sent.
+        let impostor = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = impostor.local_addr().unwrap().port();
+        impostor.set_nonblocking(true).unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop2 = stop.clone();
+        let spy = thread::spawn(move || {
+            let mut seen = String::new();
+            while !stop2.load(Ordering::SeqCst) {
+                match impostor.accept() {
+                    Ok((mut s, _)) => {
+                        s.set_nonblocking(false).unwrap();
+                        s.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
+                        let mut buf = [0u8; 4096];
+                        let n = s.read(&mut buf).unwrap_or(0);
+                        seen.push_str(&String::from_utf8_lossy(&buf[..n]));
+                        let _ = s.write_all(b"HTTP/1.0 200 OK\r\nContent-Length: 0\r\n\r\n");
+                    }
+                    Err(_) => thread::sleep(Duration::from_millis(10)),
+                }
+            }
+            seen
+        });
+
+        let dir = scratch("impostor");
+        let mut server =
+            ServerProcess::spawn(&spec(&dir, port, "serve", Some("the-secret")), port).unwrap();
+        let result = server.wait_ready(
+            "/api/stats",
+            Some("the-secret"),
+            Duration::from_secs(15),
+            POLL,
+        );
+        stop.store(true, Ordering::SeqCst);
+        let seen = spy.join().unwrap();
+        // The real server could not bind the port and ended; the impostor's 200 was never asked for.
+        assert!(matches!(result, Err(NotReady::Exited(_))), "{result:?}");
+        assert!(
+            is_port_clash(&server.log_tail(20)),
+            "{}",
+            server.log_tail(20)
+        );
+        assert!(
+            !seen.contains("the-secret"),
+            "the secret was sent to the impostor: {seen}"
+        );
     }
 
     #[test]
