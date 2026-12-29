@@ -47,31 +47,8 @@
 <!-- ===== Auto-Apply: what runs now, what needs you, what was sent ===== -->
 <main id="autopilotView" class="page wide">
   <section class="hero" id="hero" data-state="off">
-    <!-- The night sky behind the status: a crescent moon and a few stars, drawn here so nothing is downloaded -->
-    <svg class="hero-art" viewBox="0 0 420 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-      <defs>
-        <radialGradient id="moonFill" cx="38%" cy="34%" r="75%">
-          <stop offset="0" stop-color="#f4f5f7"/><stop offset=".6" stop-color="#c3c6cd"/><stop offset="1" stop-color="#8e929c"/>
-        </radialGradient>
-        <mask id="moonCut">
-          <rect width="420" height="320" fill="#fff"/>
-          <circle cx="318" cy="128" r="92" fill="#000"/>
-        </mask>
-      </defs>
-      <g fill="#fff">
-        <circle cx="72" cy="58" r="1.2" opacity=".45"/><circle cx="140" cy="236" r="1" opacity=".35"/>
-        <circle cx="188" cy="40" r="1.5" opacity=".55"/><circle cx="388" cy="262" r="1.2" opacity=".4"/>
-        <circle cx="356" cy="34" r="1" opacity=".5"/><circle cx="104" cy="150" r="1" opacity=".3"/>
-        <circle cx="402" cy="128" r="1.4" opacity=".45"/><circle cx="214" cy="290" r="1.1" opacity=".35"/>
-      </g>
-      <g mask="url(#moonCut)">
-        <circle cx="270" cy="160" r="104" fill="url(#moonFill)"/>
-        <g fill="#5d616b" opacity=".22">
-          <circle cx="218" cy="128" r="14"/><circle cx="200" cy="186" r="9"/><circle cx="242" cy="222" r="17"/>
-          <circle cx="186" cy="152" r="5"/><circle cx="232" cy="88" r="7"/>
-        </g>
-      </g>
-    </svg>
+    <!-- The cover image (assets/giga.jpg), black and white, fading into the panel behind the status -->
+    <img class="hero-art hero-giga" src="/static/giga.jpg" alt="" aria-hidden="true" decoding="async">
     <div class="hero-body">
       <p class="hero-state" id="heroState">Off</p>
       <h1 id="heroTitle">Loading</h1>

@@ -60,6 +60,11 @@ STATIC_FILES = {
     "/static/app.css": "text/css; charset=utf-8",
     "/static/app.js": "text/javascript; charset=utf-8",
 }
+# The cover image from assets/ (also used by the README), shown on the Auto-Apply panel.
+# A fixed path: nothing in the request picks the file.
+IMAGE_FILES = {
+    "/static/giga.jpg": ROOT_DIR / "assets" / "giga.jpg",
+}
 
 
 def load_json(name: str) -> dict[str, Any]:
@@ -283,6 +288,9 @@ class OptimizerHandler(BaseHTTPRequestHandler):
                 return
             if path in STATIC_FILES:
                 self._send_bytes((STATIC_DIR / Path(path).name).read_bytes(), STATIC_FILES[path])
+                return
+            if path in IMAGE_FILES:
+                self._send_bytes(IMAGE_FILES[path].read_bytes(), "image/jpeg")
                 return
             if path.startswith("/api/jobs/") and path.rsplit("/", 1)[-1].isdigit():
                 self.get_job(int(path.rsplit("/", 1)[-1]))
