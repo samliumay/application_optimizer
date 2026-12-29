@@ -48,6 +48,7 @@ from core.setup import (
     store_cv,
     with_own_searches,
 )
+from desktop_auth import DesktopAuth, guard
 
 ROOT_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = ROOT_DIR / "config"
@@ -761,7 +762,9 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8787)
     args = parser.parse_args()
 
-    server = ThreadingHTTPServer((args.host, args.port), OptimizerHandler)
+    desktop = DesktopAuth.from_env()  # only when the desktop app started this server (desktop_auth.py)
+    handler = guard(OptimizerHandler, desktop) if desktop else OptimizerHandler
+    server = ThreadingHTTPServer((args.host, args.port), handler)
     print(f"Application Optimizer running at http://{args.host}:{args.port}")
     status = ai.engine_status(STATE.get_automation_cfg(), check_login=False)
     print(f"AI engine: {status['label']} ({status['path'] or 'not found'}), model {status['model']}")
