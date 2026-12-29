@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application Optimizer</title>
+<link rel="stylesheet" href="launcher.css">
+<script src="launcher.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Application Optimizer</h1>
+
+  <!-- One section per launcher state; launcher.js shows the right one. -->
+  <section id="starting">
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="step" role="status">Starting…</p>
+  </section>
+
+  <section id="need_folder" hidden>
+    <h2>Where is Application Optimizer?</h2>
+    <p id="reason"></p>
+    <p class="note">The app runs the Python code in your clone of the repository; your profile and job data stay in its <code>config/</code> and <code>data/</code> folders.</p>
+    <div class="buttons">
+      <button data-cmd="launcher_choose_folder" class="primary">Choose folder…</button>
+      <button data-cmd="launcher_quit">Quit</button>
+    </div>
+  </section>
+
+  <section id="running" hidden>
+    <h2>The server already runs</h2>
+    <p>A server you started yourself (process <span id="pid"></span>) already runs <code id="checkout"></code> at <code id="url"></code>.</p>
+    <p class="note">Starting a second one would share the same data, so this window can use that one instead. Quitting the window then leaves it running.</p>
+    <div class="buttons">
+      <button data-cmd="launcher_use_running" class="primary">Use the running server</button>
+      <button data-cmd="launcher_retry">Check again</button>
+      <button data-cmd="launcher_quit">Quit</button>
+    </div>
+  </section>
+
+  <section id="error" hidden>
+    <h2 id="error_title"></h2>
+    <p id="error_detail"></p>
+    <pre id="error_log" hidden></pre>
+    <div class="buttons">
+      <button data-cmd="launcher_retry" class="primary">Try again</button>
+      <button data-cmd="launcher_choose_folder" id="choose_again">Choose folder…</button>
+      <button data-cmd="launcher_quit">Quit</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>
