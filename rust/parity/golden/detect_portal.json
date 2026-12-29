@@ -1,0 +1,90 @@
+[
+  {
+    "job": {
+      "ats": "linkedin",
+      "url": ""
+    },
+    "portal": "linkedin",
+    "site_key": "linkedin"
+  },
+  {
+    "job": {
+      "ats": "",
+      "url": "https://www.linkedin.com/jobs/view/1"
+    },
+    "portal": "linkedin",
+    "site_key": "linkedin"
+  },
+  {
+    "job": {
+      "ats": "kariyer_net",
+      "url": ""
+    },
+    "portal": "kariyer",
+    "site_key": "kariyer"
+  },
+  {
+    "job": {
+      "ats": "",
+      "url": "https://boards.greenhouse.io/x?gh_jid=1"
+    },
+    "portal": "greenhouse",
+    "site_key": "greenhouse"
+  },
+  {
+    "job": {
+      "ats": "",
+      "url": "https://jobs.lever.co/x"
+    },
+    "portal": "lever",
+    "site_key": "lever"
+  },
+  {
+    "job": {
+      "ats": "ASHBY ",
+      "url": ""
+    },
+    "portal": "ashby",
+    "site_key": "ashby"
+  },
+  {
+    "job": {
+      "ats": "",
+      "url": "https://kariyer.baykartech.com/x"
+    },
+    "portal": "baykar",
+    "site_key": "baykar"
+  },
+  {
+    "job": {
+      "ats": "",
+      "url": "https://x.wd3.myworkdayjobs.com/y"
+    },
+    "portal": "workday",
+    "site_key": "workday"
+  },
+  {
+    "job": {
+      "ats": "career_page",
+      "url": "https://firm.example/jobs"
+    },
+    "portal": "generic",
+    "site_key": "firm.example"
+  },
+  {
+    "job": {
+      "ats": null,
+      "url": null
+    },
+    "portal": "generic",
+    "site_key": "generic"
+  },
+  {
+    "job": {
+      "ats": "",
+      "url": "HTTPS://WWW.KARIYER.NET/is-ilani/x"
+    },
+    "portal": "kariyer",
+    "site_key": "kariyer"
+  }
+]

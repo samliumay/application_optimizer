@@ -1,0 +1,82 @@
+[
+  {
+    "title": "Senior Rust Developer",
+    "wanted": "Rust Developer",
+    "same_title": true
+  },
+  {
+    "title": "Senior Rust Developer",
+    "wanted": "siber güvenlik uzmanı",
+    "same_title": false
+  },
+  {
+    "title": "Senior Rust Developer",
+    "wanted": "",
+    "same_title": false
+  },
+  {
+    "title": "Senior Rust Developer",
+    "wanted": "rust",
+    "same_title": true
+  },
+  {
+    "title": "RUST DEVELOPER (İstanbul)",
+    "wanted": "Rust Developer",
+    "same_title": true
+  },
+  {
+    "title": "RUST DEVELOPER (İstanbul)",
+    "wanted": "siber güvenlik uzmanı",
+    "same_title": false
+  },
+  {
+    "title": "RUST DEVELOPER (İstanbul)",
+    "wanted": "",
+    "same_title": false
+  },
+  {
+    "title": "RUST DEVELOPER (İstanbul)",
+    "wanted": "rust",
+    "same_title": true
+  },
+  {
+    "title": "Siber Güvenlik Uzmanı",
+    "wanted": "Rust Developer",
+    "same_title": false
+  },
+  {
+    "title": "Siber Güvenlik Uzmanı",
+    "wanted": "siber güvenlik uzmanı",
+    "same_title": true
+  },
+  {
+    "title": "Siber Güvenlik Uzmanı",
+    "wanted": "",
+    "same_title": false
+  },
+  {
+    "title": "Siber Güvenlik Uzmanı",
+    "wanted": "rust",
+    "same_title": false
+  },
+  {
+    "title": "Developer",
+    "wanted": "Rust Developer",
+    "same_title": false
+  },
+  {
+    "title": "Developer",
+    "wanted": "siber güvenlik uzmanı",
+    "same_title": false
+  },
+  {
+    "title": "Developer",
+    "wanted": "",
+    "same_title": false
+  },
+  {
+    "title": "Developer",
+    "wanted": "rust",
+    "same_title": false
+  }
+]

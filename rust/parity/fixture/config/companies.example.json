@@ -1,0 +1,583 @@
+{
+  "ats_boards": [
+    {
+      "name": "Picus Security",
+      "ats": "lever",
+      "slug": "picus",
+      "region": "TR",
+      "tier": "general",
+      "focus": [
+        "cyber",
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Trendyol",
+      "ats": "lever",
+      "slug": "trendyol",
+      "region": "TR",
+      "tier": "general",
+      "focus": [
+        "software",
+        "ai",
+        "cyber"
+      ]
+    },
+    {
+      "name": "Insider",
+      "ats": "greenhouse",
+      "slug": "insider",
+      "region": "TR",
+      "tier": "general",
+      "focus": [
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Dream Games",
+      "ats": "lever",
+      "slug": "dreamgames",
+      "region": "TR",
+      "tier": "general",
+      "focus": [
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Cloudflare",
+      "ats": "greenhouse",
+      "slug": "cloudflare",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software",
+        "ai",
+        "embedded"
+      ]
+    },
+    {
+      "name": "Zscaler",
+      "ats": "greenhouse",
+      "slug": "zscaler",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Okta",
+      "ats": "greenhouse",
+      "slug": "okta",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Chainguard",
+      "ats": "greenhouse",
+      "slug": "chainguard",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software"
+      ]
+    },
+    {
+      "name": "Tailscale",
+      "ats": "greenhouse",
+      "slug": "tailscale",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software",
+        "embedded"
+      ]
+    },
+    {
+      "name": "Snyk",
+      "ats": "ashby",
+      "slug": "snyk",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Rubrik",
+      "ats": "greenhouse",
+      "slug": "rubrik",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Datadog",
+      "ats": "greenhouse",
+      "slug": "datadog",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Elastic",
+      "ats": "greenhouse",
+      "slug": "elastic",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "GitLab",
+      "ats": "greenhouse",
+      "slug": "gitlab",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "cyber",
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Canonical",
+      "ats": "greenhouse",
+      "slug": "canonical",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "embedded",
+        "cyber",
+        "software",
+        "ai"
+      ]
+    },
+    {
+      "name": "Helsing",
+      "ats": "greenhouse",
+      "slug": "helsing",
+      "region": "EU",
+      "tier": "global",
+      "focus": [
+        "ai",
+        "embedded",
+        "software",
+        "cyber"
+      ]
+    },
+    {
+      "name": "Palantir",
+      "ats": "lever",
+      "slug": "palantir",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "software",
+        "ai",
+        "cyber"
+      ]
+    },
+    {
+      "name": "Anthropic",
+      "ats": "greenhouse",
+      "slug": "anthropic",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "ai",
+        "cyber",
+        "software"
+      ]
+    },
+    {
+      "name": "OpenAI",
+      "ats": "ashby",
+      "slug": "openai",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "ai",
+        "cyber",
+        "software"
+      ]
+    },
+    {
+      "name": "Cohere",
+      "ats": "ashby",
+      "slug": "cohere",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "ai",
+        "software"
+      ]
+    },
+    {
+      "name": "ElevenLabs",
+      "ats": "ashby",
+      "slug": "elevenlabs",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "ai",
+        "software"
+      ]
+    },
+    {
+      "name": "Perplexity",
+      "ats": "ashby",
+      "slug": "perplexity",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "ai",
+        "software"
+      ]
+    },
+    {
+      "name": "Scale AI",
+      "ats": "greenhouse",
+      "slug": "scaleai",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "ai",
+        "cyber",
+        "software"
+      ]
+    },
+    {
+      "name": "Stripe",
+      "ats": "greenhouse",
+      "slug": "stripe",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "software",
+        "cyber",
+        "ai"
+      ]
+    },
+    {
+      "name": "Linear",
+      "ats": "ashby",
+      "slug": "linear",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "software",
+        "ai"
+      ]
+    }
+  ],
+  "linkedin_queries": [
+    {
+      "name": "LinkedIn TR · Cyber Security",
+      "keywords": "Cyber Security Engineer",
+      "location": "Turkey",
+      "region": "TR",
+      "tier": "general"
+    },
+    {
+      "name": "LinkedIn TR · Siber Güvenlik",
+      "keywords": "Siber Güvenlik",
+      "location": "Turkey",
+      "region": "TR",
+      "tier": "general"
+    },
+    {
+      "name": "LinkedIn TR · AI / LLM",
+      "keywords": "AI Engineer LLM",
+      "location": "Turkey",
+      "region": "TR",
+      "tier": "general"
+    },
+    {
+      "name": "LinkedIn TR · Yapay Zeka",
+      "keywords": "Yapay Zeka Mühendisi",
+      "location": "Ankara, Turkey",
+      "region": "TR",
+      "tier": "general"
+    },
+    {
+      "name": "LinkedIn TR · Software Ankara",
+      "keywords": "Software Engineer",
+      "location": "Ankara, Turkey",
+      "region": "TR",
+      "tier": "general"
+    },
+    {
+      "name": "LinkedIn TR · Embedded",
+      "keywords": "Embedded Software Engineer",
+      "location": "Turkey",
+      "region": "TR",
+      "tier": "general"
+    },
+    {
+      "name": "LinkedIn TR · Savunma (ASELSAN/HAVELSAN/TUSAŞ)",
+      "keywords": "ASELSAN OR HAVELSAN OR TUSAŞ OR ROKETSAN OR STM",
+      "location": "Turkey",
+      "region": "TR",
+      "tier": "general"
+    },
+    {
+      "name": "LinkedIn EMEA · AI Security",
+      "keywords": "AI Security Engineer",
+      "location": "European Union",
+      "region": "EU",
+      "tier": "global"
+    },
+    {
+      "name": "LinkedIn EMEA · Detection / Cloud Sec",
+      "keywords": "Security Engineer Detection Cloud",
+      "location": "European Union",
+      "region": "EU",
+      "tier": "global"
+    },
+    {
+      "region": "TR",
+      "tier": "general",
+      "name": "LinkedIn TR · Backend",
+      "keywords": "backend developer",
+      "location": "Turkey"
+    },
+    {
+      "region": "TR",
+      "tier": "general",
+      "name": "LinkedIn TR · DevOps / DevSecOps",
+      "keywords": "devops engineer",
+      "location": "Turkey"
+    },
+    {
+      "region": "TR",
+      "tier": "general",
+      "name": "LinkedIn TR · Python",
+      "keywords": "python developer",
+      "location": "Turkey"
+    },
+    {
+      "region": "TR",
+      "tier": "general",
+      "name": "LinkedIn TR · Software Istanbul",
+      "keywords": "software engineer",
+      "location": "Istanbul, Turkey"
+    }
+  ],
+  "tr_direct_feeds": [
+    {
+      "name": "Baykar Tech",
+      "type": "baykar",
+      "region": "TR",
+      "tier": "general",
+      "max_pages": 14
+    }
+  ],
+  "kariyer_queries": [
+    {
+      "name": "Kariyer.net TR · Siber Güvenlik",
+      "keywords": "siber güvenlik",
+      "location": "Ankara, İstanbul, Turkey",
+      "url": "https://www.kariyer.net/is-ilanlari?kw=siber+guvenlik",
+      "region": "TR",
+      "tier": "general",
+      "track": "cyber"
+    },
+    {
+      "name": "Kariyer.net TR · Yapay Zeka / LLM",
+      "keywords": "yapay zeka",
+      "location": "Ankara, İstanbul, Turkey",
+      "url": "https://www.kariyer.net/is-ilanlari?kw=yapay+zeka+muhendisi",
+      "region": "TR",
+      "tier": "general",
+      "track": "ai"
+    },
+    {
+      "name": "Kariyer.net TR · Yazılım Mühendisi (Ankara)",
+      "keywords": "yazılım mühendisi",
+      "location": "Ankara, Turkey",
+      "url": "https://www.kariyer.net/is-ilanlari/ankara?kw=yazilim+muhendisi",
+      "region": "TR",
+      "tier": "general",
+      "track": "software"
+    },
+    {
+      "name": "Kariyer.net TR · Gömülü Yazılım",
+      "keywords": "gömülü yazılım",
+      "location": "Ankara, İstanbul, Turkey",
+      "url": "https://www.kariyer.net/is-ilanlari?kw=gomulu+yazilim",
+      "region": "TR",
+      "tier": "general",
+      "track": "embedded"
+    },
+    {
+      "name": "Kariyer.net TR · DevSecOps",
+      "keywords": "devsecops",
+      "location": "Ankara, İstanbul, Turkey",
+      "url": "https://www.kariyer.net/is-ilanlari?kw=devsecops",
+      "region": "TR",
+      "tier": "general",
+      "track": "devsecops"
+    }
+  ],
+  "nato_feeds": [
+    {
+      "org": "NATO",
+      "pages": 4
+    },
+    {
+      "org": "NSPA",
+      "pages": 2
+    }
+  ],
+  "public_feeds": [
+    {
+      "name": "Remotive Remote",
+      "type": "remotive",
+      "region": "Global",
+      "tier": "global"
+    },
+    {
+      "name": "Arbeitnow EU",
+      "type": "arbeitnow",
+      "region": "EU",
+      "tier": "global"
+    }
+  ],
+  "manual_portals": [
+    {
+      "name": "Kariyer.net · Siber Güvenlik (Ankara/TR)",
+      "url": "https://www.kariyer.net/is-ilanlari?kw=siber+guvenlik",
+      "tier": "general",
+      "track": "cyber"
+    },
+    {
+      "name": "Kariyer.net · Yapay Zeka / LLM (TR)",
+      "url": "https://www.kariyer.net/is-ilanlari?kw=yapay+zeka+muhendisi",
+      "tier": "general",
+      "track": "ai"
+    },
+    {
+      "name": "Kariyer.net · Gömülü Yazılım (Ankara)",
+      "url": "https://www.kariyer.net/is-ilanlari?kw=gomulu+yazilim",
+      "tier": "general",
+      "track": "embedded"
+    },
+    {
+      "name": "Indeed TR · Cyber Security",
+      "url": "https://tr.indeed.com/jobs?q=cyber+security+engineer&l=T%C3%BCrkiye",
+      "tier": "general",
+      "track": "cyber"
+    },
+    {
+      "name": "Indeed TR · AI / Software (Ankara)",
+      "url": "https://tr.indeed.com/jobs?q=AI+OR+software+engineer&l=Ankara",
+      "tier": "general",
+      "track": "ai"
+    },
+    {
+      "name": "SOCRadar (Ankara)",
+      "url": "https://socradar.io/careers/",
+      "tier": "general",
+      "track": "cyber"
+    },
+    {
+      "name": "HAVELSAN KOVAN & SUIT",
+      "url": "https://kariyer.havelsan.com.tr/",
+      "tier": "general",
+      "track": "cyber"
+    },
+    {
+      "name": "STM Kariyer",
+      "url": "https://www.stm.com.tr/tr/kariyer",
+      "tier": "general",
+      "track": "cyber"
+    },
+    {
+      "name": "ASELSAN Kariyer",
+      "url": "https://www.aselsan.com/tr/kariyer",
+      "tier": "general",
+      "track": "embedded"
+    },
+    {
+      "name": "TUSAŞ / TAI Kariyer",
+      "url": "https://kariyer.tusas.com/",
+      "tier": "general",
+      "track": "embedded"
+    },
+    {
+      "name": "TÜBİTAK BİLGEM",
+      "url": "https://kariyer.tubitak.gov.tr/",
+      "tier": "general",
+      "track": "cyber"
+    },
+    {
+      "name": "CrowdStrike Careers (EMEA/Remote)",
+      "url": "https://crowdstrike.wd5.myworkdayjobs.com/crowdstrikecareers",
+      "tier": "global",
+      "track": "cyber"
+    },
+    {
+      "name": "Microsoft Careers (EMEA/AI/Sec)",
+      "url": "https://jobs.careers.microsoft.com/global/en/search",
+      "tier": "global",
+      "track": "ai"
+    },
+    {
+      "name": "Palo Alto Networks (EMEA)",
+      "url": "https://jobs.paloaltonetworks.com/",
+      "tier": "global",
+      "track": "cyber"
+    },
+    {
+      "name": "NATO Talent Acquisition (Taleo)",
+      "url": "https://nato.taleo.net/careersection/2/jobsearch.ftl?lang=en",
+      "tier": "nato",
+      "track": "cyber"
+    }
+  ],
+  "linkedin_easy_apply_queries": [
+    {
+      "name": "LinkedIn Easy Apply TR · Yazılım",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=software%20engineer&location=Turkey&f_AL=true&f_TPR=r1209600&sortBy=DD"
+    },
+    {
+      "name": "LinkedIn Easy Apply TR · Siber Güvenlik",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=cyber%20security&location=Turkey&f_AL=true&f_TPR=r1209600&sortBy=DD"
+    },
+    {
+      "name": "LinkedIn Easy Apply TR · Yapay Zeka",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=AI%20engineer&location=Turkey&f_AL=true&f_TPR=r1209600&sortBy=DD"
+    },
+    {
+      "name": "LinkedIn Easy Apply TR · Gömülü",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=embedded%20software&location=Turkey&f_AL=true&f_TPR=r1209600&sortBy=DD"
+    }
+  ]
+}

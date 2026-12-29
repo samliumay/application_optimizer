@@ -1,0 +1,28 @@
+[package]
+name = "giga-server"
+description = "The loopback HTTP API and the web page (same routes and JSON as app.py), with the desktop secret"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+giga-core.workspace = true
+giga-engine.workspace = true
+giga-jobs.workspace = true
+giga-autopilot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+indexmap.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+axum.workspace = true
+tokio.workspace = true
+percent-encoding.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

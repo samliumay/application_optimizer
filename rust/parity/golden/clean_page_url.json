@@ -1,0 +1,194 @@
+[
+  {
+    "raw": "https://company.com/careers",
+    "result": {
+      "ok": "https://company.com/careers"
+    }
+  },
+  {
+    "raw": "company.com/careers",
+    "result": {
+      "ok": "https://company.com/careers"
+    }
+  },
+  {
+    "raw": "http://jobs.firm.example/#/jobs",
+    "result": {
+      "ok": "http://jobs.firm.example/#/jobs"
+    }
+  },
+  {
+    "raw": "HTTPS://Firm.Example/Jobs",
+    "result": {
+      "ok": "HTTPS://Firm.Example/Jobs"
+    }
+  },
+  {
+    "raw": "ftp://firm.example",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://user@firm.example",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://10.0.0.1/jobs",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://[::1]/",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://localhost/",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://nas/",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://printer.local/",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://x.internal/",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://a b.com/",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": null,
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": 5,
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "javascript:alert(1)",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://firm.example.",
+    "result": {
+      "ok": "https://firm.example."
+    }
+  },
+  {
+    "raw": "https://xn--fiq228c.com/",
+    "result": {
+      "ok": "https://xn--fiq228c.com/"
+    }
+  },
+  {
+    "raw": "https://şirket.com.tr/kariyer",
+    "result": {
+      "ok": "https://şirket.com.tr/kariyer"
+    }
+  },
+  {
+    "raw": "https://firm.example:8443/jobs",
+    "result": {
+      "ok": "https://firm.example:8443/jobs"
+    }
+  },
+  {
+    "raw": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://firm.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  },
+  {
+    "raw": "https://[bad/",
+    "result": {
+      "error": [
+        "ValueError",
+        "Enter the web address of a career page, such as https://company.com/careers."
+      ]
+    }
+  }
+]

@@ -53,4 +53,9 @@ Then start it with `unemployment-defeater-giga` (or `appopt`), or from the app m
 
 Details and security notes: [desktop/README.md](desktop/README.md).
 
+### Rust port (branch `rust-port`, in progress)
+The app is being moved to Rust: one `giga` binary (`giga serve` replaces `python3 app.py`, the other
+subcommands replace `cli.py`) and the desktop app with the server built in, no Python. Same page, same
+API, same `config/` and `data/`. Plan and status: [docs/rust-port/](docs/rust-port/README.md).
+
 [MIT license](LICENSE)

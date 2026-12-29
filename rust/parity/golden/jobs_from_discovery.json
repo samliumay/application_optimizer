@@ -1,0 +1,511 @@
+{
+  "items": [
+    {
+      "title": "Security Engineer",
+      "company": "Firm",
+      "location": "İstanbul, Türkiye",
+      "url": "/jobs/view/4100000001/?trk=x",
+      "easy_apply": true,
+      "description_snippet": "Rust, SIEM"
+    },
+    {
+      "title": "Sales Manager",
+      "company": "Firm",
+      "url": "https://www.linkedin.com/jobs/view/4100000002/"
+    },
+    {
+      "title": "Rust Developer",
+      "company": "",
+      "location": "",
+      "url": "javascript:alert(1)"
+    },
+    {
+      "title": "Rust Developer",
+      "url": "https://www.linkedin.com/jobs/view/4100000003/"
+    },
+    {
+      "title": "Rust Developer",
+      "url": "https://www.linkedin.com/jobs/view/4100000003/"
+    },
+    {
+      "title": "",
+      "url": "https://www.linkedin.com/jobs/view/4100000004/"
+    },
+    "junk",
+    {
+      "title": "Platform Engineer",
+      "location": "Remote, Europe",
+      "url": "https://www.linkedin.com/jobs/view/4100000005/"
+    },
+    {
+      "title": "Siber Güvenlik Uzmanı",
+      "url": "https://10.0.0.5/job"
+    }
+  ],
+  "page_items": [
+    {
+      "title": "Office Manager",
+      "url": ""
+    },
+    {
+      "title": "Backend Developer",
+      "url": "/careers/backend"
+    },
+    {
+      "title": "Open application",
+      "url": "https://firm.example/careers/"
+    },
+    {
+      "title": "Open application",
+      "url": "https://firm.example/careers"
+    },
+    {
+      "title": "QA Analyst",
+      "url": "https://firm.example/careers"
+    }
+  ],
+  "results": {
+    "linkedin/plain": [
+      {
+        "external_id": "linkedin:4100000001",
+        "company": "Firm",
+        "ats": "linkedin",
+        "title": "Security Engineer",
+        "location": "İstanbul, Türkiye",
+        "region": "TR",
+        "url": "https://www.linkedin.com/jobs/view/4100000001/?trk=x",
+        "description": "[Easy Apply] Rust, SIEM",
+        "easy_apply": true,
+        "score": 74,
+        "track": "cyber",
+        "tier": "general",
+        "cv_path": "/cv/general_cyber.pdf",
+        "reasons": [
+          "Track CYBER: siem, security engineer, security",
+          "+4 Rust match",
+          "+18 Turkey (Ankara/Istanbul)",
+          "+6 Good seniority fit"
+        ]
+      },
+      {
+        "external_id": "linkedin:4100000003",
+        "company": "Linkedin Employer",
+        "ats": "linkedin",
+        "title": "Rust Developer",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://www.linkedin.com/jobs/view/4100000003/",
+        "description": "Discovered via LinkedIn · X (linkedin).",
+        "easy_apply": false,
+        "score": 46,
+        "track": "software",
+        "tier": "global",
+        "cv_path": "/cv/global_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: rust",
+          "+4 Rust match",
+          "+10 Open Remote"
+        ]
+      },
+      {
+        "external_id": "linkedin:4100000005",
+        "company": "Linkedin Employer",
+        "ats": "linkedin",
+        "title": "Platform Engineer",
+        "location": "Remote, Europe",
+        "region": "EU",
+        "url": "https://www.linkedin.com/jobs/view/4100000005/",
+        "description": "Discovered via LinkedIn · X (linkedin).",
+        "easy_apply": false,
+        "score": 45,
+        "track": "software",
+        "tier": "global",
+        "cv_path": "/cv/global_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: platform engineer",
+          "+12 EMEA / EU / UK",
+          "+6 Good seniority fit"
+        ]
+      }
+    ],
+    "kariyer/plain": [
+      {
+        "external_id": "kariyer:4100000001",
+        "company": "Firm",
+        "ats": "kariyer",
+        "title": "Security Engineer",
+        "location": "İstanbul, Türkiye",
+        "region": "TR",
+        "url": "https://www.kariyer.net/jobs/view/4100000001/?trk=x",
+        "description": "[Easy Apply] Rust, SIEM",
+        "easy_apply": true,
+        "score": 74,
+        "track": "cyber",
+        "tier": "general",
+        "cv_path": "/cv/general_cyber.pdf",
+        "reasons": [
+          "Track CYBER: siem, security engineer, security",
+          "+4 Rust match",
+          "+18 Turkey (Ankara/Istanbul)",
+          "+6 Good seniority fit"
+        ]
+      },
+      {
+        "external_id": "kariyer:4100000003",
+        "company": "Kariyer Employer",
+        "ats": "kariyer",
+        "title": "Rust Developer",
+        "location": "Turkey",
+        "region": "TR",
+        "url": "https://www.linkedin.com/jobs/view/4100000003/",
+        "description": "Discovered via Kariyer · X (kariyer).",
+        "easy_apply": false,
+        "score": 54,
+        "track": "software",
+        "tier": "general",
+        "cv_path": "/cv/general_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: rust",
+          "+4 Rust match",
+          "+18 Turkey (Ankara/Istanbul)"
+        ]
+      },
+      {
+        "external_id": "kariyer:4100000005",
+        "company": "Kariyer Employer",
+        "ats": "kariyer",
+        "title": "Platform Engineer",
+        "location": "Remote, Europe",
+        "region": "TR",
+        "url": "https://www.linkedin.com/jobs/view/4100000005/",
+        "description": "Discovered via Kariyer · X (kariyer).",
+        "easy_apply": false,
+        "score": 51,
+        "track": "software",
+        "tier": "general",
+        "cv_path": "/cv/general_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: platform engineer",
+          "+18 Turkey (Kariyer.net)",
+          "+6 Good seniority fit"
+        ]
+      }
+    ],
+    "career_page/plain": [
+      {
+        "external_id": "career_page:2ee6352e1dc4b497",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "Office Manager",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 0,
+        "track": "cyber",
+        "tier": "global",
+        "cv_path": "/cv/global_cyber.pdf",
+        "reasons": [
+          "+10 Open Remote",
+          "-28 Staff/Principal/Director seniority"
+        ]
+      },
+      {
+        "external_id": "career_page:c8c0e172afab1d26",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "Backend Developer",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers/backend",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 40,
+        "track": "software",
+        "tier": "global",
+        "cv_path": "/cv/global_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: backend",
+          "+10 Open Remote"
+        ]
+      },
+      {
+        "external_id": "career_page:e4e351e8136bfe82",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "Open application",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers/",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 28,
+        "track": "cyber",
+        "tier": "global",
+        "cv_path": "/cv/global_cyber.pdf",
+        "reasons": [
+          "+10 Open Remote"
+        ]
+      },
+      {
+        "external_id": "career_page:586bccb7d92dd2fa",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "Open application",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 28,
+        "track": "cyber",
+        "tier": "global",
+        "cv_path": "/cv/global_cyber.pdf",
+        "reasons": [
+          "+10 Open Remote"
+        ]
+      },
+      {
+        "external_id": "career_page:71a14e7a1701a9b2",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "QA Analyst",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 28,
+        "track": "cyber",
+        "tier": "global",
+        "cv_path": "/cv/global_cyber.pdf",
+        "reasons": [
+          "+10 Open Remote"
+        ]
+      }
+    ],
+    "linkedin/with_guidance": [
+      {
+        "external_id": "linkedin:4100000001",
+        "company": "Firm",
+        "ats": "linkedin",
+        "title": "Security Engineer",
+        "location": "İstanbul, Türkiye",
+        "region": "TR",
+        "url": "https://www.linkedin.com/jobs/view/4100000001/?trk=x",
+        "description": "[Easy Apply] Rust, SIEM",
+        "easy_apply": true,
+        "score": 74,
+        "track": "cyber",
+        "tier": "general",
+        "cv_path": "/cv/general_cyber.pdf",
+        "reasons": [
+          "Track CYBER: siem, security engineer, security",
+          "+4 Rust match",
+          "+18 Turkey (Ankara/Istanbul)",
+          "+6 Good seniority fit"
+        ]
+      },
+      {
+        "external_id": "linkedin:4100000003",
+        "company": "Linkedin Employer",
+        "ats": "linkedin",
+        "title": "Rust Developer",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://www.linkedin.com/jobs/view/4100000003/",
+        "description": "Discovered via LinkedIn · X (linkedin).",
+        "easy_apply": false,
+        "score": 60,
+        "track": "software",
+        "tier": "global",
+        "cv_path": "/cv/global_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: rust",
+          "+4 Rust match",
+          "+10 Open Remote",
+          "A job title you asked for"
+        ]
+      },
+      {
+        "external_id": "linkedin:4100000005",
+        "company": "Linkedin Employer",
+        "ats": "linkedin",
+        "title": "Platform Engineer",
+        "location": "Remote, Europe",
+        "region": "EU",
+        "url": "https://www.linkedin.com/jobs/view/4100000005/",
+        "description": "Discovered via LinkedIn · X (linkedin).",
+        "easy_apply": false,
+        "score": 45,
+        "track": "software",
+        "tier": "global",
+        "cv_path": "/cv/global_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: platform engineer",
+          "+12 EMEA / EU / UK",
+          "+6 Good seniority fit"
+        ]
+      }
+    ],
+    "kariyer/with_guidance": [
+      {
+        "external_id": "kariyer:4100000001",
+        "company": "Firm",
+        "ats": "kariyer",
+        "title": "Security Engineer",
+        "location": "İstanbul, Türkiye",
+        "region": "TR",
+        "url": "https://www.kariyer.net/jobs/view/4100000001/?trk=x",
+        "description": "[Easy Apply] Rust, SIEM",
+        "easy_apply": true,
+        "score": 74,
+        "track": "cyber",
+        "tier": "general",
+        "cv_path": "/cv/general_cyber.pdf",
+        "reasons": [
+          "Track CYBER: siem, security engineer, security",
+          "+4 Rust match",
+          "+18 Turkey (Ankara/Istanbul)",
+          "+6 Good seniority fit"
+        ]
+      },
+      {
+        "external_id": "kariyer:4100000003",
+        "company": "Kariyer Employer",
+        "ats": "kariyer",
+        "title": "Rust Developer",
+        "location": "Turkey",
+        "region": "TR",
+        "url": "https://www.linkedin.com/jobs/view/4100000003/",
+        "description": "Discovered via Kariyer · X (kariyer).",
+        "easy_apply": false,
+        "score": 60,
+        "track": "software",
+        "tier": "general",
+        "cv_path": "/cv/general_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: rust",
+          "+4 Rust match",
+          "+18 Turkey (Ankara/Istanbul)",
+          "A job title you asked for"
+        ]
+      },
+      {
+        "external_id": "kariyer:4100000005",
+        "company": "Kariyer Employer",
+        "ats": "kariyer",
+        "title": "Platform Engineer",
+        "location": "Remote, Europe",
+        "region": "TR",
+        "url": "https://www.linkedin.com/jobs/view/4100000005/",
+        "description": "Discovered via Kariyer · X (kariyer).",
+        "easy_apply": false,
+        "score": 51,
+        "track": "software",
+        "tier": "general",
+        "cv_path": "/cv/general_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: platform engineer",
+          "+18 Turkey (Kariyer.net)",
+          "+6 Good seniority fit"
+        ]
+      }
+    ],
+    "career_page/with_guidance": [
+      {
+        "external_id": "career_page:2ee6352e1dc4b497",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "Office Manager",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 0,
+        "track": "cyber",
+        "tier": "global",
+        "cv_path": "/cv/global_cyber.pdf",
+        "reasons": [
+          "+10 Open Remote",
+          "-28 Staff/Principal/Director seniority"
+        ]
+      },
+      {
+        "external_id": "career_page:c8c0e172afab1d26",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "Backend Developer",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers/backend",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 40,
+        "track": "software",
+        "tier": "global",
+        "cv_path": "/cv/global_software.pdf",
+        "reasons": [
+          "Track SOFTWARE: backend",
+          "+10 Open Remote"
+        ]
+      },
+      {
+        "external_id": "career_page:e4e351e8136bfe82",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "Open application",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers/",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 28,
+        "track": "cyber",
+        "tier": "global",
+        "cv_path": "/cv/global_cyber.pdf",
+        "reasons": [
+          "+10 Open Remote"
+        ]
+      },
+      {
+        "external_id": "career_page:586bccb7d92dd2fa",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "Open application",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 28,
+        "track": "cyber",
+        "tier": "global",
+        "cv_path": "/cv/global_cyber.pdf",
+        "reasons": [
+          "+10 Open Remote"
+        ]
+      },
+      {
+        "external_id": "career_page:71a14e7a1701a9b2",
+        "company": "firm.example",
+        "ats": "career_page",
+        "title": "QA Analyst",
+        "location": "Remote",
+        "region": "Global",
+        "url": "https://firm.example/careers",
+        "description": "Discovered via firm.example (career_page).",
+        "easy_apply": false,
+        "score": 28,
+        "track": "cyber",
+        "tier": "global",
+        "cv_path": "/cv/global_cyber.pdf",
+        "reasons": [
+          "+10 Open Remote"
+        ]
+      }
+    ]
+  }
+}

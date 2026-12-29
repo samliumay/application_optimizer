@@ -1,0 +1,139 @@
+{
+  "strip_html": [
+    {
+      "raw": "<p>Hello&nbsp;<b>world</b></p>",
+      "text": "Hello world"
+    },
+    {
+      "raw": "a &amp; b &lt;c&gt; &#39;q&#39; &quot;",
+      "text": "a & b 'q' \""
+    },
+    {
+      "raw": "&amp;lt;p&amp;gt;",
+      "text": "&lt;p&gt;"
+    },
+    {
+      "raw": "x<br/>y\n\n z",
+      "text": "x y z"
+    },
+    {
+      "raw": "&copy &notanentity; &eacute;t&eacute;",
+      "text": "© ¬anentity; été"
+    },
+    {
+      "raw": "<a href='x'>link</a>\t\t",
+      "text": "link"
+    },
+    {
+      "raw": "",
+      "text": ""
+    },
+    {
+      "raw": "&#x1F600; &#128512;",
+      "text": "😀 😀"
+    },
+    {
+      "raw": "tag <unclosed",
+      "text": "tag <unclosed"
+    }
+  ],
+  "ascii": [
+    {
+      "name": "Çağrı Şahin",
+      "ascii": "Cagri Sahin"
+    },
+    {
+      "name": "Øre ø ß ł",
+      "ascii": "Øre o ss l"
+    },
+    {
+      "name": "İlknur Işık",
+      "ascii": "Ilknur Isik"
+    },
+    {
+      "name": "Zoë Brontë",
+      "ascii": "Zoe Bronte"
+    }
+  ],
+  "fold": [
+    {
+      "text": "  İSTANBUL ",
+      "fold": "istanbul"
+    },
+    {
+      "text": "Kırıkkale",
+      "fold": "kirikkale"
+    },
+    {
+      "text": "Straße",
+      "fold": "strasse"
+    },
+    {
+      "text": "GİZLİ Firma",
+      "fold": "gizli firma"
+    }
+  ],
+  "closing_date": [
+    {
+      "description": "Closing: 05 Jan 2099.",
+      "closes": "2099-01-05"
+    },
+    {
+      "description": "Closing: 5 Feb 2027",
+      "closes": "2027-02-05"
+    },
+    {
+      "description": "Closing: 31 Feb 2027",
+      "closes": ""
+    },
+    {
+      "description": "no date",
+      "closes": ""
+    },
+    {
+      "description": "Closing: 05 jan 2099",
+      "closes": ""
+    }
+  ],
+  "json_dumps": [
+    {
+      "value": {
+        "a": [
+          1,
+          2.5,
+          null,
+          true
+        ],
+        "b": {}
+      },
+      "compact": "{\"a\": [1, 2.5, null, true], \"b\": {}}",
+      "pretty": "{\n  \"a\": [\n    1,\n    2.5,\n    null,\n    true\n  ],\n  \"b\": {}\n}"
+    },
+    {
+      "value": [
+        0.1,
+        1e+16,
+        1e-05,
+        123456789.125,
+        -0.0
+      ],
+      "compact": "[0.1, 1e+16, 1e-05, 123456789.125, -0.0]",
+      "pretty": "[\n  0.1,\n  1e+16,\n  1e-05,\n  123456789.125,\n  -0.0\n]"
+    },
+    {
+      "value": "ğ\"\\\n\t\u0001",
+      "compact": "\"ğ\\\"\\\\\\n\\t\\u0001\"",
+      "pretty": "\"ğ\\\"\\\\\\n\\t\\u0001\""
+    },
+    {
+      "value": {
+        "e": [],
+        "n": {
+          "m": []
+        }
+      },
+      "compact": "{\"e\": [], \"n\": {\"m\": []}}",
+      "pretty": "{\n  \"e\": [],\n  \"n\": {\n    \"m\": []\n  }\n}"
+    }
+  ]
+}

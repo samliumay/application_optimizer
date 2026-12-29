@@ -1,0 +1,83 @@
+[
+  {
+    "job": {
+      "company": "Avoid Corp",
+      "title": "Engineer",
+      "status": "new"
+    },
+    "unwanted": true,
+    "wanted": false
+  },
+  {
+    "job": {
+      "company": "avoid corp.",
+      "title": "Engineer",
+      "status": "new"
+    },
+    "unwanted": true,
+    "wanted": false
+  },
+  {
+    "job": {
+      "company": "Avoid Corporation",
+      "title": "Engineer",
+      "status": "new"
+    },
+    "unwanted": false,
+    "wanted": false
+  },
+  {
+    "job": {
+      "company": "Firm",
+      "title": "Sales Engineer",
+      "status": "new"
+    },
+    "unwanted": true,
+    "wanted": false
+  },
+  {
+    "job": {
+      "company": "Firm",
+      "title": "Wholesales Engineer",
+      "status": "new"
+    },
+    "unwanted": false,
+    "wanted": false
+  },
+  {
+    "job": {
+      "company": "Avoid Corp",
+      "title": "Engineer",
+      "status": "shortlisted"
+    },
+    "unwanted": false,
+    "wanted": false
+  },
+  {
+    "job": {
+      "company": "Çağrı Teknoloji A.Ş.",
+      "title": "Engineer",
+      "status": "new"
+    },
+    "unwanted": false,
+    "wanted": true
+  },
+  {
+    "job": {
+      "company": "CAGRI TEKNOLOJI",
+      "title": "Engineer",
+      "status": "new"
+    },
+    "unwanted": false,
+    "wanted": true
+  },
+  {
+    "job": {
+      "company": "Wanted Co",
+      "title": "Intern",
+      "status": "new"
+    },
+    "unwanted": true,
+    "wanted": true
+  }
+]

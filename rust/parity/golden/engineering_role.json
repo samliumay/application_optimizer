@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Security Engineer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Senior Security Engineer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Staff Software Engineer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Principal AI Researcher",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Junior Backend Developer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Sales Engineer",
+    "is_engineering_role": false
+  },
+  {
+    "title": "Account Executive",
+    "is_engineering_role": false
+  },
+  {
+    "title": "HR Business Partner",
+    "is_engineering_role": false
+  },
+  {
+    "title": "YAZILIM MÜHENDİSİ",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Siber Güvenlik Uzmanı",
+    "is_engineering_role": true
+  },
+  {
+    "title": "SİBER GÜVENLİK UZMANI",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Gömülü Yazılım Geliştirici",
+    "is_engineering_role": true
+  },
+  {
+    "title": "DevSecOps Engineer II",
+    "is_engineering_role": true
+  },
+  {
+    "title": "ML Engineer, LLM Evaluation",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Firmware Engineer (STM32)",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Rust Developer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Senior Rust Developer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Red Team Operator",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Cyber Security Analyst - NATO",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Product Designer",
+    "is_engineering_role": false
+  },
+  {
+    "title": "Intern, Cloud Security",
+    "is_engineering_role": true
+  },
+  {
+    "title": "C++ Systems Engineer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Head of Platform",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Security Architect",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Mid-level Full-Stack Developer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Technical Writer",
+    "is_engineering_role": false
+  },
+  {
+    "title": "Data Engineer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "KERNEL ENGINEER",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Kernel developer",
+    "is_engineering_role": true
+  },
+  {
+    "title": "Agentic AI Engineer",
+    "is_engineering_role": true
+  }
+]
