@@ -1,4 +1,25 @@
-"""Thread-safe Playwright MCP Auto-Applier and Portal Discovery Engine, driven by Claude Code or Antigravity."""
+"""The auto-applier: runs the browser worker for applications, job searches and profile checks.
+
+`AutoApplyManager` is the one object the web app (app.py) and the command line (cli.py) talk to. It
+coordinates; the pieces it uses live in their own modules:
+
+    core/browser_worker.py     starts the AI engine's browser worker (Claude Code or Antigravity), locked down
+    core/gates.py              which sites to leave alone for the rest of a round (logins, robot tests)
+    core/discovery.py          turns jobs read off a search page into scored job rows
+    core/career_pages.py       the career pages the user added
+    core/autopilot_settings.py the autopilot's saved settings
+    core/worker_output.py      the worker's JSON answer and its run folder
+
+Threads. Every task that uses the browser runs in a thread of its own (the autopilot loop, a single run, a
+batch, a search, a profile check), but only one at a time: `_claim` reserves the browser (also against
+other app windows and the CLI, through a lock file) and `_release` frees it. `_state_lock` guards the
+fields the status page reads. `_stop_event` is Stop; long waits use it so Stop ends them at once.
+
+Safety rules that the code below keeps:
+- An unattended run never waits for the user: a login wall, robot test or question means "skip the job".
+- A run that may have pressed Submit is never retried, because that could apply twice.
+- A used-up usage limit pauses everything until the reset time, and the same job is tried again then.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +38,7 @@ from urllib.parse import urlsplit
 from core import engine as ai
 from core.automation_config import DEFAULT_AUTOMATION_CFG, with_defaults
 from core.browser_worker import ProcessSlot, make_runners
-from core.autopilot_settings import DEFAULT_AUTOPILOT, clean_autopilot_settings, load_autopilot_settings
+from core.autopilot_settings import BOOKKEEPING_KEYS, DEFAULT_AUTOPILOT, clean_autopilot_settings, load_autopilot_settings
 from core.career_pages import CAREER_PAGE, CAREER_PAGE_EVERY, CareerPageStore, clean_page_url
 from core.discovery import DEFAULT_DISCOVER_URLS, jobs_from_discovery, make_discover_external_id
 from core.engine import claude_limit_reset  # noqa: F401 - re-exported; it lived here before
@@ -111,7 +132,13 @@ class WorkerStopped(RuntimeError):
 
 
 class AutoApplyManager:
-    """Thread-safe manager for single-job auto-apply, batch queues, resume, and portal discovery."""
+    """Runs and coordinates every browser task: single applications, batches, the autopilot, job searches,
+    career pages and the user's own site profiles.
+
+    The loaders may be callables (read on every use, so edits to the files take effect at once) or plain
+    dicts. `harvester`, `discover_queries`, `nato_preparer` and `setup_check` come from the web app; the
+    command line leaves them out, which turns those autopilot steps off.
+    """
 
     def __init__(
         self,
@@ -203,6 +230,7 @@ class AutoApplyManager:
         return None
 
     def _release(self) -> None:
+        """Free the browser after `_claim`. Always called in a `finally`."""
         with self._state_lock:
             self._running = False
             self._discover_running = False
@@ -229,6 +257,7 @@ class AutoApplyManager:
         return load_autopilot_settings(self._autopilot_path)
 
     def _save_autopilot(self, **changes: Any) -> None:
+        """Change some autopilot settings (or bookkeeping keys) and save them to data/autopilot.json."""
         with self._state_lock:
             self._autopilot.update(changes)
             atomic_write_json(self._autopilot_path, self._autopilot)
@@ -245,6 +274,7 @@ class AutoApplyManager:
     # Autopilot loop
     # ------------------------------------------------------------------
     def configure_autopilot(self, settings: dict[str, Any]) -> dict[str, Any]:
+        """Save the settings the user sent and start the next round now. {"ok": False, "error"} if one is bad."""
         try:
             clean = clean_autopilot_settings(settings)
         except ValueError as exc:
@@ -258,6 +288,10 @@ class AutoApplyManager:
         return {"ok": True, "autopilot": self.autopilot_state()}
 
     def start_autopilot(self) -> dict[str, Any]:
+        """Turn the autopilot on (remembered for the next start) and run a round now.
+
+        There is only ever one loop thread: turning it off and on again while a job runs keeps the same one.
+        """
         self._save_autopilot(enabled=True)
         with self._state_lock:
             self._autopilot_on = True
@@ -273,6 +307,7 @@ class AutoApplyManager:
         return {"ok": True, "autopilot": self.autopilot_state()}
 
     def resume_autopilot_if_enabled(self) -> bool:
+        """At app start: turn the autopilot back on if it was on when the app closed."""
         if self._autopilot.get("enabled"):
             self.start_autopilot()
             return True
@@ -287,9 +322,10 @@ class AutoApplyManager:
         self._terminate_active_proc()
 
     def autopilot_state(self) -> dict[str, Any]:
+        """The autopilot settings plus what it is doing now, for the page."""
         with self._state_lock:
             return {
-                **{k: v for k, v in self._autopilot.items() if k not in ("last_harvest_at", "discover_index")},
+                **{k: v for k, v in self._autopilot.items() if k not in BOOKKEEPING_KEYS},
                 "enabled": self._autopilot_on,
                 "phase": self._autopilot_phase,
                 "next_cycle_at": self._next_cycle_at,
@@ -301,6 +337,7 @@ class AutoApplyManager:
             self._autopilot_phase = phase
 
     def _autopilot_loop(self) -> None:
+        """The autopilot thread: a round, then a wait (cut short by `_wake`), until it is turned off."""
         while True:
             with self._state_lock:
                 if not self._autopilot_on:
@@ -345,7 +382,12 @@ class AutoApplyManager:
         return reason if locked else ""
 
     def _autopilot_cycle(self) -> float:
-        """Harvest, then apply until the queue is empty or the daily limit is hit. Returns seconds to wait."""
+        """One round. Returns how many seconds to wait before the next one.
+
+        First whatever the user queued meanwhile. Then, once the interval has passed: read career pages
+        that are due, search for new jobs, prepare NATO texts and apply until nothing is left, the daily
+        limit is reached, the usage limit is used up or the worker keeps failing.
+        """
         busy = self._claim(
             mode="auto_submit", engine="playwright_mcp", processed_in_batch=0, max_in_batch=0
         )
@@ -403,6 +445,7 @@ class AutoApplyManager:
             self._release()
 
     def _read_due_pages(self, tracker: GateTracker) -> None:
+        """Read the saved career pages not read in the last CAREER_PAGE_EVERY seconds."""
         for page in self.career_pages():
             if self._stop_event.is_set() or tracker.limit:
                 return
@@ -413,6 +456,7 @@ class AutoApplyManager:
                     tracker.record(CAREER_PAGE, res)
 
     def _refresh_jobs(self, interval: float, tracker: GateTracker) -> None:
+        """Once per interval: the public job search, then the searches that need the signed-in browser."""
         if tracker.limit or time.time() - float(self._autopilot.get("last_harvest_at") or 0) < interval:
             return
         self._set_phase("harvesting")
@@ -471,7 +515,12 @@ class AutoApplyManager:
                 self._set_event(f"Could not prepare the NATO application, trying again next round: {exc}")
                 return
 
-    def _apply_until_done(self, tracker: GateTracker) -> tuple[int, int]:
+    def _apply_until_done(self, tracker: GateTracker) -> tuple[int, int, int]:
+        """Apply to the best job left, one at a time, with a random pause between jobs.
+
+        Returns how many were (sent, already applied, skipped). Each job is tried once per round, and sites
+        the tracker blocked are left out.
+        """
         self._set_phase("applying")
         cfg = self._get_automation_cfg()
         cd_min = max(5.0, float(cfg.get("cooldown_min") or 35))
@@ -533,7 +582,8 @@ class AutoApplyManager:
         reset = ai.limit_reset(text, engine, model=ai.agy_model(cfg, str(cfg.get("model") or "sonnet")))
         if reset is None:
             return ""
-        self._limit_until = reset
+        with self._state_lock:
+            self._limit_until = reset
         when = datetime.fromtimestamp(reset)
         day = "" if when.date() == datetime.now().date() else f"{when:%d %b} "
         then = "Continues at {} with the same job." if self._autopilot_on else "It resets at {}. Start again after that."
@@ -574,6 +624,7 @@ class AutoApplyManager:
             tracker.record(site_key(job), res)
 
     def _apply_new(self, job: dict[str, Any], mode: str, engine: str, cv_override: str = "") -> dict[str, Any]:
+        """Create a run for `job` and apply now. The caller holds the claim."""
         cv_path = self._resolve_cv_path(job, cv_override=cv_override) or ""
         run = self.db.create_run(
             job_id=job["id"], portal=detect_portal(job), mode=mode, engine=engine, cv_used=cv_path
@@ -596,11 +647,13 @@ class AutoApplyManager:
     # Config loaders
     # ------------------------------------------------------------------
     def _get_profile(self) -> dict[str, Any]:
+        """The user's profile (config/profile.json)."""
         if callable(self._profile_loader):
             return self._profile_loader()
         return self._profile_loader
 
     def _get_qa_bank(self) -> dict[str, Any]:
+        """The saved answers. The file wins over the loader, so answers learned a moment ago are included."""
         if self.qa_bank_path.is_file():
             try:
                 return json.loads(self.qa_bank_path.read_text(encoding="utf-8"))
@@ -628,6 +681,7 @@ class AutoApplyManager:
     # Desktop notifications (best-effort)
     # ------------------------------------------------------------------
     def _notify_desktop(self, title: str, message: str) -> None:
+        """A desktop popup through notify-send, if it is installed. Never fails."""
         notify_bin = shutil.which("notify-send")
         if not notify_bin:
             return
@@ -650,10 +704,15 @@ class AutoApplyManager:
     # Helpers
     # ------------------------------------------------------------------
     def _set_event(self, message: str) -> None:
+        """The "last event" line on the page and in the CLI."""
         with self._state_lock:
             self._last_event = f"[{datetime.now().strftime('%H:%M:%S')}] {message}"
 
     def _resolve_cv_path(self, job: dict[str, Any], cv_override: str = "") -> str | None:
+        """The CV to send: the override, the job's own, the one routed by tier and track, then the master CV.
+
+        The first that exists on disk wins; None if none does.
+        """
         candidates: list[str] = []
         if cv_override and cv_override.strip():
             candidates.append(cv_override.strip())
@@ -682,6 +741,7 @@ class AutoApplyManager:
         fallback_status: str = "failed",
         **kwargs: Any,
     ) -> None:
+        """update_run that falls back to `fallback_status` if the status is not a valid run status."""
         try:
             self.db.update_run(run_id, status=status, **kwargs)
         except ValueError:
@@ -727,6 +787,7 @@ class AutoApplyManager:
         return browser_exe, cdp_endpoint
 
     def _append_learned_answer(self, question: str, answer: str, portal: str) -> None:
+        """Save the user's answer to a form question, so the worker uses it next time (replaces an older one)."""
         if not answer.strip():
             return
         with self.qa_file_lock:
@@ -1021,6 +1082,7 @@ class AutoApplyManager:
     # Public API
     # ------------------------------------------------------------------
     def get_status(self) -> dict[str, Any]:
+        """Everything the status page and the CLI show: what runs now, today's count, the readiness check."""
         cfg = self._get_automation_cfg()
         profile = self._get_profile()
         preferred_browser = str(cfg.get("preferred_browser") or "/usr/bin/brave")
@@ -1062,6 +1124,12 @@ class AutoApplyManager:
         human_answer: str | None = None,
         existing_run_id: int | None = None,
     ) -> dict[str, Any]:
+        """Apply to one job in a background thread. Returns at once with the new run's id.
+
+        `mode` is "draft_and_pause" (fill in, stop before Submit) or "auto_submit". With `existing_run_id`
+        an earlier run is resumed (the user answered its question). If the browser is busy and the
+        autopilot is on, the run is queued and the autopilot starts it next; otherwise it is refused.
+        """
         norm_mode = mode if mode in VALID_APPLY_MODES else "draft_and_pause"
         norm_engine = (engine or "playwright_mcp").strip().lower()
 
@@ -1166,6 +1234,11 @@ class AutoApplyManager:
         engine: str = "playwright_mcp",
         cv_override: str = "",
     ) -> dict[str, Any]:
+        """Apply to the best matching jobs one after another, in a background thread (a "batch").
+
+        The batch stops on Stop, at the daily limit, or when the worker keeps failing. Sites with a login
+        wall or robot test are passed over for the rest of the batch.
+        """
         norm_mode = mode if mode in VALID_APPLY_MODES else "draft_and_pause"
         norm_engine = (engine or "playwright_mcp").strip().lower()
         cfg = self._get_automation_cfg()
@@ -1315,6 +1388,11 @@ class AutoApplyManager:
         action: str = "resume",
         mode_override: str = "",
     ) -> dict[str, Any]:
+        """Act on a run that is waiting for the user.
+
+        `action` is "resume" (run it again, with `human_answer` if given; the answer is saved to the Q&A
+        bank when `save_to_qa`), "mark_applied" (the user sent it themselves) or "skip".
+        """
         run = self.db.get_run(int(run_id))
         if not run:
             return {"ok": False, "error": f"Run {run_id} not found."}
@@ -1405,6 +1483,7 @@ class AutoApplyManager:
         max_jobs: int = 15,
         engine: str = "playwright_mcp",
     ) -> dict[str, Any]:
+        """Search a portal for jobs now and wait for the result (used by the CLI and `sync` requests)."""
         busy = self._claim(discover=True, engine=(engine or "playwright_mcp").strip().lower())
         if busy:
             return {"ok": False, "status": "busy", "inserted": 0, "updated": 0, "jobs": [], "error": busy}
@@ -1531,6 +1610,7 @@ class AutoApplyManager:
         max_jobs: int = 15,
         engine: str = "playwright_mcp",
     ) -> dict[str, Any]:
+        """Search a portal for jobs in a background thread. The result shows up in get_status()."""
         busy = self._claim(discover=True, engine=(engine or "playwright_mcp").strip().lower())
         if busy:
             return {"ok": False, "error": busy}
@@ -1570,10 +1650,12 @@ class AutoApplyManager:
         return {"ok": True, "started": res["ok"], "note": "" if res["ok"] else res["error"]}
 
     def remove_career_page(self, url: str) -> dict[str, Any]:
+        """Forget a saved career page. Its jobs stay in the job list."""
         self._pages.remove(url)
         return {"ok": True}
 
     def read_career_page_async(self, url: str) -> dict[str, Any]:
+        """Read a saved career page now, in a background thread."""
         if self._pages.find(url) is None:
             return {"ok": False, "error": "This career page is not saved."}
         problem = self._browser_problem()
@@ -1593,8 +1675,9 @@ class AutoApplyManager:
         return {"ok": True, "started": True}
 
     def _read_career_page(self, url: str) -> dict[str, Any]:
-        """List a page's jobs. The caller must hold the claim."""
-        self._reading_page = url
+        """Read a page's jobs into the job list and record how it went. The caller must hold the claim."""
+        with self._state_lock:
+            self._reading_page = url
         try:
             res = self._discover(CAREER_PAGE, url, urlsplit(url).hostname or url, max_jobs=40, notify=False)
             if not res["ok"]:
@@ -1619,7 +1702,8 @@ class AutoApplyManager:
             self._pages.change(url, read_at=time.time(), message=f"Could not read the page. {exc}"[:300])
             return {"ok": False, "status": "failed", "error": str(exc)}
         finally:
-            self._reading_page = ""
+            with self._state_lock:
+                self._reading_page = ""
 
     # ------------------------------------------------------------------
     # The user's own LinkedIn and Kariyer.net profiles
@@ -1631,6 +1715,7 @@ class AutoApplyManager:
         return {site: saved[site] if isinstance(saved.get(site), dict) and saved[site] else dict(empty) for site in SITES}
 
     def _save_site(self, site: str, **changes: Any) -> None:
+        """Update the saved result of one site's profile check."""
         profiles = self.site_profiles()
         profiles[site].update(changes)
         atomic_write_json(self._profiles_path, profiles)
@@ -1665,7 +1750,8 @@ class AutoApplyManager:
                 self._save_site(site, status="failed", message=str(exc))
                 self._set_event(f"{SITES[site]['name']} profile: {exc}")
             finally:
-                self._profile_task = ""
+                with self._state_lock:
+                    self._profile_task = ""
                 self._release()
 
         threading.Thread(target=_runner, name=f"profile-{site}", daemon=True).start()
@@ -1693,6 +1779,7 @@ class AutoApplyManager:
         return status, messages.get(status, str(parsed.get("message") or "It did not work.")[:500]), parsed
 
     def _check_site(self, site: str) -> None:
+        """Read the user's profile on `site` and save the list of suggested changes. Writes nothing on the site."""
         self._set_event(f"Reading your {SITES[site]['name']} profile")
         prompt = build_check_prompt(site, self._get_profile(), self._get_qa_bank().get("auto_answers") or {})
         status, message, answer = self._run_profile_worker(prompt, timeout=600)
@@ -1703,6 +1790,7 @@ class AutoApplyManager:
         self._set_event(message or f"Checked your {SITES[site]['name']} profile")
 
     def _fill_site(self, site: str, todo: list[dict[str, Any]]) -> None:
+        """Enter the changes the user approved on `site` and record which were saved."""
         self._set_event(f"Filling in your {SITES[site]['name']} profile")
         status, message, answer = self._run_profile_worker(build_fill_prompt(site, todo), timeout=min(1800, 240 + 120 * len(todo)))
         results = {r.get("id"): r for r in answer.get("results") or [] if isinstance(r, dict)}
