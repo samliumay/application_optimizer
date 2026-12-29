@@ -81,6 +81,19 @@ def _append_note(existing: str, line: str) -> str:
     return f"{existing_clean}\n{line}"
 
 
+def _new_file_check(folder: Path) -> Callable[[Path], bool]:
+    """A check for "was this file written after now?".
+
+    A resumed run still has the screenshots of its first attempt; only new ones say anything about this one.
+    """
+    earlier = {p: p.stat().st_mtime_ns for p in folder.glob("*.png")}
+
+    def is_new(shot: Path) -> bool:
+        return shot.is_file() and earlier.get(shot) != shot.stat().st_mtime_ns
+
+    return is_new
+
+
 def _seconds_to_tomorrow() -> float:
     now = datetime.now().astimezone()
     tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=1, second=0, microsecond=0)
@@ -746,7 +759,7 @@ class AutoApplyManager:
         return {"run_id": run_id, "job_id": job["id"], "status": "skipped", "gate": gate, "error_message": message}
 
     # ------------------------------------------------------------------
-    # Core execution for a single run
+    # One application, from start to finish
     # ------------------------------------------------------------------
     def _execute_apply_run(
         self,
@@ -758,56 +771,26 @@ class AutoApplyManager:
         human_answer: str | None = None,
         on_limit: str = "cancelled",
     ) -> dict[str, Any]:
-        """Run one application. `on_limit` is the status the run gets if the Claude limit stopped it unsent."""
+        """Run one application and record how it ended, in the run and in the job.
+
+        `on_limit` is the status the run gets if it did not start or a used-up limit stopped it before
+        anything was sent: "cancelled", "queued" (try again later) or the paused status it had (it stays
+        under "Needs you"). Returns a result dict for the caller and the GateTracker.
+        """
         portal = detect_portal(job)
         shot_dir = self.screenshots_root / f"run_{run_id}"
         shot_dir.mkdir(parents=True, exist_ok=True)
-
-        with self._state_lock:
-            self._current_run_id = run_id
-            self._current_job = {
-                "id": job["id"],
-                "company": job.get("company", ""),
-                "title": job.get("title", ""),
-                "portal": portal,
-                "url": job.get("url", ""),
-            }
-        self._set_event(f"Running #{run_id}: {job.get('company')} — {job.get('title')} ({mode})")
-        self._safe_update_run(
-            run_id, status="running", mode=mode, human_answer=human_answer if human_answer else None
-        )
+        self._mark_running(run_id, job, portal, mode, human_answer)
         clean_worker_files(shot_dir)
-        # The name carries the CV's last change, so a site's saved older copy cannot pass for it.
-        cv_file = Path(cv_path)
-        changed = f"_{datetime.fromtimestamp(cv_file.stat().st_mtime):%Y%m%d-%H%M}" if cv_file.is_file() else ""
-        worker_cv = shot_dir / f"{cv_file.stem}{changed}{cv_file.suffix}"
         try:
-            shutil.copyfile(cv_path, worker_cv)
+            worker_cv, worker_transcript = self._copy_documents(shot_dir, cv_path)
         except OSError as exc:
-            err_msg = f"Could not read the CV: {exc}"
-            self._safe_update_run(run_id, status="failed", error_message=err_msg, mark_finished=True)
-            self._set_event(f"Run #{run_id} failed: {err_msg}")
-            return {"status": "failed", "error_message": err_msg, "run_id": run_id}
-        profile = self._get_profile()
-        worker_transcript = ""
-        transcript = Path(str(profile.get("transcript") or "")).expanduser()
-        if transcript.is_file():
-            try:
-                worker_transcript = str(shutil.copyfile(transcript, shot_dir / f"transcript{transcript.suffix}"))
-            except OSError:
-                worker_transcript = ""  # most forms do not ask for it
-
-        # A resumed run still has the screenshots of its first attempt. Only new ones say anything about this one.
-        earlier = {p: p.stat().st_mtime_ns for p in shot_dir.glob("*.png")}
-
-        def is_new(shot: Path) -> bool:
-            return shot.is_file() and earlier.get(shot) != shot.stat().st_mtime_ns
-
-        qa_bank = self._get_qa_bank()
+            return self._fail_run(run_id, f"Could not read the CV: {exc}")
+        is_new = _new_file_check(shot_dir)
         prompt = build_apply_prompt(
             job=job,
-            profile=profile,
-            qa_bank=qa_bank,
+            profile=self._get_profile(),
+            qa_bank=self._get_qa_bank(),
             cv_path=str(worker_cv),
             mode=mode,
             run_screenshot_dir=shot_dir,
@@ -818,72 +801,121 @@ class AutoApplyManager:
 
         with self._browser_lock:
             try:
-                rc, stdout, stderr = self._run_claude_browser(
-                    prompt=prompt,
-                    screenshot_dir=shot_dir,
-                    engine=engine,
-                )
+                rc, stdout, stderr = self._run_claude_browser(prompt=prompt, screenshot_dir=shot_dir, engine=engine)
             except WorkerStopped as exc:
                 # Nothing was sent, so the run goes back to where it was (like a used-up limit).
                 clean_worker_files(shot_dir)
-                self._safe_update_run(
-                    run_id, status=on_limit, error_message=str(exc), mark_finished=on_limit == "cancelled"
-                )
+                self._safe_update_run(run_id, status=on_limit, error_message=str(exc), mark_finished=on_limit == "cancelled")
                 self._set_event(f"Run #{run_id} was not started: {exc}")
                 return {"status": "cancelled", "error_message": str(exc), "run_id": run_id}
             except Exception as exc:
                 clean_worker_files(shot_dir)
-                err_msg = str(exc)
-                self._safe_update_run(
-                    run_id,
-                    status="failed",
-                    error_message=err_msg,
-                    raw_output=err_msg,
-                    mark_finished=True,
-                )
-                self._set_event(f"Run #{run_id} failed: {err_msg}")
-                return {"status": "failed", "error_message": err_msg, "run_id": run_id}
+                return self._fail_run(run_id, str(exc), raw_output=str(exc))
 
-        # A page dump or screenshot means the worker got as far as opening the application.
+        # A page dump or a new screenshot means the worker got as far as opening the application.
         opened_page = engine == "chrome" or any(shot_dir.glob("page-*")) or any(map(is_new, shot_dir.glob("*.png")))
         clean_worker_files(shot_dir)
-        raw_combined = stdout if not stderr else f"{stdout}\n\n[STDERR]\n{stderr}"
+        raw_output = (stdout if not stderr else f"{stdout}\n\n[STDERR]\n{stderr}")[-20000:]
         parsed = parse_tagged_json(stdout, APPLY_RESULT_START, APPLY_RESULT_END)
         if parsed is None:
-            err_msg = (
-                f"The browser worker exited (code {rc}) without a valid {APPLY_RESULT_START} payload. "
-                f"{(stderr or stdout)[-400:].strip()}"
-            ).strip()
-            shots = collect_screenshots(shot_dir, [])
-            limit = self._note_limit(f"{stdout}\n{stderr}")
-            # The worker saves pre_submit.png before it presses Submit, so without it nothing was sent.
-            # The chrome engine cannot save files there, so its runs may always have been sent.
+            # The worker may have pressed Submit before it died; the pre-submit screenshot tells.
             may_be_sent = mode == "auto_submit" and (engine == "chrome" or is_new(shot_dir / "pre_submit.png"))
-            if limit and not may_be_sent:
-                self._safe_update_run(
-                    run_id, status=on_limit, error_message=limit, raw_output=raw_combined[-20000:],
-                    screenshots=shots, mark_finished=on_limit == "cancelled",
-                )
-                return {"status": "cancelled", "limit": limit, "error_message": limit, "run_id": run_id}
-            # The worker may have pressed Submit before it died. Retrying could apply twice.
-            lost_status = "paused_unverified" if mode == "auto_submit" and opened_page else "failed"
-            self._safe_update_run(
-                run_id,
-                status=lost_status,
-                screenshots=shots,
-                error_message=err_msg,
-                raw_output=raw_combined[-20000:],
-                mark_finished=True,
+            return self._settle_lost_run(
+                run_id, job, mode, on_limit, f"{stdout}\n{stderr}", raw_output, shot_dir,
+                opened_page=opened_page, may_be_sent=may_be_sent,
+                error=f"The browser worker exited (code {rc}) without a valid {APPLY_RESULT_START} payload. "
+                      f"{(stderr or stdout)[-400:].strip()}".strip(),
             )
-            self._set_event(f"Run #{run_id} ended without a result: {job.get('company')}")
-            if lost_status == "paused_unverified":
-                return {**self._skip_run(run_id, job, lost_status, err_msg), "limit": limit}
-            return {"status": lost_status, "error_message": err_msg, "run_id": run_id}
+        return self._settle_reported_run(run_id, job, portal, mode, engine, parsed, raw_output, shot_dir)
 
+    def _mark_running(
+        self, run_id: int, job: dict[str, Any], portal: str, mode: str, human_answer: str | None
+    ) -> None:
+        with self._state_lock:
+            self._current_run_id = run_id
+            self._current_job = {
+                "id": job["id"],
+                "company": job.get("company", ""),
+                "title": job.get("title", ""),
+                "portal": portal,
+                "url": job.get("url", ""),
+            }
+        self._set_event(f"Running #{run_id}: {job.get('company')} — {job.get('title')} ({mode})")
+        self._safe_update_run(run_id, status="running", mode=mode, human_answer=human_answer if human_answer else None)
+
+    def _copy_documents(self, shot_dir: Path, cv_path: str) -> tuple[Path, str]:
+        """Copy the CV (and the transcript, if there is one) into the run folder, the only place the worker can read.
+
+        Returns (the CV copy, the transcript copy or ""). Raises OSError if the CV cannot be copied.
+        """
+        # The name carries the CV's last change, so a site's saved older copy cannot pass for it.
+        cv_file = Path(cv_path)
+        changed = f"_{datetime.fromtimestamp(cv_file.stat().st_mtime):%Y%m%d-%H%M}" if cv_file.is_file() else ""
+        worker_cv = shot_dir / f"{cv_file.stem}{changed}{cv_file.suffix}"
+        shutil.copyfile(cv_path, worker_cv)
+        transcript = Path(str(self._get_profile().get("transcript") or "")).expanduser()
+        if not transcript.is_file():
+            return worker_cv, ""
+        try:
+            return worker_cv, str(shutil.copyfile(transcript, shot_dir / f"transcript{transcript.suffix}"))
+        except OSError:
+            return worker_cv, ""  # most forms do not ask for it
+
+    def _fail_run(self, run_id: int, error: str, **extra: Any) -> dict[str, Any]:
+        """Close a run that could not be done at all."""
+        self._safe_update_run(run_id, status="failed", error_message=error, mark_finished=True, **extra)
+        self._set_event(f"Run #{run_id} failed: {error}")
+        return {"status": "failed", "error_message": error, "run_id": run_id}
+
+    def _settle_lost_run(
+        self,
+        run_id: int,
+        job: dict[str, Any],
+        mode: str,
+        on_limit: str,
+        output: str,
+        raw_output: str,
+        shot_dir: Path,
+        opened_page: bool,
+        may_be_sent: bool,
+        error: str,
+    ) -> dict[str, Any]:
+        """Record a run whose worker ended without a valid answer."""
+        shots = collect_screenshots(shot_dir, [])
+        limit = self._note_limit(output)
+        if limit and not may_be_sent:
+            # Stopped by the usage limit before anything was sent: the job is tried again after the reset.
+            self._safe_update_run(
+                run_id, status=on_limit, error_message=limit, raw_output=raw_output,
+                screenshots=shots, mark_finished=on_limit == "cancelled",
+            )
+            return {"status": "cancelled", "limit": limit, "error_message": limit, "run_id": run_id}
+        # The worker may have pressed Submit before it died, and retrying could apply twice. So an unattended
+        # run that reached the form is never retried; the user checks it under "Apply yourself".
+        lost_status = "paused_unverified" if mode == "auto_submit" and opened_page else "failed"
+        self._safe_update_run(
+            run_id, status=lost_status, screenshots=shots, error_message=error, raw_output=raw_output, mark_finished=True,
+        )
+        self._set_event(f"Run #{run_id} ended without a result: {job.get('company')}")
+        if lost_status == "paused_unverified":
+            return {**self._skip_run(run_id, job, lost_status, error), "limit": limit}
+        return {"status": lost_status, "error_message": error, "run_id": run_id}
+
+    def _settle_reported_run(
+        self,
+        run_id: int,
+        job: dict[str, Any],
+        portal: str,
+        mode: str,
+        engine: str,
+        parsed: dict[str, Any],
+        raw_output: str,
+        shot_dir: Path,
+    ) -> dict[str, Any]:
+        """Record a run from the worker's own answer."""
         status = str(parsed.get("status") or "failed").strip().lower()
         if status not in VALID_APPLY_STATUSES:
             status = "failed"
-
         steps = parsed.get("steps") if isinstance(parsed.get("steps"), list) else []
         filled_fields = parsed.get("filled_fields") if isinstance(parsed.get("filled_fields"), dict) else {}
         shots = collect_screenshots(shot_dir, parsed.get("screenshots"))
@@ -891,13 +923,12 @@ class AutoApplyManager:
         confirmation_text = str(parsed.get("confirmation_text") or "").strip()
         error_message = str(parsed.get("error_message") or "").strip()
 
-        # Unattended runs never wait for the user. `draft_and_pause` runs were started by them, so those do.
-        # A closed job is over in either mode.
+        # Unattended runs never wait for the user, so a gate there means "skip the job".
+        # `draft_and_pause` runs were started by the user, so those do wait. A closed job is over in either mode.
         skip_gate = status if status in ("closed", "not_wanted") or (mode == "auto_submit" and status in SKIP_REASONS) else ""
         if skip_gate:
             status = "skipped"
 
-        is_finished = status in ("applied", "already_applied", "failed")
         self._safe_update_run(
             run_id,
             status=status,
@@ -907,8 +938,8 @@ class AutoApplyManager:
             question_needed=question_needed,
             confirmation_text=confirmation_text,
             error_message=error_message,
-            raw_output=raw_combined[-20000:],
-            mark_finished=is_finished,
+            raw_output=raw_output,
+            mark_finished=status in ("applied", "already_applied", "failed"),
         )
 
         if skip_gate:
@@ -919,47 +950,10 @@ class AutoApplyManager:
             res = self._skip_run(run_id, job, skip_gate, question_needed or error_message, keep_job=keep_job)
             return {**res, "gate_site": site}
 
-        # Sync Job status & notes
         if status in ("applied", "already_applied"):
-            note_tag = (
-                f"[Auto-Apply #{run_id} · {_now_iso()}] "
-                + ("Already applied on portal." if status == "already_applied" else f"Applied via {engine}.")
-            )
-            if confirmation_text:
-                note_tag += f" {confirmation_text[:180]}"
-            self.db.update_job(
-                job["id"],
-                status="applied",
-                notes=_append_note(job.get("notes", ""), note_tag),
-            )
-            self._set_event(f"Run #{run_id} {status}: {job.get('company')} — {job.get('title')}")
-        elif status == "paused_review":
-            self._set_event(f"Run #{run_id} paused for review (pre-submit saved): {job.get('company')}")
-            self._notify_run(
-                "Auto-Apply Ready for Review",
-                f"{job.get('company')} — {job.get('title')} is filled and paused before Submit (Run #{run_id}).",
-            )
-        elif status == "paused_question":
-            self._set_event(f"Run #{run_id} needs human answer: {question_needed[:120]}")
-            self._notify_run(
-                "Auto-Apply Needs Your Answer",
-                f"{job.get('company')}: {question_needed[:180] or 'Unanswered required question.'}",
-            )
-        elif status == "paused_captcha":
-            self._set_event(f"Run #{run_id} paused on CAPTCHA/anti-bot gate ({portal}).")
-            self._notify_run(
-                "Auto-Apply Paused — CAPTCHA Detected",
-                f"{job.get('company')} ({portal}) presented a CAPTCHA/challenge. Please handle manually.",
-            )
-        elif status == "paused_login":
-            self._set_event(f"Run #{run_id} paused on login wall ({portal}).")
-            self._notify_run(
-                "Auto-Apply Paused — Login Required",
-                f"Sign in to {portal} via the Login Browser, then resume Run #{run_id}.",
-            )
+            self._record_sent(run_id, job, status, engine, confirmation_text)
         else:
-            self._set_event(f"Run #{run_id} failed: {error_message[:140]}")
-
+            self._announce_stop(run_id, job, portal, status, question_needed, error_message)
         return {
             "run_id": run_id,
             "job_id": job["id"],
@@ -971,6 +965,45 @@ class AutoApplyManager:
             "confirmation_text": confirmation_text,
             "error_message": error_message,
         }
+
+    def _record_sent(self, run_id: int, job: dict[str, Any], status: str, engine: str, confirmation: str) -> None:
+        """Mark the job applied, with a note saying which run did it."""
+        note = f"[Auto-Apply #{run_id} · {_now_iso()}] " + (
+            "Already applied on portal." if status == "already_applied" else f"Applied via {engine}."
+        )
+        if confirmation:
+            note += f" {confirmation[:180]}"
+        self.db.update_job(job["id"], status="applied", notes=_append_note(job.get("notes", ""), note))
+        self._set_event(f"Run #{run_id} {status}: {job.get('company')} — {job.get('title')}")
+
+    def _announce_stop(
+        self, run_id: int, job: dict[str, Any], portal: str, status: str, question: str, error: str
+    ) -> None:
+        """Say why a run stopped short: on the dashboard, and in a desktop popup if it waits for the user."""
+        company, title = job.get("company"), job.get("title")
+        if status == "paused_review":
+            self._set_event(f"Run #{run_id} paused for review (pre-submit saved): {company}")
+            self._notify_run(
+                "Auto-Apply Ready for Review",
+                f"{company} — {title} is filled and paused before Submit (Run #{run_id}).",
+            )
+        elif status == "paused_question":
+            self._set_event(f"Run #{run_id} needs human answer: {question[:120]}")
+            self._notify_run("Auto-Apply Needs Your Answer", f"{company}: {question[:180] or 'Unanswered required question.'}")
+        elif status == "paused_captcha":
+            self._set_event(f"Run #{run_id} paused on CAPTCHA/anti-bot gate ({portal}).")
+            self._notify_run(
+                "Auto-Apply Paused — CAPTCHA Detected",
+                f"{company} ({portal}) presented a CAPTCHA/challenge. Please handle manually.",
+            )
+        elif status == "paused_login":
+            self._set_event(f"Run #{run_id} paused on login wall ({portal}).")
+            self._notify_run(
+                "Auto-Apply Paused — Login Required",
+                f"Sign in to {portal} via the Login Browser, then resume Run #{run_id}.",
+            )
+        else:
+            self._set_event(f"Run #{run_id} failed: {error[:140]}")
 
     # ------------------------------------------------------------------
     # Public API
