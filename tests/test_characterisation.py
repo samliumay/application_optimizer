@@ -53,6 +53,9 @@ class TempManagerCase(unittest.TestCase):
             mock.patch.object(AutoApplyManager, "_notify_desktop"),
             mock.patch("core.auto_applier.detect_cdp_endpoint", return_value=None),
             mock.patch("core.auto_applier.is_profile_locked", return_value=(False, "")),
+            # No test may start a real program (claude, agy, a browser); tests that need one patch this again.
+            mock.patch("core.auto_applier.subprocess.Popen", side_effect=AssertionError("a test tried to start a real process")),
+            mock.patch("core.auto_applier.subprocess.run", side_effect=AssertionError("a test tried to run a real program")),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)

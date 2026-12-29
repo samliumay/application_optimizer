@@ -190,6 +190,15 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
         raise
 
 
+def _read_json_object(path: Path) -> dict[str, Any]:
+    """A JSON file holding an object, or {} if it is missing, broken or holds something else."""
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return saved if isinstance(saved, dict) else {}
+
+
 def _collect_screenshots(shot_dir: Path, reported: Any) -> list[str]:
     paths: list[str] = []
     seen: set[str] = set()
@@ -2128,11 +2137,8 @@ class AutoApplyManager:
     # Career pages the user added
     # ------------------------------------------------------------------
     def career_pages(self) -> list[dict[str, Any]]:
-        try:
-            saved = json.loads(self._pages_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return []
-        return [p for p in saved.get("pages") or [] if isinstance(p, dict) and p.get("url")]
+        pages = _read_json_object(self._pages_path).get("pages")
+        return [p for p in pages if isinstance(p, dict) and p.get("url")] if isinstance(pages, list) else []
 
     def _change_page(self, url: str, **changes: Any) -> None:
         """Update one saved page. A page removed in the meantime stays removed."""
@@ -2220,11 +2226,9 @@ class AutoApplyManager:
     # ------------------------------------------------------------------
     def site_profiles(self) -> dict[str, Any]:
         """The last check of each site, with what happened to every change."""
-        try:
-            saved = json.loads(self._profiles_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            saved = {}
-        return {site: saved.get(site) or {"checked_at": "", "status": "", "message": "", "changes": []} for site in SITES}
+        saved = _read_json_object(self._profiles_path)
+        empty = {"checked_at": "", "status": "", "message": "", "changes": []}
+        return {site: saved[site] if isinstance(saved.get(site), dict) and saved[site] else dict(empty) for site in SITES}
 
     def _save_site(self, site: str, **changes: Any) -> None:
         profiles = self.site_profiles()

@@ -66,6 +66,9 @@ class ManagerCase(unittest.TestCase):
             mock.patch("core.auto_applier.find_browser_executable", return_value="/usr/bin/brave"),
             mock.patch("core.auto_applier.shutil.which", return_value="/usr/bin/claude"),
             mock.patch("core.auto_applier.random.uniform", return_value=0.01),
+            # No test may start a real program (claude, agy, a browser); tests that need one patch this again.
+            mock.patch("core.auto_applier.subprocess.Popen", side_effect=AssertionError("a test tried to start a real process")),
+            mock.patch("core.auto_applier.subprocess.run", side_effect=AssertionError("a test tried to run a real program")),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -329,6 +332,27 @@ class TestDiscoveredAddressesAreChecked(ManagerCase):
             "Abs": "https://www.linkedin.com/jobs/view/4000000002/",
             "Empty": "",
         })
+
+
+class TestBrokenStateFilesDoNotCrash(ManagerCase):
+    """Bug: data/career_pages.json or data/site_profiles.json holding valid JSON that is not an object crashed
+    every page load and every autopilot round (AttributeError on .get)."""
+
+    def test_career_pages(self) -> None:
+        for content in ("[1, 2]", '{"pages": {"url": "x"}}', '"text"', "{broken"):
+            with self.subTest(content):
+                (self.root / "data" / "career_pages.json").write_text(content)
+                self.assertEqual(self.mgr.career_pages(), [])
+        self.mgr._run_claude_browser = lambda *a, **k: (1, "", "")
+        self.assertTrue(self.mgr.add_career_page("https://firm.com/jobs")["ok"])
+        self.idle()
+        self.assertEqual([p["url"] for p in self.mgr.career_pages()], ["https://firm.com/jobs"])
+
+    def test_site_profiles(self) -> None:
+        for content in ("[1]", '{"linkedin": "x", "kariyer": null}'):
+            with self.subTest(content):
+                (self.root / "data" / "site_profiles.json").write_text(content)
+                self.assertEqual(self.mgr.site_profiles()["linkedin"]["changes"], [])
 
 
 if __name__ == "__main__":
