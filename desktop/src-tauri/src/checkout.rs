@@ -3,7 +3,9 @@
 //! The Python code is not built into the app. It runs the checkout found, in this order:
 //! 1. `APPLICATION_OPTIMIZER_HOME`, if set (an error if it is not a checkout: no silent fallback);
 //! 2. the folder the app sits in, or one above it: a build inside the clone
-//!    (`desktop/src-tauri/target/release/`) or an AppImage saved inside the clone;
+//!    (`desktop/src-tauri/target/release/`) or an AppImage saved inside the clone. Only a folder
+//!    that is yours (or root's) and that other accounts cannot write to counts: an AppImage started
+//!    from `/tmp/x/` must not run an `app.py` someone else put in `/tmp`;
 //! 3. the folder chosen before, remembered in the app's settings;
 //! 4. otherwise the launcher asks for it ("Choose folder…") and remembers the answer.
 
@@ -66,7 +68,7 @@ pub fn find(
         if let Some(found) = place
             .ancestors()
             .take(MAX_LEVELS_UP + 1)
-            .find(|dir| is_checkout(dir))
+            .find(|dir| is_checkout(dir) && only_mine(dir))
         {
             return Ok((canonical(found), Source::NextToApp));
         }
@@ -75,6 +77,23 @@ pub fn find(
         Some(dir) if is_checkout(&dir) => Ok((canonical(&dir), Source::Remembered)),
         _ => Err(NotFound::Ask),
     }
+}
+
+/// True if `dir` and its `app.py` belong to this user or root and others cannot write to them.
+#[cfg(unix)]
+fn only_mine(dir: &Path) -> bool {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    // SAFETY: getuid has no preconditions and cannot fail.
+    let me = unsafe { libc::getuid() };
+    [dir.to_path_buf(), dir.join("app.py")].iter().all(|p| {
+        p.metadata()
+            .is_ok_and(|m| (m.uid() == me || m.uid() == 0) && m.permissions().mode() & 0o002 == 0)
+    })
+}
+
+#[cfg(not(unix))]
+fn only_mine(_dir: &Path) -> bool {
+    true
 }
 
 fn canonical(dir: &Path) -> PathBuf {
@@ -116,6 +135,28 @@ pub(crate) mod tests {
     fn a_build_inside_the_clone_finds_it() {
         let repo = fake_checkout("inside");
         let exe_dir = repo.join("desktop/src-tauri/target/release");
+        assert_eq!(find(None, &[exe_dir], None), Ok((repo, Source::NextToApp)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_others_can_write_to_is_not_used_next_to_the_app() {
+        use std::os::unix::fs::PermissionsExt;
+        let repo = fake_checkout("shared");
+        let exe_dir = repo.join("desktop/src-tauri/target/release");
+        let mode = |m| fs::set_permissions(&repo, fs::Permissions::from_mode(m)).unwrap();
+        mode(0o777); // like /tmp: anyone could have put app.py there
+        assert_eq!(
+            find(None, std::slice::from_ref(&exe_dir), None),
+            Err(NotFound::Ask)
+        );
+        mode(0o755);
+        fs::set_permissions(repo.join("app.py"), fs::Permissions::from_mode(0o666)).unwrap();
+        assert_eq!(
+            find(None, std::slice::from_ref(&exe_dir), None),
+            Err(NotFound::Ask)
+        );
+        fs::set_permissions(repo.join("app.py"), fs::Permissions::from_mode(0o644)).unwrap();
         assert_eq!(find(None, &[exe_dir], None), Ok((repo, Source::NextToApp)));
     }
 

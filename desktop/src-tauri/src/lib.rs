@@ -6,6 +6,8 @@
 //! * `server`, `secret`, `http`: start the server on a free port with a per-launch secret, wait
 //!   until it answers, stop its whole process group;
 //! * `running`: notice a `python3 app.py` someone already started on the same folder;
+//! * `listener`: check that the process listening on a port is the expected one, before the secret
+//!   is sent there;
 //! * `web_guard`: keep the main window on the server's origin, send other links to the browser;
 //! * `windows`, `tray`, `launcher`, `startup`: the windows, the tray, the launcher page's buttons
 //!   and the start-up sequence.
@@ -16,6 +18,7 @@ mod checkout;
 mod child_env;
 mod http;
 mod launcher;
+mod listener;
 #[cfg(debug_assertions)]
 mod probe;
 mod python;

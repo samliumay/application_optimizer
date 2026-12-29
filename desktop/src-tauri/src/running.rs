@@ -2,7 +2,9 @@
 //!
 //! Two servers on one checkout would share `data/` (the job database, the browser profile, the
 //! automation lock), so the app does not start a second one. It looks through `/proc` for a
-//! process whose command line runs this checkout's `app.py`, and reads its `--host` / `--port`.
+//! process of this user whose command line runs this checkout's `app.py`, and reads its `--port`.
+//! A command line proves nothing by itself (any program can write any), so the start-up also checks
+//! that the process really listens on that port before it offers to use it (`listener`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -33,7 +35,9 @@ pub fn find(checkout: &Path, skip_pid: Option<u32>) -> Vec<RunningServer> {
         else {
             continue;
         };
-        if Some(pid) == skip_pid || pid == std::process::id() {
+        // Only this user's own processes: another account can name any file in its command line.
+        if Some(pid) == skip_pid || pid == std::process::id() || !crate::listener::owned_by_me(pid)
+        {
             continue;
         }
         let Ok(raw) = fs::read(entry.path().join("cmdline")) else {

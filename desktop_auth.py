@@ -68,7 +68,11 @@ class DesktopAuth:
 
 
 def guard(handler_class: type, auth: DesktopAuth) -> type:
-    """A copy of the request handler that answers only requests carrying the secret."""
+    """A copy of the request handler that answers only requests carrying the secret.
+
+    Every `do_<METHOD>` the handler has is wrapped, not only GET and POST, so a method added to the
+    handler later is guarded too. Methods it does not have stay unanswered (501), as before.
+    """
 
     class DesktopHandler(handler_class):  # type: ignore[misc, valid-type]
         def _desktop_allowed(self) -> bool:
@@ -84,13 +88,17 @@ def guard(handler_class: type, auth: DesktopAuth) -> type:
             self._send_json({"error": "Forbidden"}, status=403)
             return False
 
-        def do_GET(self) -> None:
+    def _guarded(method: Any) -> Any:
+        def checked(self: Any) -> None:
             if self._desktop_allowed():
-                super().do_GET()
+                method(self)
 
-        def do_POST(self) -> None:
-            if self._desktop_allowed():
-                super().do_POST()
+        checked.__name__ = method.__name__
+        return checked
+
+    for name in dir(handler_class):
+        if name.startswith("do_") and callable(getattr(handler_class, name)):
+            setattr(DesktopHandler, name, _guarded(getattr(handler_class, name)))
 
     DesktopHandler.__name__ = f"Desktop{handler_class.__name__}"
     return DesktopHandler

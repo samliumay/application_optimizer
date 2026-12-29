@@ -106,10 +106,49 @@ class TestGuardedServer(unittest.TestCase):
         status, _ = self._open(f"{SESSION_PATH}?token={SECRET}", headers={"Host": "evil.example"})
         self.assertEqual(status, 403)
 
+    def test_other_methods_are_not_answered(self) -> None:
+        for method in ("HEAD", "PUT", "DELETE", "OPTIONS", "PATCH"):
+            self.assertEqual(self._open("/api/stats", method=method)[0], 501, method)
+
     def test_routes_are_unchanged(self) -> None:
         # The secret is a wrapper: no route is added to or removed from the server's tables.
         self.assertNotIn(SESSION_PATH, web_app.GET_ROUTES)
         self.assertNotIn(SESSION_PATH, web_app.POST_ROUTES)
+
+
+class TestEveryMethodIsGuarded(unittest.TestCase):
+    """A method the handler gains later (here PUT and HEAD) needs the secret too."""
+
+    def test_methods_added_to_the_handler_are_guarded(self) -> None:
+        class WithMoreMethods(web_app.OptimizerHandler):
+            def do_PUT(self) -> None:
+                self._send_json({"ok": True})
+
+            def do_HEAD(self) -> None:
+                self._send_bytes(b"", "text/plain")
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), guard(WithMoreMethods, DesktopAuth(SECRET)))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+
+        def status(method: str, headers: dict[str, str]) -> int:
+            req = Request(base + "/api/stats", data=b"{}" if method == "PUT" else None, method=method, headers=headers)
+            try:
+                with build_opener(_NoRedirect).open(req, timeout=10) as resp:
+                    return resp.status
+            except HTTPError as err:
+                err.close()
+                return err.code
+
+        try:
+            for method in ("PUT", "HEAD"):
+                self.assertEqual(status(method, {}), 403, method)
+                self.assertEqual(status(method, {HEADER: SECRET}), 200, method)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
 
 
 if __name__ == "__main__":

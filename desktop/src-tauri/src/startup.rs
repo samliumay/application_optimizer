@@ -13,7 +13,7 @@ use crate::checkout::{self, NotFound};
 use crate::running::RunningServer;
 use crate::server::{self, LaunchSpec, NotReady, ServerProcess};
 use crate::state::{LauncherView, Session, Shared, lock};
-use crate::{child_env, http, python, secret, settings, web_guard, windows};
+use crate::{child_env, http, listener, python, secret, settings, web_guard, windows};
 
 /// The server loads the job database and config before it listens; give it time on slow disks.
 const READY_TIMEOUT: Duration = Duration::from_secs(45);
@@ -149,8 +149,7 @@ fn run<R: Runtime>(
         ));
     }
 
-    let token = secret::new_secret().map_err(|e| error("No random secret", &e.to_string(), ""))?;
-    let server = start_server(&shared, &checkout, &python, env, &token)?;
+    let (server, token) = start_server(&shared, &checkout, &python, env)?;
     let origin = web_guard::server_origin(server.addr.port());
     eprintln!(
         "application-optimizer: server pid {} ready at {origin} (log: {})",
@@ -166,16 +165,20 @@ fn run<R: Runtime>(
 }
 
 /// Starts `python app.py --host 127.0.0.1 --port <free port>` and waits until it answers.
+/// Returns the server and its secret. Each attempt gets a new secret: a port another program took
+/// first must not leave it holding the secret of the server started next.
 fn start_server(
     shared: &Shared,
     checkout: &Path,
     python: &Path,
     mut env: Vec<(OsString, OsString)>,
-    token: &str,
-) -> Result<ServerProcess, LauncherView> {
-    env.push((child_env::TOKEN_ENV.into(), token.into()));
+) -> Result<(ServerProcess, String), LauncherView> {
     env.push(("PYTHONUNBUFFERED".into(), "1".into()));
     for attempt in 1..=PORT_ATTEMPTS {
+        let token =
+            secret::new_secret().map_err(|e| error("No random secret", &e.to_string(), ""))?;
+        let mut attempt_env = env.clone();
+        attempt_env.push((child_env::TOKEN_ENV.into(), token.clone().into()));
         let port =
             server::pick_free_port().map_err(|e| error("No free port", &e.to_string(), ""))?;
         shared.step(&format!("Starting the server on port {port}…"));
@@ -189,13 +192,13 @@ fn start_server(
                 port.to_string().into(),
             ],
             cwd: checkout.to_path_buf(),
-            env: env.clone(),
+            env: attempt_env,
             log_path: shared.log_path.clone(),
         };
         let mut server = ServerProcess::spawn(&spec, port)
             .map_err(|e| error("The server could not be started", &e.to_string(), ""))?;
-        match server.wait_ready(READY_PATH, Some(token), READY_TIMEOUT, READY_POLL) {
-            Ok(()) => return Ok(server),
+        match server.wait_ready(READY_PATH, Some(&token), READY_TIMEOUT, READY_POLL) {
+            Ok(()) => return Ok((server, token)),
             Err(NotReady::Exited(_))
                 if attempt < PORT_ATTEMPTS && server::is_port_clash(&server.log_tail(20)) =>
             {
@@ -253,9 +256,12 @@ fn already_running(
     let addr = std::net::SocketAddr::from(([127, 0, 0, 1], found.port));
     let mut answer = None;
     for _ in 0..10 {
-        answer = http::get(addr, READY_PATH, None, Duration::from_secs(2)).ok();
-        if answer.is_some() {
-            break;
+        // Only if that very process holds the port: another program could be listening there.
+        if listener::pid_listens_on(found.pid, found.port) {
+            answer = http::get(addr, READY_PATH, None, Duration::from_secs(2)).ok();
+            if answer.is_some() {
+                break;
+            }
         }
         std::thread::sleep(Duration::from_millis(500)); // it may still be starting
     }
