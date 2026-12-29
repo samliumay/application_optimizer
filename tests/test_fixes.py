@@ -152,5 +152,45 @@ class TestStopBeforeTheWorkerStarts(ManagerCase):
         self.assertEqual(self.db.list_runs()[0]["status"], "applied")
 
 
+class TestNoSecondApplicationFromTheQueue(ManagerCase):
+    """Bug: asking for a job while autopilot was applying to that same job queued a second run, which then ran."""
+
+    def test_a_run_queued_during_the_same_job_is_cancelled(self) -> None:
+        job = self.job("Firm")
+        inside, release = threading.Event(), threading.Event()
+        calls: list[str] = []
+
+        def worker(prompt, screenshot_dir, engine="", timeout=None):
+            calls.append(prompt)
+            inside.set()
+            release.wait(5)
+            return 0, applied(), ""
+
+        self.mgr._run_claude_browser = worker
+        self.mgr.start_autopilot()
+        self.assertTrue(inside.wait(5))
+        queued = self.mgr.apply_single_async(job, mode="auto_submit")
+        self.assertTrue(queued.get("queued"), queued)
+        release.set()
+        end = time.monotonic() + 8
+        while time.monotonic() < end and self.db.get_run(queued["run_id"])["status"] == "queued":
+            time.sleep(0.01)
+        self.mgr.stop_queue()
+        self.assertEqual(len(calls), 1)
+        run = self.db.get_run(queued["run_id"])
+        self.assertEqual(run["status"], "cancelled")
+        self.assertIn("another run of this job", run["error_message"])
+
+    def test_a_run_for_a_job_applied_long_before_still_runs(self) -> None:
+        job = self.job("Firm")
+        old = self.db.create_run(job, "lever", "auto_submit")["id"]
+        self.db.update_run(old, status="applied", mark_finished=True)
+        time.sleep(1.1)  # timestamps have whole seconds
+        again = self.db.create_run(job, "lever", "draft_and_pause", cv_used=str(self.cv))
+        self.assertFalse(self.db.handled_by_another_run(again))
+        self.db.update_run(old, status="applied", mark_finished=True)
+        self.assertTrue(self.db.handled_by_another_run(again))
+
+
 if __name__ == "__main__":
     unittest.main()

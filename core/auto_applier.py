@@ -823,6 +823,13 @@ class AutoApplyManager:
                 and self.db.count_automated_applied_today() >= self._daily_cap()
             ):
                 return
+            if self.db.handled_by_another_run(run):
+                # The user asked for this job while another run of it was going; that run settled it.
+                self._safe_update_run(
+                    run["id"], status="cancelled", mark_finished=True,
+                    error_message="Not started: another run of this job finished while this one was waiting.",
+                )
+                continue
             job = self.db.get_job(int(run["job_id"]))
             cv_path = self._resolve_cv_path(job, cv_override=run["cv_used"]) if job else None
             if not job or not cv_path:

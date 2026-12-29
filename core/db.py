@@ -811,6 +811,23 @@ class JobDB:
             ).fetchone()
         return self.get_run(int(row["id"])) if row else None
 
+    def handled_by_another_run(self, run: dict[str, Any]) -> bool:
+        """True if another run of the same job ended as sent, skipped or maybe sent after `run` was created.
+
+        A run queued while the browser was busy must not apply to a job that was dealt with in the meantime.
+        """
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT 1 FROM automation_runs
+                WHERE job_id = ? AND id != ? AND finished_at != '' AND finished_at >= ?
+                  AND status IN ('applied', 'already_applied', 'skipped', 'paused_unverified')
+                LIMIT 1
+                """,
+                (run["job_id"], run["id"], run["started_at"]),
+            ).fetchone()
+        return row is not None
+
     def recover_interrupted_runs(self) -> int:
         """Settle runs left `queued`/`running` by a process that is gone.
 
