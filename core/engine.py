@@ -31,6 +31,8 @@ import time
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
+from core.jsonfile import atomic_write_json
+
 CLAUDE = "claude"
 ANTIGRAVITY = "antigravity"
 ENGINES = (CLAUDE, ANTIGRAVITY)
@@ -177,13 +179,6 @@ def agy_settings(browser: bool) -> dict[str, Any]:
     }
 
 
-def _write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.tmp")
-    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
-
-
 def guard_hooks(browser: bool) -> dict[str, Any]:
     command = " ".join(shlex.quote(part) for part in (sys.executable, "-I", str(GUARD_SCRIPT), "browser" if browser else "none"))
     return {
@@ -197,14 +192,14 @@ def write_agy_workspace(workspace: Path, browser_mcp: dict[str, Any] | None = No
     """Write the session's `.agents/` folder (guard hook, Playwright MCP server, settings). Returns the settings path."""
     agents = Path(workspace) / AGENTS_DIR
     agents.mkdir(parents=True, exist_ok=True)
-    _write_json(agents / "hooks.json", guard_hooks(browser=browser_mcp is not None))
+    atomic_write_json(agents / "hooks.json", guard_hooks(browser=browser_mcp is not None))
     mcp_path = agents / "mcp_config.json"
     if browser_mcp is not None:
-        _write_json(mcp_path, {"mcpServers": {PLAYWRIGHT_SERVER: browser_mcp}})
+        atomic_write_json(mcp_path, {"mcpServers": {PLAYWRIGHT_SERVER: browser_mcp}})
     elif mcp_path.exists():
         mcp_path.unlink()
     settings_path = agents / "agy_settings.json"
-    _write_json(settings_path, agy_settings(browser=browser_mcp is not None))
+    atomic_write_json(settings_path, agy_settings(browser=browser_mcp is not None))
     return settings_path
 
 
@@ -635,7 +630,7 @@ def save_engine_choice(config_dir: Path, ai_engine: Any, agy_model_name: Any = N
             current["agy_model"] = model
         else:
             current.pop("agy_model", None)
-    _write_json(path, current)
+    atomic_write_json(path, current)
     return current
 
 

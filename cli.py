@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 import sys
 import time
@@ -12,6 +11,7 @@ from typing import Any
 
 from core import engine as ai
 from core.auto_applier import AutoApplyManager
+from core.automation_config import read_automation_config
 from core.db import JobDB, VALID_RUN_STATUSES
 from core.harvester import harvest_all
 from core.mcp_config import launch_login_browser, preflight_check
@@ -27,27 +27,8 @@ def load_json(name: str) -> dict[str, Any]:
 
 
 def get_automation_cfg(profile: dict[str, Any]) -> dict[str, Any]:
-    raw = profile.get("automation") if isinstance(profile, dict) else {}
-    if not isinstance(raw, dict):
-        raw = {}
-    cfg: dict[str, Any] = dict(raw)
-    if "browser_executable" in raw and "preferred_browser" not in cfg:
-        cfg["preferred_browser"] = raw["browser_executable"]
-    if "cooldown_min_sec" in raw and "cooldown_min" not in cfg:
-        cfg["cooldown_min"] = raw["cooldown_min_sec"]
-    if "cooldown_max_sec" in raw and "cooldown_max" not in cfg:
-        cfg["cooldown_max"] = raw["cooldown_max_sec"]
-    if "claude_timeout_sec" in raw and "apply_timeout_seconds" not in cfg:
-        cfg["apply_timeout_seconds"] = raw["claude_timeout_sec"]
-    auto_file = CONFIG_DIR / "automation.json"
-    if auto_file.is_file():
-        try:
-            override = json.loads(auto_file.read_text(encoding="utf-8"))
-            if isinstance(override, dict):
-                cfg.update(override)
-        except Exception:
-            pass
-    return cfg
+    """The automation settings: the profile's `automation` block, then config/automation.json."""
+    return read_automation_config(profile, CONFIG_DIR)
 
 
 def build_auto_manager(db: JobDB) -> AutoApplyManager:

@@ -15,7 +15,8 @@ from typing import Any
 from urllib.parse import parse_qs, quote, urlparse
 
 from core import engine as ai
-from core.auto_applier import AutoApplyManager, _atomic_write_json
+from core.auto_applier import AutoApplyManager
+from core.automation_config import read_automation_config
 from core.claude_helper import (
     analyze_fit,
     claude_available,
@@ -26,6 +27,7 @@ from core.claude_helper import (
 )
 from core.db import JobDB
 from core.harvester import fetch_nato_posting, harvest_all
+from core.jsonfile import atomic_write_json
 from core.mcp_config import launch_login_browser
 from core.scorer import score_and_route
 from core.setup import (
@@ -109,35 +111,16 @@ class AppState:
         }
 
     def get_automation_cfg(self) -> dict[str, Any]:
-        raw = self.profile.get("automation") if isinstance(self.profile, dict) else {}
-        if not isinstance(raw, dict):
-            raw = {}
-        cfg: dict[str, Any] = dict(raw)
-        if "browser_executable" in raw and "preferred_browser" not in cfg:
-            cfg["preferred_browser"] = raw["browser_executable"]
-        if "cooldown_min_sec" in raw and "cooldown_min" not in cfg:
-            cfg["cooldown_min"] = raw["cooldown_min_sec"]
-        if "cooldown_max_sec" in raw and "cooldown_max" not in cfg:
-            cfg["cooldown_max"] = raw["cooldown_max_sec"]
-        if "claude_timeout_sec" in raw and "apply_timeout_seconds" not in cfg:
-            cfg["apply_timeout_seconds"] = raw["claude_timeout_sec"]
-        auto_file = CONFIG_DIR / "automation.json"
-        if auto_file.is_file():
-            try:
-                override = json.loads(auto_file.read_text(encoding="utf-8"))
-                if isinstance(override, dict):
-                    cfg.update(override)
-            except Exception:
-                pass
-        return cfg
+        """The automation settings: the profile's `automation` block, then config/automation.json."""
+        return read_automation_config(self.profile, CONFIG_DIR)
 
     def save_about_you(self, sent: dict[str, Any]) -> None:
         with self.auto.qa_file_lock:  # an answer may be saved by a running application
             self.reload_config()
             profile, qa_bank = save_about_you(self.profile, self.qa_bank, sent, CV_DIR)
             for name, data, previous in (("profile", profile, self.profile), ("qa_bank", qa_bank, self.qa_bank)):
-                _atomic_write_json(CONFIG_DIR / f"{name}.backup.json", previous)
-                _atomic_write_json(CONFIG_DIR / f"{name}.json", data)
+                atomic_write_json(CONFIG_DIR / f"{name}.backup.json", previous)
+                atomic_write_json(CONFIG_DIR / f"{name}.json", data)
         cvs_changed = any(profile.get(k) != self.profile.get(k) for k in ("cvs", "master_cv"))
         self.reload_config()
         if cvs_changed:

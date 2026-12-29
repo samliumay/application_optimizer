@@ -14,14 +14,15 @@ import re
 import shutil
 import signal
 import subprocess
-import tempfile
 import threading
 import time
 from typing import Any, Callable
 from urllib.parse import urljoin, urlsplit
 
 from core import engine as ai
+from core.automation_config import DEFAULT_AUTOMATION_CFG, with_defaults
 from core.engine import claude_limit_reset  # noqa: F401 - re-exported; it lived here before
+from core.jsonfile import atomic_write_json, read_json_object
 from core.mcp_config import (
     detect_cdp_endpoint,
     find_browser_executable,
@@ -54,21 +55,9 @@ from core.profile_sync import (
 from core.scorer import is_engineering_role, matches_own_title, score_and_route
 from core.setup import WANTED_MIN_SCORE, unwanted, wanted
 
-FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I | re.S)
+_atomic_write_json = atomic_write_json  # the old name, kept for imports from before the split
 
-DEFAULT_AUTOMATION_CFG: dict[str, Any] = {
-    "model": "sonnet",
-    "preferred_browser": "/usr/bin/brave",
-    "headless": False,
-    "max_per_day": 50,
-    "max_per_run": 50,
-    "cooldown_min": 35,
-    "cooldown_max": 65,
-    "apply_timeout_seconds": 420,
-    "discover_timeout_seconds": 240,
-    "default_mode": "draft_and_pause",
-    "default_engine": "playwright_mcp",
-}
+FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I | re.S)
 
 DEFAULT_AUTOPILOT: dict[str, Any] = {
     "enabled": False,
@@ -170,33 +159,6 @@ def parse_tagged_json(text: str, start_tag: str, end_tag: str) -> dict[str, Any]
     if isinstance(tail_obj, dict) and "status" in tail_obj:
         return tail_obj
     return None
-
-
-def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    content = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(content)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp_name, path)
-    except Exception:
-        try:
-            os.unlink(tmp_name)
-        except OSError:
-            pass
-        raise
-
-
-def _read_json_object(path: Path) -> dict[str, Any]:
-    """A JSON file holding an object, or {} if it is missing, broken or holds something else."""
-    try:
-        saved = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return saved if isinstance(saved, dict) else {}
 
 
 def _collect_screenshots(shot_dir: Path, reported: Any) -> list[str]:
@@ -487,7 +449,7 @@ class AutoApplyManager:
     def _save_autopilot(self, **changes: Any) -> None:
         with self._state_lock:
             self._autopilot.update(changes)
-            _atomic_write_json(self._autopilot_path, self._autopilot)
+            atomic_write_json(self._autopilot_path, self._autopilot)
 
     @staticmethod
     def _clean_autopilot_settings(raw: dict[str, Any]) -> dict[str, Any]:
@@ -892,25 +854,18 @@ class AutoApplyManager:
         return self._qa_bank_loader
 
     def _get_automation_cfg(self) -> dict[str, Any]:
-        cfg = dict(DEFAULT_AUTOMATION_CFG)
-        loaded: dict[str, Any] = {}
-        if callable(self._automation_cfg_loader):
+        """The automation settings from the loader (or config/automation.json), on top of the defaults."""
+        loader = self._automation_cfg_loader
+        if callable(loader):
             try:
-                loaded = self._automation_cfg_loader() or {}
+                loaded = loader() or {}
             except Exception:
                 loaded = {}
-        elif isinstance(self._automation_cfg_loader, dict):
-            loaded = self._automation_cfg_loader
+        elif isinstance(loader, dict):
+            loaded = loader
         else:
-            auto_path = self.root_dir / "config" / "automation.json"
-            if auto_path.is_file():
-                try:
-                    loaded = json.loads(auto_path.read_text(encoding="utf-8"))
-                except Exception:
-                    loaded = {}
-        if isinstance(loaded, dict):
-            cfg.update(loaded)
-        return cfg
+            loaded = read_json_object(self.root_dir / "config" / "automation.json")
+        return with_defaults(loaded)
 
     # ------------------------------------------------------------------
     # Desktop notifications (best-effort)
@@ -1230,7 +1185,7 @@ class AutoApplyManager:
                     "added_at": _now_iso(),
                 }
             )
-            _atomic_write_json(self.qa_bank_path, qa_data)
+            atomic_write_json(self.qa_bank_path, qa_data)
 
     def _skip_run(
         self, run_id: int, job: dict[str, Any], gate: str, detail: str, keep_job: bool = False
@@ -2138,7 +2093,7 @@ class AutoApplyManager:
     # Career pages the user added
     # ------------------------------------------------------------------
     def career_pages(self) -> list[dict[str, Any]]:
-        pages = _read_json_object(self._pages_path).get("pages")
+        pages = read_json_object(self._pages_path).get("pages")
         return [p for p in pages if isinstance(p, dict) and p.get("url")] if isinstance(pages, list) else []
 
     def _change_page(self, url: str, **changes: Any) -> None:
@@ -2148,7 +2103,7 @@ class AutoApplyManager:
             for page in pages:
                 if page["url"] == url:
                     page.update(changes)
-            _atomic_write_json(self._pages_path, {"pages": pages})
+            atomic_write_json(self._pages_path, {"pages": pages})
 
     def add_career_page(self, url: Any, apply_all: bool = False) -> dict[str, Any]:
         """Save a career page and read it now, or in the next round if the browser is busy."""
@@ -2165,13 +2120,13 @@ class AutoApplyManager:
                 page = {"url": clean, "read_at": 0, "found": 0, "new": 0, "message": ""}
                 pages.append(page)
             page["apply_all"] = bool(apply_all)
-            _atomic_write_json(self._pages_path, {"pages": pages})
+            atomic_write_json(self._pages_path, {"pages": pages})
         res = self.read_career_page_async(clean)
         return {"ok": True, "started": res["ok"], "note": "" if res["ok"] else res["error"]}
 
     def remove_career_page(self, url: str) -> dict[str, Any]:
         with self._pages_lock:
-            _atomic_write_json(self._pages_path, {"pages": [p for p in self.career_pages() if p["url"] != url]})
+            atomic_write_json(self._pages_path, {"pages": [p for p in self.career_pages() if p["url"] != url]})
         return {"ok": True}
 
     def read_career_page_async(self, url: str) -> dict[str, Any]:
@@ -2227,14 +2182,14 @@ class AutoApplyManager:
     # ------------------------------------------------------------------
     def site_profiles(self) -> dict[str, Any]:
         """The last check of each site, with what happened to every change."""
-        saved = _read_json_object(self._profiles_path)
+        saved = read_json_object(self._profiles_path)
         empty = {"checked_at": "", "status": "", "message": "", "changes": []}
         return {site: saved[site] if isinstance(saved.get(site), dict) and saved[site] else dict(empty) for site in SITES}
 
     def _save_site(self, site: str, **changes: Any) -> None:
         profiles = self.site_profiles()
         profiles[site].update(changes)
-        _atomic_write_json(self._profiles_path, profiles)
+        atomic_write_json(self._profiles_path, profiles)
 
     def profile_task_async(self, site: str, approved: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         """Check one site's profile, or with `approved` ({id, new}) enter those changes."""

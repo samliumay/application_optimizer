@@ -8,11 +8,11 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import tempfile
 from typing import Any
 import urllib.request
 
 from core import engine as ai
+from core.jsonfile import atomic_write_json
 
 DEFAULT_CDP_PORT = 9333
 
@@ -107,24 +107,6 @@ def is_profile_locked(profile_dir: Path) -> tuple[bool, str]:
     return True, "Browser profile SingletonLock is present."
 
 
-def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(data)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp_name, path)
-    except Exception:
-        try:
-            os.unlink(tmp_name)
-        except OSError:
-            pass
-        raise
-
-
 def detect_cdp_endpoint(port: int = DEFAULT_CDP_PORT, timeout: float = 0.5) -> str | None:
     """Return `http://127.0.0.1:<port>` if a live Chromium/Brave CDP endpoint responds."""
     url = f"http://127.0.0.1:{int(port)}/json/version"
@@ -191,7 +173,7 @@ def write_playwright_mcp_config(
     config_payload: dict[str, Any] = {"mcpServers": {"playwright": server}}
 
     config_path = get_mcp_config_path(Path(root_dir).resolve())
-    _atomic_write_json(config_path, config_payload)
+    atomic_write_json(config_path, config_payload)
     return config_path
 
 
