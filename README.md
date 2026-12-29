@@ -1,6 +1,14 @@
-# Application Optimizer
+<p align="center">
+  <img src="assets/giga.jpg" alt="Unemployment Solver Giga" width="320" />
+</p>
 
-A small side project I made for my own job search. It finds jobs, scores them against my profile, picks a CV and applies through a real browser with Claude Code or Antigravity. It is built for engineering jobs, mostly in Turkey (LinkedIn, Kariyer.net, Lever, Greenhouse, Ashby).
+<h1 align="center">Unemployment Solver Giga</h1>
+
+<p align="center">
+  <b>Clone the repo, drop in your CV, and apply to jobs across the world while sleeping like a giga.</b>
+</p>
+
+A side project I built for my own job search. It harvests engineering jobs, scores them against your profile, picks the right CV, and applies through a real browser using Claude Code or Antigravity (LinkedIn, Kariyer.net, Lever, Greenhouse, Ashby, and custom career pages).
 
 It works for me, on Linux. No promises beyond that.
 
@@ -14,8 +22,8 @@ It works for me, on Linux. No promises beyond that.
 You need Python 3.12+, Node.js, Brave, Chromium or Chrome, and one AI engine, signed in: [Claude Code](https://claude.com/claude-code) (`claude`) or [Antigravity](https://antigravity.google) (`agy`).
 
 ```bash
-git clone https://github.com/samliumay/application_optimizer.git
-cd application_optimizer
+git clone https://github.com/samliumay/unemployment_solver_giga.git
+cd unemployment_solver_giga
 python3 app.py
 ```
 
