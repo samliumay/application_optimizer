@@ -240,7 +240,8 @@ class TestTextHelper(EngineCase):
         self.install("agy", "claude")
         self.assertEqual(claude_helper._run_claude("PROMPT"), "claude says hi")
         (call,) = self.calls()
-        self.assertEqual(call["claude"], ["-p", "--model", "sonnet", "--tools", ""])
+        self.assertEqual(call["claude"], ["-p", "--model", "sonnet", "--tools", "", "--strict-mcp-config",
+                                          "--permission-mode", "dontAsk", "--no-session-persistence"])
         self.assertEqual(call["stdin"], "PROMPT")
 
     def test_agy_errors_are_raised(self) -> None:

@@ -192,5 +192,40 @@ class TestNoSecondApplicationFromTheQueue(ManagerCase):
         self.assertTrue(self.db.handled_by_another_run(again))
 
 
+class TestTextCallsHaveNoTools(unittest.TestCase):
+    """Bug: Claude Code text calls loaded the user's own MCP servers (and any tool rules they allow)."""
+
+    def run_text_call(self, which):
+        from core import claude_helper
+        from core import engine as ai
+
+        done = mock.Mock(returncode=0, stdout=" ok ", stderr="")
+        with mock.patch.object(ai, "current_config", return_value={"ai_engine": "claude"}), \
+                mock.patch("shutil.which", side_effect=which), \
+                mock.patch.object(claude_helper.subprocess, "run", return_value=done) as run:
+            self.assertEqual(claude_helper._run_claude("JOB TEXT"), "ok")
+        return run.call_args.args[0]
+
+    def test_no_mcp_servers_no_tools_nothing_saved(self) -> None:
+        cmd = self.run_text_call(lambda name: f"/bin/{name}")
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        self.assertIn("--strict-mcp-config", cmd)
+        self.assertNotIn("--mcp-config", cmd)
+        self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "dontAsk")
+        self.assertIn("--no-session-persistence", cmd)
+        self.assertNotIn("--allowedTools", cmd)
+
+    def test_claude_outside_path_is_found_like_the_browser_worker_finds_it(self) -> None:
+        from core import engine as ai
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fallback = Path(tmp) / "claude"
+            fallback.write_text("#!/bin/sh\n")
+            fallback.chmod(0o755)
+            with mock.patch.object(ai, "CLAUDE_FALLBACKS", (str(fallback),)):
+                cmd = self.run_text_call(lambda name: None)
+        self.assertEqual(cmd[0], str(fallback))
+
+
 if __name__ == "__main__":
     unittest.main()

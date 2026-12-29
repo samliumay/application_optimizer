@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 from typing import Any
 
@@ -12,7 +11,7 @@ from core import engine as ai
 
 
 def claude_available() -> bool:
-    return shutil.which("claude") is not None
+    return ai.find_binary(ai.CLAUDE) is not None
 
 
 def _run_claude(prompt: str, model: str = "sonnet", timeout: int = 90) -> str:
@@ -28,10 +27,13 @@ def _run_claude(prompt: str, model: str = "sonnet", timeout: int = 90) -> str:
 
 
 def _run_claude_code(prompt: str, model: str = "sonnet", timeout: int = 90) -> str:
-    claude_bin = shutil.which("claude")
+    claude_bin = ai.find_binary(ai.CLAUDE)
     if not claude_bin:
         raise RuntimeError("`claude` CLI not found in PATH. Install Claude Code or check PATH.")
 
+    # No tools at all: `--tools ""` removes the built-in ones, `--strict-mcp-config` without a config
+    # loads none of the user's own MCP servers, and `dontAsk` denies anything else. The job text and
+    # the CV are untrusted, so they must not be able to make this call do anything but answer.
     cmd = [
         claude_bin,
         "-p",
@@ -39,6 +41,10 @@ def _run_claude_code(prompt: str, model: str = "sonnet", timeout: int = 90) -> s
         model,
         "--tools",
         "",
+        "--strict-mcp-config",
+        "--permission-mode",
+        "dontAsk",
+        "--no-session-persistence",
     ]
     proc = subprocess.run(
         cmd,
