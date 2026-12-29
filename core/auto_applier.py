@@ -303,6 +303,10 @@ def _site_key(job: dict[str, Any]) -> str:
     return (urlsplit(job.get("url") or "").hostname or portal) if portal == "generic" else portal
 
 
+class WorkerStopped(RuntimeError):
+    """Stop was pressed before the browser worker started, so it was not started at all."""
+
+
 class _GateTracker:
     """Stops visiting a portal after it shows a login wall or CAPTCHA, and spots repeated failures."""
 
@@ -983,6 +987,14 @@ class AutoApplyManager:
                     pass
         return True
 
+    def _worker_started(self, proc: subprocess.Popen) -> None:
+        """Remember the worker so Stop can end it. A Stop that came while it was starting ends it now."""
+        with self._state_lock:
+            self._active_proc = proc
+            stopped = self._stop_event.is_set()
+        if stopped:
+            self._terminate_active_proc()
+
     def _run_claude_browser(
         self,
         prompt: str,
@@ -993,7 +1005,10 @@ class AutoApplyManager:
         """Run the browser worker on the AI engine from the settings, inside `_browser_lock`.
 
         The name is kept from when Claude Code was the only engine. Returns (exit code, final text, stderr).
+        Raises WorkerStopped if Stop was pressed while the run was being prepared.
         """
+        if self._stop_event.is_set():
+            raise WorkerStopped("Stopped before the browser worker started.")
         cfg = self._get_automation_cfg()
         if ai.choose(cfg) == ai.ANTIGRAVITY:
             return self._run_agy_browser(prompt, screenshot_dir, engine, timeout, cfg)
@@ -1087,8 +1102,7 @@ class AutoApplyManager:
             cwd=str(screenshot_dir),
             start_new_session=True,
         )
-        with self._state_lock:
-            self._active_proc = proc
+        self._worker_started(proc)
 
         try:
             stdout, stderr = proc.communicate(input=prompt, timeout=effective_timeout)
@@ -1147,15 +1161,11 @@ class AutoApplyManager:
                 violations.append(bad)
             return bool(bad)
 
-        def started(proc: subprocess.Popen) -> None:
-            with self._state_lock:
-                self._active_proc = proc
-
         try:
             # The workspace is this run's folder: Playwright reads and uploads only below it.
             rc, stdout, stderr, why = ai.run_streaming(
                 cmd, ai.agy_stdin(ai.AGY_BROWSER_PREAMBLE + prompt), screenshot_dir,
-                effective_timeout + 30, on_line=watch, on_start=started,
+                effective_timeout + 30, on_line=watch, on_start=self._worker_started,
             )
         finally:
             with self._state_lock:
@@ -1298,6 +1308,14 @@ class AutoApplyManager:
                     screenshot_dir=shot_dir,
                     engine=engine,
                 )
+            except WorkerStopped as exc:
+                # Nothing was sent, so the run goes back to where it was (like a used-up limit).
+                _clean_worker_files(shot_dir)
+                self._safe_update_run(
+                    run_id, status=on_limit, error_message=str(exc), mark_finished=on_limit == "cancelled"
+                )
+                self._set_event(f"Run #{run_id} was not started: {exc}")
+                return {"status": "cancelled", "error_message": str(exc), "run_id": run_id}
             except Exception as exc:
                 _clean_worker_files(shot_dir)
                 err_msg = str(exc)

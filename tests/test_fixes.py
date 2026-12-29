@@ -1,0 +1,156 @@
+"""Tests for the bugs fixed in the code review. Each class names the bug it guards against.
+
+    python3 -m unittest tests.test_fixes
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import signal
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from core import playbooks
+from core.auto_applier import AutoApplyManager
+from core.db import JobDB
+from core.playbooks import APPLY_RESULT_END, APPLY_RESULT_START
+
+
+def applied() -> str:
+    return f"{APPLY_RESULT_START}\n{json.dumps({'status': 'applied', 'steps': ['x']})}\n{APPLY_RESULT_END}"
+
+
+class FakeProc:
+    """A worker process that runs until it is killed or asked for its output."""
+
+    def __init__(self, stdout: str = "") -> None:
+        self.pid = 999991
+        self.returncode: int | None = None
+        self.stdout = stdout
+
+    def poll(self):
+        return self.returncode
+
+    def wait(self, timeout=None):
+        return self.returncode
+
+    def communicate(self, input=None, timeout=None):
+        self.returncode = -15 if self.returncode is None and self.stdout == "" else 0
+        return self.stdout, ""
+
+
+class ManagerCase(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "data").mkdir()
+        self.cv = self.root / "CV.pdf"
+        self.cv.write_bytes(b"%PDF-1.4")
+        self.db = JobDB(self.root / "data" / "applications.db")
+        self.cfg: dict = {"max_per_day": 10}
+        self.mgr = AutoApplyManager(self.root, self.db, {"master_cv": str(self.cv)}, {}, lambda: self.cfg, self.root / "qa.json")
+        self.addCleanup(self.mgr.shutdown)
+        for patcher in (
+            mock.patch.object(AutoApplyManager, "_notify_desktop"),
+            mock.patch.object(AutoApplyManager, "_browser_problem", return_value=""),
+            mock.patch("core.auto_applier.detect_cdp_endpoint", return_value=None),
+            mock.patch("core.auto_applier.is_profile_locked", return_value=(False, "")),
+            mock.patch("core.auto_applier.find_browser_executable", return_value="/usr/bin/brave"),
+            mock.patch("core.auto_applier.shutil.which", return_value="/usr/bin/claude"),
+            mock.patch("core.auto_applier.random.uniform", return_value=0.01),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def job(self, company: str = "Firm", url: str = "https://firm.com/jobs/1") -> int:
+        self.db.upsert_jobs([{"external_id": f"x:{company}", "company": company, "title": "Engineer", "ats": "lever",
+                              "url": url, "score": 90, "cv_path": str(self.cv)}])
+        return next(j["id"] for j in self.db.list_jobs(status="all") if j["company"] == company)
+
+    def idle(self) -> None:
+        end = time.monotonic() + 8
+        while time.monotonic() < end and self.mgr.get_status()["running"]:
+            time.sleep(0.01)
+        self.assertFalse(self.mgr.get_status()["running"])
+
+
+class TestStopBeforeTheWorkerStarts(ManagerCase):
+    """Bug: Stop pressed while a run was being prepared did not stop it, so an auto-submit could still go out."""
+
+    def stop_while_preparing(self):
+        real = playbooks.build_apply_prompt
+
+        def build(**kw):
+            self.mgr.stop_queue(force=True)
+            return real(**kw)
+
+        return mock.patch("core.auto_applier.build_apply_prompt", side_effect=build)
+
+    def test_a_new_run_is_cancelled_and_nothing_starts(self) -> None:
+        job = self.job()
+        with self.stop_while_preparing(), mock.patch("core.auto_applier.subprocess.Popen") as popen:
+            self.assertTrue(self.mgr.apply_single_async(job, mode="auto_submit")["ok"])
+            self.idle()
+        popen.assert_not_called()
+        (run,) = self.db.list_runs()
+        self.assertEqual((run["status"], run["error_message"]), ("cancelled", "Stopped before the browser worker started."))
+        self.assertEqual(self.db.get_job(job)["status"], "new")
+
+    def test_a_run_waiting_for_the_user_stays_waiting(self) -> None:
+        job = self.job()
+        run = self.db.create_run(job, "lever", "draft_and_pause", cv_used=str(self.cv))["id"]
+        self.db.update_run(run, status="paused_question", question_needed="Q")
+        with self.stop_while_preparing(), mock.patch("core.auto_applier.subprocess.Popen") as popen:
+            self.assertTrue(self.mgr.resume_run(run, "42", save_to_qa=False)["ok"])
+            self.idle()
+        popen.assert_not_called()
+        self.assertEqual(self.db.get_run(run)["status"], "paused_question")
+
+    def test_a_stop_that_lands_while_the_process_starts_ends_it(self) -> None:
+        job = self.job()
+        procs: list[FakeProc] = []
+
+        def popen(cmd, **kw):
+            self.mgr.stop_queue(force=True)  # nothing to kill yet: the process is not registered
+            procs.append(FakeProc())
+            return procs[-1]
+
+        with mock.patch("core.auto_applier.subprocess.Popen", side_effect=popen), \
+                mock.patch("core.auto_applier.os.killpg") as killpg:
+            self.assertTrue(self.mgr.apply_single_async(job, mode="auto_submit")["ok"])
+            self.idle()
+        killpg.assert_any_call(999991, signal.SIGTERM)
+        self.assertEqual(self.db.get_job(job)["status"], "new")
+
+    def test_a_graceful_stop_lets_a_running_worker_finish(self) -> None:
+        job = self.job()
+        started, release = threading.Event(), threading.Event()
+
+        class Slow(FakeProc):
+            def communicate(self, input=None, timeout=None):
+                started.set()
+                release.wait(5)
+                self.returncode = 0
+                return applied(), ""
+
+        with mock.patch("core.auto_applier.subprocess.Popen", side_effect=lambda cmd, **kw: Slow()), \
+                mock.patch("core.auto_applier.os.killpg") as killpg:
+            self.assertTrue(self.mgr.apply_single_async(job, mode="auto_submit")["ok"])
+            self.assertTrue(started.wait(5))
+            self.mgr.stop_queue(force=False)
+            release.set()
+            self.idle()
+        killpg.assert_not_called()
+        self.assertEqual(self.db.list_runs()[0]["status"], "applied")
+
+
+if __name__ == "__main__":
+    unittest.main()
