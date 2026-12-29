@@ -226,7 +226,11 @@ def launch_login_browser(
             "error": "No Brave/Chromium browser executable found on this machine.",
         }
 
-    target_urls = [u.strip() for u in (urls or list(DEFAULT_LOGIN_URLS)) if u and u.strip()]
+    # Only web addresses: anything else (such as "--gpu-launcher=...") would reach the browser as a switch.
+    target_urls = [
+        u.strip() for u in (urls or list(DEFAULT_LOGIN_URLS))
+        if isinstance(u, str) and u.strip().lower().startswith(("http://", "https://"))
+    ]
     if not target_urls:
         target_urls = list(DEFAULT_LOGIN_URLS)
 

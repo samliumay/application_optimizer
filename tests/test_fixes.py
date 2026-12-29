@@ -290,5 +290,25 @@ class TestRequestBodyMustBeAnObject(unittest.TestCase):
                     self.assertEqual((err.code, json.loads(err.read())["error"]), (400, "The request body must be a JSON object."))
 
 
+class TestLoginBrowserTakesOnlyWebAddresses(unittest.TestCase):
+    """Bug: the login browser passed any "URL" it was given straight to the browser, so "--switch=..." became a switch."""
+
+    def test_switches_and_other_schemes_are_dropped(self) -> None:
+        from core import mcp_config
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(mcp_config, "find_browser_executable", return_value="/usr/bin/brave"), \
+                mock.patch.object(mcp_config.subprocess, "Popen") as popen:
+            popen.return_value.pid = 4242
+            res = mcp_config.launch_login_browser(
+                Path(tmp), urls=["--gpu-launcher=/bin/sh", " https://www.linkedin.com/login ", "file:///etc/passwd", 7,
+                                 "javascript:alert(1)", "HTTP://x.com"])
+            self.assertEqual(res["urls"], ["https://www.linkedin.com/login", "HTTP://x.com"])
+            cmd = popen.call_args.args[0]
+            self.assertFalse([part for part in cmd if "gpu-launcher" in part or part.startswith(("file:", "javascript:"))])
+            res = mcp_config.launch_login_browser(Path(tmp), urls=["--only-a-switch"])
+            self.assertEqual(res["urls"], list(mcp_config.DEFAULT_LOGIN_URLS))
+
+
 if __name__ == "__main__":
     unittest.main()
