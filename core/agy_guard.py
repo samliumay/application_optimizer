@@ -17,6 +17,7 @@ BLOCKED_PLAYWRIGHT_TOOLS = {"browser_run_code_unsafe"}
 
 
 def decide(payload: object, mode: str) -> dict[str, str]:
+    """The hook answer for one tool call: allow only call_mcp_tool on the playwright server in browser mode, deny everything else."""
     call = payload.get("toolCall") if isinstance(payload, dict) else None
     call = call if isinstance(call, dict) else {}
     args = call.get("args") if isinstance(call.get("args"), dict) else {}
@@ -38,6 +39,7 @@ def decide(payload: object, mode: str) -> dict[str, str]:
 
 
 def main() -> None:
+    """Read the payload from stdin and print the decision. Anything that goes wrong is a deny."""
     mode = sys.argv[1] if len(sys.argv) > 1 else "none"
     try:
         payload = json.loads(sys.stdin.read() or "{}")

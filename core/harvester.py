@@ -25,6 +25,7 @@ BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Ge
 
 
 def strip_html(raw: str) -> str:
+    """Plain text from an HTML fragment: tags removed, entities decoded, spaces squeezed."""
     if not raw:
         return ""
     text = html.unescape(raw)
@@ -382,6 +383,7 @@ def _score_list(raw_jobs: list[dict[str, Any]], profile: dict[str, Any], min_sco
 
 
 def harvest_board(board: dict[str, Any], profile: dict[str, Any], min_score: int = 38) -> tuple[str, list[dict[str, Any]], str | None]:
+    """Fetch and score one configured source. Returns (name, matching jobs, error message or None)."""
     ats = board.get("ats")
     try:
         if ats == "lever":

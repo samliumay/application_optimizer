@@ -230,6 +230,7 @@ TRACK_KEYWORDS: dict[str, list[tuple[str, int]]] = {
 
 
 def is_engineering_role(title: str) -> bool:
+    """True if the title looks like an engineering job and not one of the excluded kinds (sales, HR, ...)."""
     if NON_ENG_TITLE_PATTERNS.search(title):
         return False
     return bool(ENG_TITLE_CUES.search(title))
@@ -249,6 +250,7 @@ def same_title(title: str, wanted: str) -> bool:
 
 
 def matches_own_title(title: str, profile: dict[str, Any]) -> bool:
+    """True if the title is one of the job titles the user listed under About you."""
     return any(same_title(title, t) for t in (profile.get("guidance") or {}).get("search_titles") or [])
 
 

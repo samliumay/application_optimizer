@@ -33,6 +33,7 @@ def load_config(config_dir: Path, name: str) -> dict[str, Any]:
 
 
 def is_example(profile: dict[str, Any]) -> bool:
+    """True while the profile is still the example person (no email, or an @example.com one)."""
     email = str((profile.get("identity") or {}).get("email") or "").strip().lower()
     return not email or email.endswith("@example.com")
 
@@ -42,6 +43,7 @@ def _full(path: Any) -> str:
 
 
 def configured_cvs(profile: dict[str, Any]) -> list[str]:
+    """Every CV path the profile names (master CV and the routed ones), without repeats."""
     paths = [profile.get("master_cv")]
     for tracks in (profile.get("cvs") or {}).values():
         paths.extend(tracks.values())
@@ -67,6 +69,7 @@ def list_cvs(profile: dict[str, Any], cv_dir: Path) -> list[str]:
 
 
 def store_cv(cv_dir: Path, name: str, data: str) -> Path:
+    """Save an uploaded CV (base64 PDF) under `cv_dir` and return its path. ValueError if it is not a PDF or too big."""
     try:
         content = base64.b64decode(data, validate=True)
     except (binascii.Error, ValueError):
@@ -88,6 +91,7 @@ def store_cv(cv_dir: Path, name: str, data: str) -> Path:
 
 
 def cv_text(path: str | Path) -> str:
+    """The text of a PDF CV, read with pdftotext. ValueError if nothing could be read."""
     tool = shutil.which("pdftotext")
     if not tool:
         raise ValueError("Reading a CV needs `pdftotext` (package poppler or poppler-utils). You can also type your details in.")

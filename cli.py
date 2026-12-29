@@ -427,6 +427,7 @@ COMMANDS: dict[str, Callable[[argparse.Namespace, JobDB], None]] = {
 
 
 def main() -> None:
+    """Parse the command line and run the command."""
     parser = argparse.ArgumentParser(description="Application Optimizer CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
 

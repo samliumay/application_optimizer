@@ -74,6 +74,7 @@ def set_config_source(source: Callable[[], dict[str, Any]] | None) -> None:
 
 
 def current_config() -> dict[str, Any]:
+    """The automation settings from the source set with set_config_source, or {}."""
     if _config_source is None:
         return {}
     try:
@@ -106,6 +107,7 @@ AGY_FALLBACKS: tuple[str, ...] = (
 
 
 def find_binary(engine: str) -> str | None:
+    """The path of the engine command (claude or agy), also outside PATH, or None."""
     engine = normalize(engine)
     if engine not in ENGINES:
         return None
@@ -181,6 +183,7 @@ def agy_settings(browser: bool) -> dict[str, Any]:
 
 
 def guard_hooks(browser: bool) -> dict[str, Any]:
+    """The .agents/hooks.json content that runs core/agy_guard.py before every tool call."""
     command = " ".join(shlex.quote(part) for part in (sys.executable, "-I", str(GUARD_SCRIPT), "browser" if browser else "none"))
     return {
         "application-optimizer-guard": {
@@ -205,6 +208,7 @@ def write_agy_workspace(workspace: Path, browser_mcp: dict[str, Any] | None = No
 
 
 def remove_agy_workspace(workspace: Path) -> None:
+    """Delete the session folder .agents/ after a run."""
     shutil.rmtree(Path(workspace) / AGENTS_DIR, ignore_errors=True)
 
 
@@ -223,6 +227,7 @@ def agy_command(agy_bin: str, model: str, settings_path: Path, timeout: int) -> 
 
 
 def agy_stdin(prompt: str) -> str:
+    """The prompt as the single stream-json message agy reads from stdin."""
     return json.dumps({"event": "user", "message": {"content": prompt}}, ensure_ascii=False) + "\n"
 
 
@@ -231,6 +236,7 @@ def agy_stdin(prompt: str) -> str:
 # ----------------------------------------------------------------------
 @dataclass
 class AgyResult:
+    """What one agy run reported: final text, status, error, conversation id and forbidden tools that ran."""
     text: str = ""
     status: str = ""
     error: str = ""
@@ -243,6 +249,7 @@ class AgyResult:
 
 
 def tool_allowed(name: str, params: Any, browser: bool) -> bool:
+    """True only for call_mcp_tool on the playwright server (and not a blocked tool), and only in a browser session."""
     if not browser or name != "call_mcp_tool" or not isinstance(params, dict):
         return False
     tool = str(params.get("ToolName") or "")
@@ -594,6 +601,7 @@ def agy_limit_reset(
 
 
 def agy_usage_text(agy_bin: str | None = None, timeout: float = 20) -> str:
+    """The output of `agy usage`, or an empty string if it cannot be read."""
     agy_bin = agy_bin or find_binary(ANTIGRAVITY)
     if not agy_bin:
         return ""

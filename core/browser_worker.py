@@ -52,6 +52,7 @@ class ProcessSlot:
         self._proc: subprocess.Popen | None = None
 
     def started(self, proc: subprocess.Popen) -> None:
+        """Remember a worker that has just started. If Stop was pressed meanwhile, end it now."""
         with self._lock:
             self._proc = proc
             stopped = self._stop_event.is_set()

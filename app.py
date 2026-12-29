@@ -143,6 +143,7 @@ class AppState:
             self.db.reroute_cvs(profile["cvs"], profile["master_cv"])
 
     def reload_qa_bank(self) -> None:
+        """Read the Q&A bank again (a run may just have saved an answer to it)."""
         self.qa_bank = load_json("qa_bank.json")
 
     def reload_config(self) -> None:

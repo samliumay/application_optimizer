@@ -64,6 +64,7 @@ class CareerPageStore:
         return [p for p in pages if isinstance(p, dict) and p.get("url")] if isinstance(pages, list) else []
 
     def find(self, url: str) -> dict[str, Any] | None:
+        """The saved page with exactly this address, or None."""
         return next((p for p in self.all() if p["url"] == url), None)
 
     def save(self, url: str, apply_all: bool) -> str:
@@ -90,6 +91,7 @@ class CareerPageStore:
             self._write(pages)
 
     def remove(self, url: str) -> None:
+        """Forget a saved page (no error if it is not saved)."""
         with self._lock:
             self._write([p for p in self.all() if p["url"] != url])
 
