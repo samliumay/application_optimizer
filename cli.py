@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Command-line utility for harvesting jobs, running the browser Auto-Applier (Claude Code or Antigravity), and managing runs."""
+"""The command line: search for jobs, run the browser worker (Claude Code or Antigravity) and look at runs.
+
+    python3 cli.py --help
+
+It uses the same files as the web app (config/, data/) and the same AutoApplyManager. A lock file keeps
+the CLI and the web app from using the browser at the same time.
+"""
 
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 import sys
 import time
-from typing import Any
+from typing import Any, Callable
 
 from core import engine as ai
 from core.auto_applier import AutoApplyManager
+from core.automation_config import read_automation_config
 from core.db import JobDB, VALID_RUN_STATUSES
 from core.harvester import harvest_all
 from core.mcp_config import launch_login_browser, preflight_check
@@ -23,34 +29,17 @@ DB_PATH = ROOT_DIR / "data" / "applications.db"
 
 
 def load_json(name: str) -> dict[str, Any]:
+    """A config file from config/ (created from its .example.json on a new installation)."""
     return load_config(CONFIG_DIR, name)
 
 
 def get_automation_cfg(profile: dict[str, Any]) -> dict[str, Any]:
-    raw = profile.get("automation") if isinstance(profile, dict) else {}
-    if not isinstance(raw, dict):
-        raw = {}
-    cfg: dict[str, Any] = dict(raw)
-    if "browser_executable" in raw and "preferred_browser" not in cfg:
-        cfg["preferred_browser"] = raw["browser_executable"]
-    if "cooldown_min_sec" in raw and "cooldown_min" not in cfg:
-        cfg["cooldown_min"] = raw["cooldown_min_sec"]
-    if "cooldown_max_sec" in raw and "cooldown_max" not in cfg:
-        cfg["cooldown_max"] = raw["cooldown_max_sec"]
-    if "claude_timeout_sec" in raw and "apply_timeout_seconds" not in cfg:
-        cfg["apply_timeout_seconds"] = raw["claude_timeout_sec"]
-    auto_file = CONFIG_DIR / "automation.json"
-    if auto_file.is_file():
-        try:
-            override = json.loads(auto_file.read_text(encoding="utf-8"))
-            if isinstance(override, dict):
-                cfg.update(override)
-        except Exception:
-            pass
-    return cfg
+    """The automation settings: the profile's `automation` block, then config/automation.json."""
+    return read_automation_config(profile, CONFIG_DIR)
 
 
 def build_auto_manager(db: JobDB) -> AutoApplyManager:
+    """The manager, reading the config files again on every use (no autopilot steps from the web app)."""
     return AutoApplyManager(
         root_dir=ROOT_DIR,
         db=db,
@@ -91,6 +80,7 @@ def _print_runs_table(runs: list[dict[str, Any]]) -> None:
 
 
 def cmd_engine(args: argparse.Namespace) -> None:
+    """Show the AI engine, or choose it (and the Antigravity model) and then show it."""
     if args.choice is not None or args.model is not None:
         choice = "" if args.choice in (None, "auto") else args.choice
         if args.choice is None:
@@ -111,10 +101,11 @@ def cmd_engine(args: argparse.Namespace) -> None:
 
 
 def cmd_preflight(db: JobDB) -> None:
+    """Check everything the browser worker needs. Exits with 1 if something is missing."""
     profile = load_json("profile.json")
     cfg = get_automation_cfg(profile)
     preferred = str(cfg.get("preferred_browser") or "/usr/bin/brave")
-    max_per_day = int(cfg.get("max_per_day") or 25)
+    max_per_day = build_auto_manager(db).daily_cap()  # the limit auto-apply really uses
     pf = preflight_check(ROOT_DIR, profile, preferred_browser=preferred, automation_cfg=cfg)
     applied_today = db.count_automated_applied_today()
     paused = db.list_paused_runs()
@@ -156,6 +147,7 @@ def cmd_preflight(db: JobDB) -> None:
 
 
 def cmd_browser_login(args: argparse.Namespace) -> None:
+    """Open the app's own browser profile so the user can sign in to the job sites once."""
     profile = load_json("profile.json")
     cfg = get_automation_cfg(profile)
     preferred = str(cfg.get("preferred_browser") or "/usr/bin/brave")
@@ -177,6 +169,7 @@ def cmd_browser_login(args: argparse.Namespace) -> None:
 
 
 def cmd_discover(args: argparse.Namespace, db: JobDB) -> None:
+    """Search LinkedIn or Kariyer.net in the signed-in browser and store what it finds."""
     companies = load_json("companies.json")
     mgr = build_auto_manager(db)
     portal = args.portal.strip().lower()
@@ -235,6 +228,7 @@ def cmd_discover(args: argparse.Namespace, db: JobDB) -> None:
 
 
 def cmd_apply(args: argparse.Namespace, db: JobDB) -> None:
+    """Apply to one job and follow it until it ends. Ctrl+C stops the worker."""
     problem = setup_problem(load_json("profile.json"))
     if problem:
         print(f"ERROR: {problem} Run `python3 app.py` and open the page.", file=sys.stderr)
@@ -305,6 +299,7 @@ def cmd_apply(args: argparse.Namespace, db: JobDB) -> None:
 
 
 def cmd_auto_apply(args: argparse.Namespace, db: JobDB) -> None:
+    """Apply to the best matching jobs one after another. Ctrl+C once stops after the current job, twice at once."""
     problem = setup_problem(load_json("profile.json"))
     if problem:
         print(f"ERROR: {problem} Run `python3 app.py` and open the page.", file=sys.stderr)
@@ -370,6 +365,7 @@ def cmd_auto_apply(args: argparse.Namespace, db: JobDB) -> None:
 
 
 def cmd_runs(args: argparse.Namespace, db: JobDB) -> None:
+    """List recent runs."""
     st_filter = (args.status or "all").strip().lower()
     if st_filter == "paused":
         runs = db.list_paused_runs()[: args.limit]
@@ -384,7 +380,54 @@ def cmd_runs(args: argparse.Namespace, db: JobDB) -> None:
     _print_runs_table(runs)
 
 
+def cmd_harvest(args: argparse.Namespace, db: JobDB) -> None:
+    """Search every configured source (no browser needed) and store the matches."""
+    profile = load_json("profile.json")
+    companies = with_own_searches(load_json("companies.json"), profile)
+    res = harvest_all(companies, profile, mode=args.mode, min_score=args.min_score)
+    up = db.upsert_jobs(res["jobs"])
+    print(f"Harvested {res['count']} matching jobs | inserted={up['inserted']} updated={up['updated']}")
+    if res["errors"]:
+        print("Errors:", res["errors"])
+    print("Stats:", db.stats())
+
+
+def cmd_top(args: argparse.Namespace, db: JobDB) -> None:
+    """Print the best-scoring jobs."""
+    for j in db.list_jobs(region=args.region, track=args.track, limit=args.limit):
+        cv_name = Path(j["cv_path"]).name if j["cv_path"] else "-"
+        print(f"#{j['id']:4d} [{j['score']:3d}] ({j['track']:9s}) {j['company'][:16]:16s} | {j['title'][:44]:44s} | {j['location'][:22]:22s} | {cv_name}")
+
+
+def cmd_export(args: argparse.Namespace, db: JobDB) -> None:
+    """Write the job tracker to data/applications_export.csv."""
+    out = ROOT_DIR / "data" / "applications_export.csv"
+    out.write_text(db.export_csv(), encoding="utf-8")
+    print(f"Exported to {out}")
+
+
+def cmd_clear_history(args: argparse.Namespace, db: JobDB) -> None:
+    """Delete finished run records and their screenshots."""
+    print(f"Removed {build_auto_manager(db).clear_history()} run record(s).")
+
+
+# Every command except `engine`, which needs no database.
+COMMANDS: dict[str, Callable[[argparse.Namespace, JobDB], None]] = {
+    "harvest": cmd_harvest,
+    "top": cmd_top,
+    "export": cmd_export,
+    "preflight": lambda args, db: cmd_preflight(db),
+    "browser-login": lambda args, db: cmd_browser_login(args),
+    "discover": cmd_discover,
+    "apply": cmd_apply,
+    "auto-apply": cmd_auto_apply,
+    "runs": cmd_runs,
+    "clear-history": cmd_clear_history,
+}
+
+
 def main() -> None:
+    """Parse the command line and run the command."""
     parser = argparse.ArgumentParser(description="Application Optimizer CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -446,47 +489,7 @@ def main() -> None:
         return
     db = JobDB(DB_PATH)
 
-    if args.cmd == "harvest":
-        profile = load_json("profile.json")
-        companies = with_own_searches(load_json("companies.json"), profile)
-        res = harvest_all(companies, profile, mode=args.mode, min_score=args.min_score)
-        up = db.upsert_jobs(res["jobs"])
-        print(f"Harvested {res['count']} matching jobs | inserted={up['inserted']} updated={up['updated']}")
-        if res["errors"]:
-            print("Errors:", res["errors"])
-        print("Stats:", db.stats())
-
-    elif args.cmd == "top":
-        jobs = db.list_jobs(region=args.region, track=args.track, limit=args.limit)
-        for j in jobs:
-            cv_name = Path(j["cv_path"]).name if j["cv_path"] else "-"
-            print(f"#{j['id']:4d} [{j['score']:3d}] ({j['track']:9s}) {j['company'][:16]:16s} | {j['title'][:44]:44s} | {j['location'][:22]:22s} | {cv_name}")
-
-    elif args.cmd == "export":
-        out = ROOT_DIR / "data" / "applications_export.csv"
-        out.write_text(db.export_csv(), encoding="utf-8")
-        print(f"Exported to {out}")
-
-    elif args.cmd == "preflight":
-        cmd_preflight(db)
-
-    elif args.cmd == "browser-login":
-        cmd_browser_login(args)
-
-    elif args.cmd == "discover":
-        cmd_discover(args, db)
-
-    elif args.cmd == "apply":
-        cmd_apply(args, db)
-
-    elif args.cmd == "auto-apply":
-        cmd_auto_apply(args, db)
-
-    elif args.cmd == "clear-history":
-        print(f"Removed {build_auto_manager(db).clear_history()} run record(s).")
-
-    elif args.cmd == "runs":
-        cmd_runs(args, db)
+    COMMANDS[args.cmd](args, db)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,8 @@
-"""SQLite storage for Application Optimizer."""
+"""SQLite storage: the jobs, and the automation runs that applied to them (data/applications.db).
+
+The schema is created on first use and grows by ALTER TABLE ADD COLUMN, so old databases keep working.
+All timestamps are UTC ISO strings, which sort and compare as text.
+"""
 
 from __future__ import annotations
 
@@ -91,11 +95,18 @@ EASY_APPLY_TAG = "[Easy Apply]"
 
 
 def is_easy_apply(job: Any) -> bool:
+    """True for a LinkedIn job that can be applied to inside LinkedIn."""
     return job["ats"] == "linkedin" and job["description"].startswith(EASY_APPLY_TAG)
 
 
 def is_turkey_job(job: Any) -> bool:
+    """True for a job in Turkey (every Kariyer.net and Baykar job is)."""
     return job["ats"] in ("kariyer", "baykar") or bool(TURKEY_RE.search(_fold(job["location"])))
+
+
+# The SQL behind the dashboard's Turkey and NATO filters and counts (the list and the counts must agree).
+TURKEY_SQL = "(lower(location) LIKE '%turkey%' OR lower(location) LIKE '%türkiye%' OR lower(location) LIKE '%ankara%' OR lower(location) LIKE '%istanbul%' OR lower(location) LIKE '%izmir%')"
+NATO_SQL = "(region = 'NATO' OR tier = 'nato' OR ats = 'nato_unjobnet')"
 
 
 def _local_midnight_iso() -> str:
@@ -105,6 +116,7 @@ def _local_midnight_iso() -> str:
 
 
 class JobDB:
+    """The SQLite database in data/applications.db: jobs, and the automation runs that applied to them. Each call opens its own connection, so any thread may use it."""
     def __init__(self, db_path: Path):
         self.db_path = db_path
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -199,6 +211,7 @@ class JobDB:
                 conn.execute("ALTER TABLE automation_runs ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
 
     def upsert_jobs(self, jobs: list[dict[str, Any]]) -> dict[str, int]:
+        """Insert new jobs and refresh known ones (matched by external_id). The user's status, notes and texts are kept."""
         now = _now_iso()
         inserted = 0
         updated = 0
@@ -274,6 +287,7 @@ class JobDB:
         search: str = "",
         limit: int = 200,
     ) -> list[dict[str, Any]]:
+        """Jobs filtered for the job list, best first. status "" hides skipped jobs; "all" shows them."""
         clauses = ["score >= ?"]
         params: list[Any] = [min_score]
 
@@ -289,9 +303,9 @@ class JobDB:
 
         if region and region != "all":
             if region == "TR":
-                clauses.append("(lower(location) LIKE '%turkey%' OR lower(location) LIKE '%türkiye%' OR lower(location) LIKE '%ankara%' OR lower(location) LIKE '%istanbul%' OR lower(location) LIKE '%izmir%')")
+                clauses.append(TURKEY_SQL)
             elif region == "NATO":
-                clauses.append("(region = 'NATO' OR tier = 'nato' OR ats = 'nato_unjobnet')")
+                clauses.append(NATO_SQL)
             elif region == "EMEA":
                 clauses.append("(region IN ('EU', 'TR', 'NATO') OR lower(location) LIKE '%europe%' OR lower(location) LIKE '%emea%' OR lower(location) LIKE '%remote%')")
             else:
@@ -324,6 +338,7 @@ class JobDB:
         return [self._row_to_dict(r) for r in rows]
 
     def get_job(self, job_id: int) -> dict[str, Any] | None:
+        """One job, or None."""
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
         return self._row_to_dict(row) if row else None
@@ -341,6 +356,7 @@ class JobDB:
         interview_at: str | None = None,
         cv_advice: str | None = None,
     ) -> dict[str, Any] | None:
+        """Change some fields of a job. Setting any status also takes the job off the Apply yourself list."""
         now = _now_iso()
         sets = ["updated_at = ?"]
         params: list[Any] = [now]
@@ -484,14 +500,15 @@ class JobDB:
         }
 
     def stats(self) -> dict[str, Any]:
+        """Counts for the dashboard."""
         with self._connect() as conn:
             total = conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
             high_match = conn.execute("SELECT COUNT(*) FROM jobs WHERE score >= 65 AND status NOT IN ('skipped','rejected')").fetchone()[0]
             tr_count = conn.execute(
-                "SELECT COUNT(*) FROM jobs WHERE (lower(location) LIKE '%turkey%' OR lower(location) LIKE '%türkiye%' OR lower(location) LIKE '%ankara%' OR lower(location) LIKE '%istanbul%' OR lower(location) LIKE '%izmir%') AND status != 'skipped'"
+                f"SELECT COUNT(*) FROM jobs WHERE {TURKEY_SQL} AND status != 'skipped'"
             ).fetchone()[0]
             nato_count = conn.execute(
-                "SELECT COUNT(*) FROM jobs WHERE (region = 'NATO' OR tier = 'nato' OR ats = 'nato_unjobnet') AND status != 'skipped'"
+                f"SELECT COUNT(*) FROM jobs WHERE {NATO_SQL} AND status != 'skipped'"
             ).fetchone()[0]
             by_status = {
                 r["status"]: r["cnt"]
@@ -529,6 +546,7 @@ class JobDB:
         engine: str = "playwright_mcp",
         cv_used: str = "",
     ) -> dict[str, Any]:
+        """A new run for a job, in status queued."""
         now = _now_iso()
         with self._connect() as conn:
             cur = conn.execute(
@@ -559,6 +577,7 @@ class JobDB:
         mode: str | None = None,
         mark_finished: bool = False,
     ) -> dict[str, Any] | None:
+        """Change some fields of a run. ValueError on an unknown status."""
         sets: list[str] = []
         params: list[Any] = []
 
@@ -617,6 +636,7 @@ class JobDB:
         return self.get_run(run_id)
 
     def get_run(self, run_id: int) -> dict[str, Any] | None:
+        """One run with its job's company, title and address, or None."""
         with self._connect() as conn:
             row = conn.execute(
                 """
@@ -630,6 +650,7 @@ class JobDB:
         return self._run_row_to_dict(row) if row else None
 
     def list_runs(self, status: str = "", limit: int = 50) -> list[dict[str, Any]]:
+        """Recent runs, newest first, without their raw output."""
         clauses: list[str] = ["r.archived = 0"]
         params: list[Any] = []
         if status and status != "all":
@@ -653,6 +674,7 @@ class JobDB:
         return [self._run_row_to_dict(r, with_raw=False) for r in rows]
 
     def list_paused_runs(self) -> list[dict[str, Any]]:
+        """Runs waiting for the user (the Needs you list)."""
         placeholders = ",".join("?" for _ in PAUSED_RUN_STATUSES)
         sql = f"""
             SELECT r.*, j.company, j.title, j.url, j.location, j.ats
@@ -666,6 +688,7 @@ class JobDB:
         return [self._run_row_to_dict(r, with_raw=False) for r in rows]
 
     def count_automated_applied_today(self) -> int:
+        """Applications sent today (local time), which the daily limit counts."""
         with self._connect() as conn:
             return int(
                 conn.execute(
@@ -805,11 +828,29 @@ class JobDB:
         return picked
 
     def next_queued_run(self) -> dict[str, Any] | None:
+        """The oldest queued run, or None."""
         with self._connect() as conn:
             row = conn.execute(
                 "SELECT id FROM automation_runs WHERE status = 'queued' ORDER BY id LIMIT 1"
             ).fetchone()
         return self.get_run(int(row["id"])) if row else None
+
+    def handled_by_another_run(self, run: dict[str, Any]) -> bool:
+        """True if another run of the same job ended as sent, skipped or maybe sent after `run` was created.
+
+        A run queued while the browser was busy must not apply to a job that was dealt with in the meantime.
+        """
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT 1 FROM automation_runs
+                WHERE job_id = ? AND id != ? AND finished_at != '' AND finished_at >= ?
+                  AND status IN ('applied', 'already_applied', 'skipped', 'paused_unverified')
+                LIMIT 1
+                """,
+                (run["job_id"], run["id"], run["started_at"]),
+            ).fetchone()
+        return row is not None
 
     def recover_interrupted_runs(self) -> int:
         """Settle runs left `queued`/`running` by a process that is gone.
@@ -885,6 +926,7 @@ class JobDB:
         return ids
 
     def export_csv(self) -> str:
+        """The job tracker as CSV (skipped jobs left out)."""
         buf = io.StringIO()
         writer = csv.writer(buf)
         writer.writerow(["ID", "Status", "Score", "Track", "Tier", "Company", "Title", "Location", "CV", "URL", "AppliedAt", "Notes"])

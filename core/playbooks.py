@@ -355,7 +355,7 @@ def build_discover_prompt(
 
     portal_notes = (
         """PORTAL EXTRACTION HINTS — KARIYER.NET:
-- Extract job listing cards from the Kariyer.net search results page.
+- Extract job listing cards directly from the Kariyer.net search results page — do NOT open individual job detail pages.
 - Resolve relative hrefs against `https://www.kariyer.net` so every `url` is a clean absolute URL.
 - Include city/work-model in `location` (e.g. "Ankara, Turkey (Hybrid)").
 - Set `easy_apply: true` for standard Kariyer.net listings."""
@@ -370,7 +370,8 @@ def build_discover_prompt(
 - If there are no open positions, return `"status": "ok"` with `"jobs": []`."""
         if portal_norm == "career_page"
         else """PORTAL EXTRACTION HINTS — LINKEDIN:
-- Extract job cards from the LinkedIn search results list (scroll the job list pane gently once or twice if needed to load up to the target count).
+- Extract job cards directly from the LinkedIn search results list (scroll the job list pane gently once or twice if needed to load up to the target count).
+- Do NOT click through individual job cards one by one to load right-pane descriptions; use the title, company, location, badges, and any short text already visible on each card (keep `description_snippet` concise from card metadata).
 - Normalize each `url` to `https://www.linkedin.com/jobs/view/<job_id>/` when a job ID is visible (strip long tracking query parameters).
 - Set `easy_apply: true` ONLY when the "Easy Apply" / "Kolay Başvuru" indicator is visibly present on the card or detail pane."""
     )

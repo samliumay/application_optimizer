@@ -924,7 +924,7 @@ class TestAutoApplyManagerFlows(unittest.TestCase):
             mock.patch("core.auto_applier.shutil.which", return_value="/usr/bin/claude"),
             mock.patch("core.auto_applier.find_browser_executable", return_value="/usr/bin/brave"),
             mock.patch("core.auto_applier.subprocess.Popen", side_effect=fake_popen),
-            mock.patch("core.auto_applier.score_and_route", wraps=score_and_route) as spy_score,
+            mock.patch("core.discovery.score_and_route", wraps=score_and_route) as spy_score,
         ):
             res = self.mgr.discover_portal_sync(
                 portal="kariyer",

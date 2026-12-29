@@ -31,6 +31,8 @@ import time
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
+from core.jsonfile import atomic_write_json
+
 CLAUDE = "claude"
 ANTIGRAVITY = "antigravity"
 ENGINES = (CLAUDE, ANTIGRAVITY)
@@ -55,9 +57,10 @@ AGENTS_DIR = ".agents"
 
 # Told to the Antigravity browser worker before the shared playbooks, which name Claude Code's tool names.
 AGY_BROWSER_PREAMBLE = """ANTIGRAVITY SESSION RULES (READ FIRST):
-- Your only tools are the Playwright MCP browser tools of the MCP server named `playwright`. Call them with `call_mcp_tool`, ServerName `playwright` and ToolName set to the Playwright tool, for example `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_file_upload`, `browser_take_screenshot`, `browser_wait_for`.
+- Your only tools are the Playwright MCP browser tools of the MCP server named `playwright`. Call them with `call_mcp_tool`, ServerName `playwright` and ToolName set to the Playwright tool, for example `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_file_upload`, `browser_take_screenshot`, `browser_wait_for`, `browser_evaluate`.
 - Where the instructions below say `mcp__playwright__<name>` or just `<name>`, they mean that Playwright tool through `call_mcp_tool`.
 - Antigravity's own browser_* tools, the terminal, file reading and writing, web search and URL reading, subagents and every other MCP server are switched off for this session. Do not try them: they are denied.
+- If a `browser_snapshot` result is too large and saved to a file, do NOT try `read_file` (it is denied). Use a compact read-only `browser_evaluate` DOM query or `browser_take_screenshot` instead.
 
 """
 
@@ -71,6 +74,7 @@ def set_config_source(source: Callable[[], dict[str, Any]] | None) -> None:
 
 
 def current_config() -> dict[str, Any]:
+    """The automation settings from the source set with set_config_source, or {}."""
     if _config_source is None:
         return {}
     try:
@@ -103,6 +107,7 @@ AGY_FALLBACKS: tuple[str, ...] = (
 
 
 def find_binary(engine: str) -> str | None:
+    """The path of the engine command (claude or agy), also outside PATH, or None."""
     engine = normalize(engine)
     if engine not in ENGINES:
         return None
@@ -177,14 +182,8 @@ def agy_settings(browser: bool) -> dict[str, Any]:
     }
 
 
-def _write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.tmp")
-    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
-
-
 def guard_hooks(browser: bool) -> dict[str, Any]:
+    """The .agents/hooks.json content that runs core/agy_guard.py before every tool call."""
     command = " ".join(shlex.quote(part) for part in (sys.executable, "-I", str(GUARD_SCRIPT), "browser" if browser else "none"))
     return {
         "application-optimizer-guard": {
@@ -197,18 +196,19 @@ def write_agy_workspace(workspace: Path, browser_mcp: dict[str, Any] | None = No
     """Write the session's `.agents/` folder (guard hook, Playwright MCP server, settings). Returns the settings path."""
     agents = Path(workspace) / AGENTS_DIR
     agents.mkdir(parents=True, exist_ok=True)
-    _write_json(agents / "hooks.json", guard_hooks(browser=browser_mcp is not None))
+    atomic_write_json(agents / "hooks.json", guard_hooks(browser=browser_mcp is not None))
     mcp_path = agents / "mcp_config.json"
     if browser_mcp is not None:
-        _write_json(mcp_path, {"mcpServers": {PLAYWRIGHT_SERVER: browser_mcp}})
+        atomic_write_json(mcp_path, {"mcpServers": {PLAYWRIGHT_SERVER: browser_mcp}})
     elif mcp_path.exists():
         mcp_path.unlink()
     settings_path = agents / "agy_settings.json"
-    _write_json(settings_path, agy_settings(browser=browser_mcp is not None))
+    atomic_write_json(settings_path, agy_settings(browser=browser_mcp is not None))
     return settings_path
 
 
 def remove_agy_workspace(workspace: Path) -> None:
+    """Delete the session folder .agents/ after a run."""
     shutil.rmtree(Path(workspace) / AGENTS_DIR, ignore_errors=True)
 
 
@@ -227,6 +227,7 @@ def agy_command(agy_bin: str, model: str, settings_path: Path, timeout: int) -> 
 
 
 def agy_stdin(prompt: str) -> str:
+    """The prompt as the single stream-json message agy reads from stdin."""
     return json.dumps({"event": "user", "message": {"content": prompt}}, ensure_ascii=False) + "\n"
 
 
@@ -235,6 +236,7 @@ def agy_stdin(prompt: str) -> str:
 # ----------------------------------------------------------------------
 @dataclass
 class AgyResult:
+    """What one agy run reported: final text, status, error, conversation id and forbidden tools that ran."""
     text: str = ""
     status: str = ""
     error: str = ""
@@ -247,6 +249,7 @@ class AgyResult:
 
 
 def tool_allowed(name: str, params: Any, browser: bool) -> bool:
+    """True only for call_mcp_tool on the playwright server (and not a blocked tool), and only in a browser session."""
     if not browser or name != "call_mcp_tool" or not isinstance(params, dict):
         return False
     tool = str(params.get("ToolName") or "")
@@ -269,6 +272,26 @@ def tool_violation(event: dict[str, Any], browser: bool) -> str:
     return f"{name}{target}"
 
 
+def tripwire(violations: list[str], browser: bool) -> Callable[[str], bool]:
+    """An `on_line` watcher for run_streaming: the third layer of the Antigravity lock-down.
+
+    Each stdout line is one event. A tool step that finished although it is not allowed is added to
+    `violations` and stops the process at once (the caller then reports a SECURITY STOP).
+    """
+
+    def watch(line: str) -> bool:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            return False
+        bad = tool_violation(event, browser=browser) if isinstance(event, dict) else ""
+        if bad:
+            violations.append(bad)
+        return bool(bad)
+
+    return watch
+
+
 def parse_agy_output(stdout: str, browser: bool = False) -> AgyResult:
     """Read `agy`'s stream-json (or json) output: the final response, the status and any error."""
     res = AgyResult()
@@ -289,14 +312,18 @@ def parse_agy_output(stdout: str, browser: bool = False) -> AgyResult:
         if kind == "init":
             res.conversation_id = str(event.get("conversation_id") or res.conversation_id)
         elif kind == "step_update":
-            step = event.get("step_update") or {}
+            step = event.get("step_update")
+            if not isinstance(step, dict):
+                continue
             if step.get("step_type") == "agent_response" and isinstance(step.get("text_delta"), str):
                 deltas.append(step["text_delta"])
             bad = tool_violation(event, browser)
             if bad:
                 res.violations.append(bad)
         elif kind == "result":
-            result = event.get("result") or {}
+            result = event.get("result")
+            if not isinstance(result, dict):
+                continue
             res.status = str(result.get("status") or "")
             res.error = str(result.get("error") or "")
             res.conversation_id = str(result.get("conversation_id") or res.conversation_id)
@@ -415,18 +442,9 @@ def run_agy_text(prompt: str, model: str, timeout: int, cfg: dict[str, Any] | No
         settings_path = write_agy_workspace(workspace, browser_mcp=None)
         cmd = agy_command(agy_bin, model, settings_path, timeout)
         violations: list[str] = []
-
-        def watch(line: str) -> bool:
-            try:
-                event = json.loads(line)
-            except ValueError:
-                return False
-            bad = tool_violation(event, browser=False) if isinstance(event, dict) else ""
-            if bad:
-                violations.append(bad)
-            return bool(bad)
-
-        rc, stdout, stderr, why = run_streaming(cmd, agy_stdin(prompt), workspace, timeout + 30, on_line=watch)
+        rc, stdout, stderr, why = run_streaming(
+            cmd, agy_stdin(prompt), workspace, timeout + 30, on_line=tripwire(violations, browser=False)
+        )
         res = parse_agy_output(stdout)
         forget_conversation(agy_bin, res.conversation_id, cfg)
     finally:
@@ -583,6 +601,7 @@ def agy_limit_reset(
 
 
 def agy_usage_text(agy_bin: str | None = None, timeout: float = 20) -> str:
+    """The output of `agy usage`, or an empty string if it cannot be read."""
     agy_bin = agy_bin or find_binary(ANTIGRAVITY)
     if not agy_bin:
         return ""
@@ -631,7 +650,7 @@ def save_engine_choice(config_dir: Path, ai_engine: Any, agy_model_name: Any = N
             current["agy_model"] = model
         else:
             current.pop("agy_model", None)
-    _write_json(path, current)
+    atomic_write_json(path, current)
     return current
 
 

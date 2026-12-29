@@ -8,11 +8,11 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import tempfile
 from typing import Any
 import urllib.request
 
 from core import engine as ai
+from core.jsonfile import atomic_write_json
 
 DEFAULT_CDP_PORT = 9333
 
@@ -107,24 +107,6 @@ def is_profile_locked(profile_dir: Path) -> tuple[bool, str]:
     return True, "Browser profile SingletonLock is present."
 
 
-def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(data)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp_name, path)
-    except Exception:
-        try:
-            os.unlink(tmp_name)
-        except OSError:
-            pass
-        raise
-
-
 def detect_cdp_endpoint(port: int = DEFAULT_CDP_PORT, timeout: float = 0.5) -> str | None:
     """Return `http://127.0.0.1:<port>` if a live Chromium/Brave CDP endpoint responds."""
     url = f"http://127.0.0.1:{int(port)}/json/version"
@@ -145,6 +127,7 @@ def playwright_mcp_server(
     screenshot_dir: Path,
     headless: bool = False,
     cdp_endpoint: str | None = None,
+    snapshot_boxes: bool = True,
 ) -> dict[str, Any]:
     """The `@playwright/mcp@latest` server entry (command and args), shared by both AI engines."""
     root = Path(root_dir).resolve()
@@ -159,7 +142,7 @@ def playwright_mcp_server(
         "@playwright/mcp@latest",
         "--caps",
         "vision",
-        "--snapshot-boxes",
+        *(["--snapshot-boxes"] if snapshot_boxes else []),
         "--output-dir",
         str(shot_dir),
         "--viewport-size",
@@ -191,7 +174,7 @@ def write_playwright_mcp_config(
     config_payload: dict[str, Any] = {"mcpServers": {"playwright": server}}
 
     config_path = get_mcp_config_path(Path(root_dir).resolve())
-    _atomic_write_json(config_path, config_payload)
+    atomic_write_json(config_path, config_payload)
     return config_path
 
 
@@ -226,7 +209,11 @@ def launch_login_browser(
             "error": "No Brave/Chromium browser executable found on this machine.",
         }
 
-    target_urls = [u.strip() for u in (urls or list(DEFAULT_LOGIN_URLS)) if u and u.strip()]
+    # Only web addresses: anything else (such as "--gpu-launcher=...") would reach the browser as a switch.
+    target_urls = [
+        u.strip() for u in (urls or list(DEFAULT_LOGIN_URLS))
+        if isinstance(u, str) and u.strip().lower().startswith(("http://", "https://"))
+    ]
     if not target_urls:
         target_urls = list(DEFAULT_LOGIN_URLS)
 

@@ -652,7 +652,7 @@ class TestApplyYourself(AutopilotCase):
     def test_prompt_is_sent_on_stdin(self) -> None:
         from core import claude_helper
         done = mock.Mock(returncode=0, stdout="ok", stderr="")
-        with mock.patch.object(claude_helper.shutil, "which", return_value="claude"), \
+        with mock.patch("shutil.which", return_value="claude"), \
              mock.patch.object(claude_helper.subprocess, "run", return_value=done) as run:
             claude_helper._run_claude("PROMPT")
         self.assertEqual(run.call_args.kwargs["input"], "PROMPT")
