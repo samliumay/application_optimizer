@@ -2016,11 +2016,14 @@ class AutoApplyManager:
             location = str(item.get("location") or ("Turkey" if portal_norm == "kariyer" else "")).strip()
             raw_url = str(item.get("url") or "").strip()
             job_url = urljoin(base_origin, raw_url) if raw_url and raw_url.startswith("/") else raw_url
-            if own_page:
-                try:
+            try:
+                # The worker copies these from a web page, and the apply worker opens them later.
+                if own_page:
                     job_url = clean_page_url(urljoin(target_url, raw_url))
-                except ValueError:
-                    continue
+                elif job_url:
+                    job_url = clean_page_url(job_url)
+            except ValueError:
+                continue
             snippet = str(item.get("description_snippet") or "").strip()
             easy_apply = bool(item.get("easy_apply", False)) and not own_page
 

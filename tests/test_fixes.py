@@ -310,5 +310,26 @@ class TestLoginBrowserTakesOnlyWebAddresses(unittest.TestCase):
             self.assertEqual(res["urls"], list(mcp_config.DEFAULT_LOGIN_URLS))
 
 
+class TestDiscoveredAddressesAreChecked(ManagerCase):
+    """Bug: LinkedIn and Kariyer.net search results kept any address the worker read off the page, such as
+    javascript:, file: or this computer's own network, and the apply worker would open it later."""
+
+    def test_only_public_web_addresses_are_kept(self) -> None:
+        from core.playbooks import DISCOVER_RESULT_END, DISCOVER_RESULT_START
+
+        jobs = [{"title": "Security Engineer", "company": c, "url": u} for c, u in (
+            ("Good", "/jobs/view/4000000001/"), ("Abs", "https://www.linkedin.com/jobs/view/4000000002/"),
+            ("Local", "http://127.0.0.1:8787/api/auto/autopilot"), ("Lan", "http://192.168.1.1/"),
+            ("Script", "javascript:alert(1)"), ("File", "file:///etc/passwd"), ("Empty", ""))]
+        body = json.dumps({"status": "ok", "jobs": jobs})
+        self.mgr._run_claude_browser = lambda *a, **k: (0, f"{DISCOVER_RESULT_START}\n{body}\n{DISCOVER_RESULT_END}", "")
+        res = self.mgr.discover_portal_sync("linkedin")
+        self.assertEqual({j["company"]: j["url"] for j in res["jobs"]}, {
+            "Good": "https://www.linkedin.com/jobs/view/4000000001/",
+            "Abs": "https://www.linkedin.com/jobs/view/4000000002/",
+            "Empty": "",
+        })
+
+
 if __name__ == "__main__":
     unittest.main()
