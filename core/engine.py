@@ -289,14 +289,18 @@ def parse_agy_output(stdout: str, browser: bool = False) -> AgyResult:
         if kind == "init":
             res.conversation_id = str(event.get("conversation_id") or res.conversation_id)
         elif kind == "step_update":
-            step = event.get("step_update") or {}
+            step = event.get("step_update")
+            if not isinstance(step, dict):
+                continue
             if step.get("step_type") == "agent_response" and isinstance(step.get("text_delta"), str):
                 deltas.append(step["text_delta"])
             bad = tool_violation(event, browser)
             if bad:
                 res.violations.append(bad)
         elif kind == "result":
-            result = event.get("result") or {}
+            result = event.get("result")
+            if not isinstance(result, dict):
+                continue
             res.status = str(result.get("status") or "")
             res.error = str(result.get("error") or "")
             res.conversation_id = str(result.get("conversation_id") or res.conversation_id)

@@ -355,5 +355,22 @@ class TestBrokenStateFilesDoNotCrash(ManagerCase):
                 self.assertEqual(self.mgr.site_profiles()["linkedin"]["changes"], [])
 
 
+class TestOddAgyEventsDoNotCrash(unittest.TestCase):
+    """Bug: an `agy` event whose step_update or result was not an object raised AttributeError, so a finished
+    run was reported as a crash instead of being read."""
+
+    def test_skipped(self) -> None:
+        from core import engine as ai
+
+        out = "\n".join(json.dumps(e) for e in (
+            {"event": "step_update", "step_update": "x"},
+            {"event": "step_update", "step_update": None},
+            {"event": "result", "result": ["no"]},
+            {"event": "result", "result": {"status": "SUCCESS", "response": "done"}},
+        ))
+        res = ai.parse_agy_output(out, browser=True)
+        self.assertEqual((res.status, res.text, res.violations), ("SUCCESS", "done", []))
+
+
 if __name__ == "__main__":
     unittest.main()
