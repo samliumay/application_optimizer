@@ -34,18 +34,23 @@ python3 app.py
 
 To cover one company, paste its career page under **Career pages**.
 
-Pick the engine under **Settings > AI engine**, or run `python3 cli.py engine antigravity` (or `claude`, or `auto`). How each engine is locked down: [docs/engines.md](docs/engines.md).
+Pick the engine in the app (the engine box at the bottom of the sidebar, or **Settings > AI engine**), or run `python3 cli.py engine antigravity` (or `claude`, or `auto`). How each engine is locked down: [docs/engines.md](docs/engines.md).
 
 There is also a command line: `python3 cli.py --help`.
 
 ### Desktop app (Linux)
-A window instead of a browser tab: it starts `app.py` on a private port, shows Auto-Apply in the tray and stops the server when you quit. Build it, then run `unemployment-defeater-giga`:
+A window instead of a browser tab: it starts `app.py` on a private port with a one-time secret, shows Auto-Apply in the tray and stops the server when you quit. Building it needs Rust and the Tauri system packages ([desktop/README.md](desktop/README.md)). Build and install from your clone:
 
 ```bash
 cd desktop && npm ci && npm run build:appimage
 scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Application-Optimizer_0.1.0_amd64.AppImage
 ```
 
-It still runs the Python code from your clone. Details and security notes: [desktop/README.md](desktop/README.md).
+Then start it with `unemployment-defeater-giga` (or `appopt`), or from the app menu.
+
+- It runs the Python code from the clone you installed it from, so your `config/` and `data/` stay where they are. Changes to the Python code or the UI apply the next time you start it; rebuild only when `desktop/` changes.
+- If the AppImage step fails with a `/usr/lib/vmware/...` library error, see the workaround in [desktop/README.md](desktop/README.md#building-the-appimage).
+
+Details and security notes: [desktop/README.md](desktop/README.md).
 
 [MIT license](LICENSE)
