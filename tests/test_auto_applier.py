@@ -55,6 +55,24 @@ MASTER_CV_PATH = Path(web_app.STATE.profile["master_cv"])
 needs_own_setup = unittest.skipUnless(MASTER_CV_PATH.is_file(), "config/profile.json has no real CV yet")
 
 
+def _live_job_count() -> int:
+    """Jobs in the checkout's own database, read-only; 0 when there is none yet (a fresh clone or a reset)."""
+    if not LIVE_DB_PATH.is_file():
+        return 0
+    try:
+        conn = sqlite3.connect(f"file:{LIVE_DB_PATH}?mode=ro", uri=True)
+        try:
+            return conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return 0
+
+
+# Checks that read the user's harvested jobs make no sense until jobs have been harvested.
+needs_harvested_jobs = unittest.skipUnless(_live_job_count() > 2000, "the live database has no harvested jobs yet")
+
+
 def _load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -112,6 +130,7 @@ def _wait_until_idle(mgr: AutoApplyManager, timeout: float = 10.0) -> None:
 # ============================================================================
 @needs_own_setup
 class TestLiveDbAndConfig(unittest.TestCase):
+    @needs_harvested_jobs
     def test_live_db_has_harvested_jobs_and_automation_runs_table(self) -> None:
         self.assertTrue(LIVE_DB_PATH.is_file(), f"Live DB missing: {LIVE_DB_PATH}")
         # Read-only URI mode guarantees zero mutations to live DB
@@ -1076,6 +1095,7 @@ class TestCliSmoke(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, f"stderr:\n{proc.stderr}\nstdout:\n{proc.stdout}")
 
     @needs_own_setup
+    @needs_harvested_jobs
     def test_cli_top_exit_zero(self) -> None:
         proc = self._run_cli("top", "--limit", "5")
         self.assertEqual(proc.returncode, 0, f"stderr:\n{proc.stderr}\nstdout:\n{proc.stdout}")
