@@ -199,7 +199,10 @@ class OptimizerHandler(BaseHTTPRequestHandler):
             self.close_connection = True
             raise ValueError("The file is too large.")
         raw = self.rfile.read(length).decode("utf-8", errors="replace")
-        return json.loads(raw) if raw.strip() else {}
+        body = json.loads(raw) if raw.strip() else {}
+        if not isinstance(body, dict):
+            raise ValueError("The request body must be a JSON object.")
+        return body
 
     def _is_local_request(self) -> bool:
         """Refuse other computers and other websites: they could otherwise start applications in the user's name."""

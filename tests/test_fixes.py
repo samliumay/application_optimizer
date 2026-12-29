@@ -267,5 +267,28 @@ class TestOnlyThisComputerMayUseTheServer(unittest.TestCase):
         self.assertFalse(self.handler("127.0.0.1", host="evil.test"))
 
 
+class TestRequestBodyMustBeAnObject(unittest.TestCase):
+    """Bug: a JSON body that was not an object (a list, a number) crashed the handler with a 500."""
+
+    def test_400(self) -> None:
+        from http.server import ThreadingHTTPServer
+        from urllib.error import HTTPError
+        from urllib.request import Request, urlopen
+
+        import app as web_app
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), web_app.OptimizerHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        for body in (b"[]", b"3", b'"x"', b"null"):
+            with self.subTest(body):
+                request = Request(f"http://127.0.0.1:{server.server_address[1]}/api/auto/stop-queue", data=body)
+                with self.assertRaises(HTTPError) as caught:
+                    urlopen(request, timeout=10)
+                with caught.exception as err:
+                    self.assertEqual((err.code, json.loads(err.read())["error"]), (400, "The request body must be a JSON object."))
+
+
 if __name__ == "__main__":
     unittest.main()
