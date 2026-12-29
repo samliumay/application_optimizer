@@ -241,5 +241,31 @@ class TestChromeWorkerHasNoOtherMcpServers(ManagerCase):
         self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "dontAsk")
 
 
+class TestOnlyThisComputerMayUseTheServer(unittest.TestCase):
+    """Bug: started with --host 0.0.0.0, any computer on the network could send Host: 127.0.0.1 and use the API."""
+
+    def handler(self, client: str, host: str = "127.0.0.1:8787", origin: str | None = None):
+        import app as web_app
+
+        handler = web_app.OptimizerHandler.__new__(web_app.OptimizerHandler)
+        handler.client_address = (client, 50000)
+        handler.headers = {"Host": host, **({"Origin": origin} if origin else {})}
+        handler.server = mock.Mock(server_address=("0.0.0.0", 8787))
+        return handler._is_local_request()
+
+    def test_other_computers_are_refused(self) -> None:
+        for client in ("192.168.1.20", "10.0.0.2", "fe80::1", "::ffff:192.168.1.20", "", "junk"):
+            with self.subTest(client):
+                self.assertFalse(self.handler(client))
+
+    def test_this_computer_still_works(self) -> None:
+        for client in ("127.0.0.1", "127.0.1.1", "::1", "::ffff:127.0.0.1"):
+            with self.subTest(client):
+                self.assertTrue(self.handler(client))
+        self.assertTrue(self.handler("127.0.0.1", origin="http://127.0.0.1:8787"))
+        self.assertFalse(self.handler("127.0.0.1", origin="https://evil.test"))
+        self.assertFalse(self.handler("127.0.0.1", host="evil.test"))
+
+
 if __name__ == "__main__":
     unittest.main()

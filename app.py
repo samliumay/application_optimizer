@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ipaddress
 import json
 from pathlib import Path
 import signal
@@ -156,6 +157,16 @@ STATE = AppState()
 ai.set_config_source(STATE.get_automation_cfg)  # the text helpers use the engine from the settings
 
 
+def _is_loopback(address: str) -> bool:
+    """True for 127.0.0.0/8 and ::1 (also written as ::ffff:127.0.0.1)."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    mapped = getattr(ip, "ipv4_mapped", None)
+    return ip.is_loopback or bool(mapped and mapped.is_loopback)
+
+
 class OptimizerHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:
         # Keep console output crisp
@@ -191,7 +202,9 @@ class OptimizerHandler(BaseHTTPRequestHandler):
         return json.loads(raw) if raw.strip() else {}
 
     def _is_local_request(self) -> bool:
-        """Refuse other websites: they could otherwise start applications through the user's browser."""
+        """Refuse other computers and other websites: they could otherwise start applications in the user's name."""
+        if not _is_loopback(self.client_address[0] if self.client_address else ""):
+            return False  # with --host 0.0.0.0 another computer could send any Host header it likes
         host = (self.headers.get("Host") or "").strip().lower()
         hostname = urlparse(f"//{host}").hostname or ""
         if hostname not in ("127.0.0.1", "localhost", "::1", str(self.server.server_address[0])):
