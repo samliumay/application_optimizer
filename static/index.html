@@ -3,13 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Application Optimizer</title>
-<link rel="icon" href="data:,">
+<title>Unemployment Solver Giga</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101114'/%3E%3Cpath d='M19.5 7.5a9 9 0 1 0 5 15.8A7.5 7.5 0 0 1 19.5 7.5z' fill='%23e9eaee'/%3E%3C/svg%3E">
+<!-- Apply the saved theme before the page paints, so it never flashes the wrong one. -->
+<script>
+  try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* storage blocked: follow the system */ }
+</script>
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-<header class="top">
-  <strong class="name">Application Optimizer</strong>
+<div class="shell">
+
+<!-- ===== Sidebar: name, views, browser tools, theme ===== -->
+<header class="side">
+  <div class="brand">
+    <!-- Mark: a crescent moon, for applications that go out overnight -->
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M19.5 7.5a9 9 0 1 0 5 15.8A7.5 7.5 0 0 1 19.5 7.5z"/></svg>
+    <strong>Unemployment Solver <span>Giga</span></strong>
+  </div>
   <nav class="tabs" aria-label="Views">
     <button data-act="view" data-view="autopilot" aria-current="page">Auto-Apply</button>
     <button data-act="view" data-view="human">Apply yourself <span id="humanTotal" class="count"></span></button>
@@ -19,61 +30,109 @@
     <button data-act="view" data-view="about">About you</button>
   </nav>
   <div class="tools">
+    <p class="side-label">Tools</p>
     <button data-act="login">Login Browser</button>
     <button data-act="open" data-dialog="answersDialog">Copy answers</button>
     <button data-act="open" data-dialog="addDialog">Add job</button>
   </div>
+  <div class="side-foot">
+    <button class="engine-pill" data-act="engine" type="button">
+      <span class="side-label">AI engine</span>
+      <span id="engineSide">Checking</span>
+    </button>
+    <button class="theme" id="themeBtn" data-act="theme" type="button">Theme: system</button>
+  </div>
 </header>
 
-<main id="autopilotView">
+<!-- ===== Auto-Apply: what runs now, what needs you, what was sent ===== -->
+<main id="autopilotView" class="page wide">
   <section class="hero" id="hero" data-state="off">
-    <div class="hero-row">
-      <div>
-        <h1 id="heroTitle">Loading</h1>
-        <p id="heroText" aria-live="polite"></p>
-      </div>
+    <!-- The night sky behind the status: a crescent moon and a few stars, drawn here so nothing is downloaded -->
+    <svg class="hero-art" viewBox="0 0 420 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="moonFill" cx="38%" cy="34%" r="75%">
+          <stop offset="0" stop-color="#f4f5f7"/><stop offset=".6" stop-color="#c3c6cd"/><stop offset="1" stop-color="#8e929c"/>
+        </radialGradient>
+        <mask id="moonCut">
+          <rect width="420" height="320" fill="#fff"/>
+          <circle cx="318" cy="128" r="92" fill="#000"/>
+        </mask>
+      </defs>
+      <g fill="#fff">
+        <circle cx="72" cy="58" r="1.2" opacity=".45"/><circle cx="140" cy="236" r="1" opacity=".35"/>
+        <circle cx="188" cy="40" r="1.5" opacity=".55"/><circle cx="388" cy="262" r="1.2" opacity=".4"/>
+        <circle cx="356" cy="34" r="1" opacity=".5"/><circle cx="104" cy="150" r="1" opacity=".3"/>
+        <circle cx="402" cy="128" r="1.4" opacity=".45"/><circle cx="214" cy="290" r="1.1" opacity=".35"/>
+      </g>
+      <g mask="url(#moonCut)">
+        <circle cx="270" cy="160" r="104" fill="url(#moonFill)"/>
+        <g fill="#5d616b" opacity=".22">
+          <circle cx="218" cy="128" r="14"/><circle cx="200" cy="186" r="9"/><circle cx="242" cy="222" r="17"/>
+          <circle cx="186" cy="152" r="5"/><circle cx="232" cy="88" r="7"/>
+        </g>
+      </g>
+    </svg>
+    <div class="hero-body">
+      <p class="hero-state" id="heroState">Off</p>
+      <h1 id="heroTitle">Loading</h1>
+      <p id="heroText" aria-live="polite"></p>
       <button id="powerBtn" class="power" data-act="power" disabled>Turn on</button>
     </div>
-    <div class="day" id="day" role="img" aria-label=""></div>
-    <p class="day-text" id="dayText"></p>
-    <div id="problems"></div>
+    <div class="hero-day">
+      <div class="day" id="day" role="img" aria-label=""></div>
+      <p class="day-text" id="dayText"></p>
+    </div>
   </section>
+  <div id="problems" class="problems"></div>
 
   <div class="columns">
     <div class="main-col">
-      <section id="summary" hidden></section>
       <section id="waitSection" hidden>
         <h2>Needs you <span id="waitCount" class="count"></span></h2>
-        <div id="waiting"></div>
+        <div id="waiting" class="stack"></div>
       </section>
+      <section id="summary" class="card" hidden></section>
       <section>
         <div class="head-row">
           <h2>History</h2>
           <button class="quiet" id="clearBtn" data-act="clear">Clear history</button>
         </div>
-        <div id="history"></div>
+        <div id="history" class="list"></div>
       </section>
     </div>
 
     <aside>
-      <form id="settings" class="settings">
+      <form id="settings" class="settings card">
         <h2>Settings</h2>
-        <fieldset>
+        <!-- The engine is saved as soon as it is picked; the rest waits for "Save settings". -->
+        <fieldset class="engine" id="engineField">
           <legend>AI engine</legend>
-          <label>Engine<select name="ai_engine">
-            <option value="">Automatic (whichever is installed)</option><option value="claude">Claude Code</option><option value="antigravity">Antigravity</option>
-          </select></label>
-          <label>Antigravity model<input name="agy_model" placeholder="gemini-4-neon-medium" spellcheck="false" autocomplete="off"></label>
-          <p class="meta" id="engineState" aria-live="polite"></p>
+          <div class="segmented">
+            <label><input type="radio" name="ai_engine" value="claude"><span><b>Claude Code</b><small>Runs the claude command</small></span></label>
+            <label><input type="radio" name="ai_engine" value="antigravity"><span><b>Antigravity</b><small>Runs the agy command</small></span></label>
+            <label><input type="radio" name="ai_engine" value=""><span><b>Automatic</b><small>Claude Code if installed, else Antigravity</small></span></label>
+          </div>
+          <label class="agy-model">Antigravity model<input name="agy_model" placeholder="gemini-4-neon-medium" spellcheck="false" autocomplete="off"></label>
+          <p class="engine-state" id="engineState" aria-live="polite"></p>
         </fieldset>
-        <label>Where to apply<select name="region">
-          <option value="turkey">Only in Turkey</option><option value="turkey_first">Turkey first, then abroad</option><option value="all">Everywhere</option>
-        </select></label>
-        <label>Minimum match score<input name="min_score" type="number" min="0" max="100" required></label>
-        <label>Minimum score on Kariyer.net<input name="kariyer_min_score" type="number" min="0" max="100" required></label>
-        <label>Applications per day<input name="max_per_day" type="number" min="1" max="100" required></label>
-        <label>Per company, every 30 days<input name="max_per_company" type="number" min="0" max="50" required></label>
-        <label>Look for new jobs every (hours)<input name="interval_hours" type="number" min="1" max="48" required></label>
+        <fieldset>
+          <legend>Which jobs</legend>
+          <label>Where to apply<select name="region">
+            <option value="turkey">Only in Turkey</option><option value="turkey_first">Turkey first, then abroad</option><option value="all">Everywhere</option>
+          </select></label>
+          <div class="two">
+            <label>Minimum score<input name="min_score" type="number" min="0" max="100" required></label>
+            <label>On Kariyer.net<input name="kariyer_min_score" type="number" min="0" max="100" required></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Pace</legend>
+          <div class="two">
+            <label>Applications per day<input name="max_per_day" type="number" min="1" max="100" required></label>
+            <label>Per company, 30 days<input name="max_per_company" type="number" min="0" max="50" required></label>
+          </div>
+          <label>Look for new jobs every (hours)<input name="interval_hours" type="number" min="1" max="48" required></label>
+        </fieldset>
         <fieldset>
           <legend>Apply to jobs from</legend>
           <label class="check"><input type="checkbox" name="source" value="ats"> Greenhouse, Lever, Ashby</label>
@@ -82,46 +141,62 @@
           <label class="check"><input type="checkbox" name="source" value="baykar"> Baykar</label>
           <label class="check"><input type="checkbox" name="source" value="other"> Other feeds and jobs you add</label>
         </fieldset>
-        <label class="check"><input type="checkbox" name="only_shortlisted"> Only jobs I shortlisted</label>
-        <label class="check"><input type="checkbox" name="discover"> Search LinkedIn and Kariyer.net while logged in</label>
-        <label class="check"><input type="checkbox" name="easy_apply_first"> LinkedIn Easy Apply jobs first</label>
-        <label class="check"><input type="checkbox" name="prepare_nato"> Prepare NATO applications for me</label>
-        <button type="submit">Save settings</button>
+        <fieldset>
+          <legend>Options</legend>
+          <label class="check"><input type="checkbox" name="only_shortlisted"> Only jobs I shortlisted</label>
+          <label class="check"><input type="checkbox" name="discover"> Search LinkedIn and Kariyer.net while logged in</label>
+          <label class="check"><input type="checkbox" name="easy_apply_first"> LinkedIn Easy Apply jobs first</label>
+          <label class="check"><input type="checkbox" name="prepare_nato"> Prepare NATO applications for me</label>
+        </fieldset>
+        <button type="submit" class="primary">Save settings</button>
       </form>
     </aside>
   </div>
 </main>
 
+<!-- ===== Apply yourself: jobs auto-apply had to hand back ===== -->
 <main id="humanView" class="page" hidden>
-  <h1>Apply yourself</h1>
-  <p class="meta">Auto-apply cannot send these. Open the page, finish it, then press "I applied".</p>
+  <div class="page-head">
+    <h1>Apply yourself</h1>
+    <p class="lead">Auto-apply cannot send these. Open the page, finish it, then press "I applied".</p>
+  </div>
   <div id="human"></div>
 </main>
 
+<!-- ===== Replies: what each company answered ===== -->
 <main id="repliesView" class="page" hidden>
-  <h1>Replies</h1>
-  <p class="meta">Record what each company answered. The app does not read your email.</p>
+  <div class="page-head">
+    <h1>Replies</h1>
+    <p class="lead">Record what each company answered. The app does not read your email.</p>
+  </div>
   <div id="replies"></div>
 </main>
 
+<!-- ===== Career pages: company sites read once a day ===== -->
 <main id="pagesView" class="page" hidden>
-  <h1>Career pages</h1>
-  <p class="meta">Paste the link to a company's career page. Its open jobs are added to your list, and auto-apply looks at the page again once a day.</p>
-  <form id="pageForm" class="page-form">
+  <div class="page-head">
+    <h1>Career pages</h1>
+    <p class="lead">Paste the link to a company's career page. Its open jobs are added to your list, and auto-apply looks at the page again once a day.</p>
+  </div>
+  <form id="pageForm" class="page-form card">
     <label>Link to the career page<input name="url" type="text" inputmode="url" placeholder="https://company.com/careers" required></label>
     <label class="check"><input type="checkbox" name="apply_all" checked> Apply to every job on this page, whatever its score</label>
     <div class="actions"><button type="submit" class="primary">Look for jobs</button></div>
   </form>
-  <div id="pages"></div>
+  <div id="pages" class="stack"></div>
 </main>
 
+<!-- ===== About you: the profile every application is filled from ===== -->
 <main id="aboutView" class="page" hidden>
-  <h1>About you</h1>
-  <p class="meta">Applications are filled in from this page. It is stored on this computer. The AI engine (Claude Code or Antigravity) receives it when it reads your CV, writes a text or fills in a form.</p>
-  <section id="sites" aria-label="Your LinkedIn and Kariyer.net profiles"></section>
+  <div class="page-head">
+    <h1>About you</h1>
+    <p class="lead">Applications are filled in from this page. It is stored on this computer. The AI engine (Claude Code or Antigravity) receives it when it reads your CV, writes a text or fills in a form.</p>
+  </div>
+  <section id="sites" class="stack" aria-label="Your LinkedIn and Kariyer.net profiles"></section>
   <form id="about"></form>
 </main>
 
+<!-- ===== Jobs: filters, list and the selected job ===== -->
 <main id="jobsView" hidden>
   <form class="filters" id="filters">
     <input name="search" type="search" placeholder="Search company, title or skill" aria-label="Search jobs">
@@ -139,10 +214,12 @@
     </select>
     <label class="range">Score from <output id="scoreOut">45</output><input name="min_score" type="range" min="0" max="100" value="45"></label>
     <span class="spacer"></span>
-    <select id="harvestMode" aria-label="Where to look for new jobs">
-      <option value="all">All sources</option><option value="TR">Turkey</option><option value="NATO">NATO</option><option value="linkedin">LinkedIn</option>
-    </select>
-    <button type="button" data-act="harvest">Find new jobs</button>
+    <div class="harvest">
+      <select id="harvestMode" aria-label="Where to look for new jobs">
+        <option value="all">All sources</option><option value="TR">Turkey</option><option value="NATO">NATO</option><option value="linkedin">LinkedIn</option>
+      </select>
+      <button type="button" data-act="harvest">Find new jobs</button>
+    </div>
     <a class="button" href="/api/export.csv">Export CSV</a>
   </form>
   <div class="split">
@@ -151,6 +228,9 @@
   </div>
 </main>
 
+</div>
+
+<!-- ===== Dialogs ===== -->
 <dialog id="answersDialog">
   <div class="head-row"><h2>Copy answers</h2><button data-act="close">Close</button></div>
   <div id="answers"></div>
@@ -159,22 +239,26 @@
 <dialog id="addDialog">
   <form id="addForm">
     <h2>Add job</h2>
-    <label>Company<input name="company" required></label>
-    <label>Job title<input name="title" required></label>
+    <div class="two">
+      <label>Company<input name="company" required></label>
+      <label>Job title<input name="title" required></label>
+    </div>
     <label>Link to the job<input name="url" type="url" placeholder="https://"></label>
-    <label>Location<input name="location" placeholder="Ankara, Turkey"></label>
-    <label>CV version<select name="tier">
-      <option value="TR|general">General (Turkey)</option><option value="Global|global">Global</option><option value="EU|nato">NATO</option>
-    </select></label>
+    <div class="two">
+      <label>Location<input name="location" placeholder="Ankara, Turkey"></label>
+      <label>CV version<select name="tier">
+        <option value="TR|general">General (Turkey)</option><option value="Global|global">Global</option><option value="EU|nato">NATO</option>
+      </select></label>
+    </div>
     <label>Job description<textarea name="description" rows="5"></textarea></label>
-    <div class="actions"><button type="submit" class="primary">Add job</button><button type="button" data-act="close">Cancel</button></div>
+    <div class="actions end"><button type="button" data-act="close">Cancel</button><button type="submit" class="primary">Add job</button></div>
   </form>
 </dialog>
 
-<dialog id="confirmDialog">
+<dialog id="confirmDialog" class="confirm">
   <h2 id="confirmTitle"></h2>
   <p id="confirmText"></p>
-  <div class="actions"><button id="confirmYes" class="primary"></button><button data-act="close">Cancel</button></div>
+  <div class="actions end"><button data-act="close">Cancel</button><button id="confirmYes" class="primary"></button></div>
 </dialog>
 
 <dialog id="shotDialog" class="shot-dialog">
