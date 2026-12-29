@@ -41,7 +41,11 @@ The Playwright server is the same as with Claude Code (`npx @playwright/mcp@late
 
 The prompt goes to `agy` on stdin (`--input-format stream-json`), never on the command line, and the saved conversation is deleted after each call (`agy conversations clean`). Set `"agy_keep_conversations": true` to keep them.
 
-**Text calls** get no tools at all on either engine. On Antigravity they run in an empty temporary folder with deny rules for every tool and the guard hook in deny-all mode.
+**Text calls** get no tools at all on either engine. On Claude Code they run with `--tools ""`, `--strict-mcp-config` (none of your own MCP servers), `--permission-mode dontAsk` and `--no-session-persistence`. On Antigravity they run in an empty temporary folder with deny rules for every tool and the guard hook in deny-all mode.
+
+The Chrome extension worker (`--chrome`, Claude Code only) also runs with `--strict-mcp-config`, which keeps the built-in Claude in Chrome server and leaves out your own MCP servers.
+
+In the code, the browser worker for each engine is a runner class in `core/browser_worker.py`; the Antigravity session files, the guard hook setup and the tripwire are in `core/engine.py`.
 
 ## Usage limits
 
