@@ -1055,12 +1055,14 @@ class AutoApplyManager:
         norm_engine = (engine or "playwright_mcp").strip().lower()
 
         if norm_engine == "chrome":
+            # --strict-mcp-config keeps the built-in Claude in Chrome server and drops the user's own ones.
             cmd = [
                 claude_bin,
                 "-p",
                 "--model",
                 model,
                 "--chrome",
+                "--strict-mcp-config",
                 "--tools",
                 "",
                 "--allowedTools",

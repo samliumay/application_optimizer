@@ -227,5 +227,19 @@ class TestTextCallsHaveNoTools(unittest.TestCase):
         self.assertEqual(cmd[0], str(fallback))
 
 
+class TestChromeWorkerHasNoOtherMcpServers(ManagerCase):
+    """Bug: the Chrome extension worker loaded the user's own MCP servers; only Claude in Chrome is meant to be there."""
+
+    def test_strict_mcp_config(self) -> None:
+        with mock.patch("core.auto_applier.subprocess.Popen") as popen:
+            popen.return_value.communicate.return_value = ("", "")
+            self.mgr._run_claude_browser("PROMPT", self.root / "data" / "screenshots" / "run_1", "chrome")
+        cmd = popen.call_args.args[0]
+        self.assertIn("--strict-mcp-config", cmd)
+        self.assertNotIn("--mcp-config", cmd)
+        self.assertEqual(cmd[cmd.index("--allowedTools") + 1], "mcp__claude-in-chrome__*")
+        self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "dontAsk")
+
+
 if __name__ == "__main__":
     unittest.main()
