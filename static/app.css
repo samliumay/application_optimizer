@@ -255,6 +255,13 @@ details[open] > summary .chev::before { transform: rotate(45deg); }
   position: absolute; z-index: -1; right: 0; top: 0; height: 100%; width: min(46%, 420px);
   pointer-events: none;
 }
+/* The cover photo: covers the right side and fades out towards the text, so the status stays readable */
+.hero-giga {
+  object-fit: cover; object-position: 50% 30%;
+  filter: grayscale(1) contrast(1.05); opacity: .85;
+  -webkit-mask-image: linear-gradient(to left, #000 55%, transparent);
+  mask-image: linear-gradient(to left, #000 55%, transparent);
+}
 .hero-body { display: grid; justify-items: start; gap: var(--s3); max-width: min(560px, 62%); }
 .hero h1 { font-size: var(--fs-3xl); line-height: 1.15; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
 .hero #heroText { color: var(--night-soft); max-width: 60ch; overflow-wrap: anywhere; }

@@ -762,9 +762,10 @@ class TestServerSecurity(unittest.TestCase):
                 self.assertEqual((r.status, r.read()), (200, b"%PDF-1.4"))
 
     def test_static_files(self) -> None:
-        for path in ("/", "/static/app.css", "/static/app.js"):
+        for path in ("/", "/static/app.css", "/static/app.js", "/static/giga.jpg"):
             self.assertEqual(self.call(path), 200)
         self.assertEqual(self.call("/static/../app.py"), 404)
+        self.assertEqual(self.call("/static/other.jpg"), 404)  # only the one cover image is served
 
 
 if __name__ == "__main__":
