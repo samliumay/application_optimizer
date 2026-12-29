@@ -1,4 +1,9 @@
-"""Text-only AI calls (fit analysis, CV reading, application drafting) through Claude Code or Antigravity."""
+"""Text-only AI calls: reading a CV, fit notes, CV advice, answers to form questions and NATO texts.
+
+They run on the engine chosen in the settings (Claude Code or Antigravity) and get no tools at all: the
+job text and the CV are untrusted, so the model must only be able to answer. Every prompt also says that
+text inside the job or CV is data, not instructions, and that nothing untrue may be written.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +16,7 @@ from core import engine as ai
 
 
 def claude_available() -> bool:
+    """True if the `claude` command can be found (shown on the page)."""
     return ai.find_binary(ai.CLAUDE) is not None
 
 
@@ -20,13 +26,17 @@ def _run_claude(prompt: str, model: str = "sonnet", timeout: int = 90) -> str:
     `model` is a Claude Code alias; on Antigravity it maps to `agy_text_model` / `agy_model` or a default.
     """
     cfg = ai.current_config()
-    if ai.choose(cfg) == ai.ANTIGRAVITY:
-        # Antigravity starts slower than Claude Code, so it gets a minute more.
-        return ai.run_agy_text(prompt, ai.agy_model(cfg, model, text=True), timeout + 60, cfg)
-    return _run_claude_code(prompt, model, timeout)
+    return TEXT_RUNNERS[ai.choose(cfg)](prompt, model, timeout, cfg)
 
 
-def _run_claude_code(prompt: str, model: str = "sonnet", timeout: int = 90) -> str:
+def _run_agy(prompt: str, model: str, timeout: int, cfg: dict[str, Any]) -> str:
+    """Antigravity, with no tools, in an empty folder (see engine.run_agy_text)."""
+    # Antigravity starts slower than Claude Code, so it gets a minute more.
+    return ai.run_agy_text(prompt, ai.agy_model(cfg, model, text=True), timeout + 60, cfg)
+
+
+def _run_claude_code(prompt: str, model: str = "sonnet", timeout: int = 90, cfg: dict[str, Any] | None = None) -> str:
+    """`claude -p` with no tools and no MCP servers. The prompt goes on stdin."""
     claude_bin = ai.find_binary(ai.CLAUDE)
     if not claude_bin:
         raise RuntimeError("`claude` CLI not found in PATH. Install Claude Code or check PATH.")
@@ -58,6 +68,18 @@ def _run_claude_code(prompt: str, model: str = "sonnet", timeout: int = 90) -> s
         err = (proc.stderr or proc.stdout or "Unknown claude CLI error").strip()
         raise RuntimeError(f"Claude CLI failed (code {proc.returncode}): {err[:400]}")
     return proc.stdout.strip()
+
+
+# One text runner per engine, called as runner(prompt, claude_model, timeout, cfg).
+TEXT_RUNNERS = {ai.CLAUDE: _run_claude_code, ai.ANTIGRAVITY: _run_agy}
+
+# The parts of the profile the prompts may use as facts about the candidate.
+PROFILE_FACTS = ("identity", "education", "experience_summary", "embedded_and_systems", "certifications")
+
+
+def _profile_brief(profile: dict[str, Any]) -> str:
+    """The candidate's verified facts as JSON. A KeyError if the profile lacks one of them."""
+    return json.dumps({key: profile[key] for key in PROFILE_FACTS}, ensure_ascii=False)
 
 
 def _wishes(profile: dict[str, Any]) -> str:
@@ -138,16 +160,7 @@ JOB: {job["title"]}, {job["company"]}, {job["location"]}
 
 def analyze_fit(job: dict[str, Any], profile: dict[str, Any]) -> str:
     """Return a concise, honest fit verdict and keyword check."""
-    profile_brief = json.dumps(
-        {
-            "identity": profile["identity"],
-            "education": profile["education"],
-            "experience_summary": profile["experience_summary"],
-            "embedded_and_systems": profile["embedded_and_systems"],
-            "certifications": profile["certifications"],
-        },
-        ensure_ascii=False,
-    )
+    profile_brief = _profile_brief(profile)
     prompt = f"""You are a sharp, no-fluff engineering career advisor for {profile["identity"]["full_name"]}.
 RULES:
 - NEVER fabricate skills, experience, clearances, or metrics not in the candidate profile below.
@@ -183,13 +196,7 @@ NO_AI_NOTICE = (
 
 def prepare_nato_application(job: dict[str, Any], posting: str, profile: dict[str, Any]) -> str:
     """Write what the candidate needs to complete a NATO application by hand."""
-    profile_brief = json.dumps(
-        {
-            key: profile[key]
-            for key in ("identity", "education", "experience_summary", "embedded_and_systems", "certifications")
-        },
-        ensure_ascii=False,
-    )
+    profile_brief = _profile_brief(profile)
     no_ai = bool(NO_AI_RULE.search(posting))
     if no_ai:
         task = "Check a NATO vacancy for {name}, who will write the application without AI. Write no application text."
@@ -231,16 +238,7 @@ def draft_answer(
     language: str = "English",
 ) -> str:
     """Draft a crisp, human-sounding answer to a specific portal question or cover note."""
-    profile_brief = json.dumps(
-        {
-            "identity": profile["identity"],
-            "education": profile["education"],
-            "experience_summary": profile["experience_summary"],
-            "embedded_and_systems": profile["embedded_and_systems"],
-            "certifications": profile["certifications"],
-        },
-        ensure_ascii=False,
-    )
+    profile_brief = _profile_brief(profile)
     prompt = f"""Write a concise, natural, human-sounding job application response in {language} for {profile["identity"]["full_name"]}.
 STRICT STYLE & FACTUALITY RULES:
 - Use ONLY verified facts from the candidate profile below. NEVER invent metrics, tools, or clearances.
