@@ -264,6 +264,26 @@ def tool_violation(event: dict[str, Any], browser: bool) -> str:
     return f"{name}{target}"
 
 
+def tripwire(violations: list[str], browser: bool) -> Callable[[str], bool]:
+    """An `on_line` watcher for run_streaming: the third layer of the Antigravity lock-down.
+
+    Each stdout line is one event. A tool step that finished although it is not allowed is added to
+    `violations` and stops the process at once (the caller then reports a SECURITY STOP).
+    """
+
+    def watch(line: str) -> bool:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            return False
+        bad = tool_violation(event, browser=browser) if isinstance(event, dict) else ""
+        if bad:
+            violations.append(bad)
+        return bool(bad)
+
+    return watch
+
+
 def parse_agy_output(stdout: str, browser: bool = False) -> AgyResult:
     """Read `agy`'s stream-json (or json) output: the final response, the status and any error."""
     res = AgyResult()
@@ -414,18 +434,9 @@ def run_agy_text(prompt: str, model: str, timeout: int, cfg: dict[str, Any] | No
         settings_path = write_agy_workspace(workspace, browser_mcp=None)
         cmd = agy_command(agy_bin, model, settings_path, timeout)
         violations: list[str] = []
-
-        def watch(line: str) -> bool:
-            try:
-                event = json.loads(line)
-            except ValueError:
-                return False
-            bad = tool_violation(event, browser=False) if isinstance(event, dict) else ""
-            if bad:
-                violations.append(bad)
-            return bool(bad)
-
-        rc, stdout, stderr, why = run_streaming(cmd, agy_stdin(prompt), workspace, timeout + 30, on_line=watch)
+        rc, stdout, stderr, why = run_streaming(
+            cmd, agy_stdin(prompt), workspace, timeout + 30, on_line=tripwire(violations, browser=False)
+        )
         res = parse_agy_output(stdout)
         forget_conversation(agy_bin, res.conversation_id, cfg)
     finally:

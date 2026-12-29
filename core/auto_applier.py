@@ -5,11 +5,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import fcntl
 import json
-import os
 from pathlib import Path
 import random
 import shutil
-import signal
 import subprocess
 import threading
 import time
@@ -18,6 +16,7 @@ from urllib.parse import urlsplit
 
 from core import engine as ai
 from core.automation_config import DEFAULT_AUTOMATION_CFG, with_defaults
+from core.browser_worker import ProcessSlot, make_runners
 from core.autopilot_settings import DEFAULT_AUTOPILOT, clean_autopilot_settings, load_autopilot_settings
 from core.career_pages import CAREER_PAGE, CAREER_PAGE_EVERY, CareerPageStore, clean_page_url
 from core.discovery import DEFAULT_DISCOVER_URLS, jobs_from_discovery, make_discover_external_id
@@ -29,9 +28,7 @@ from core.mcp_config import (
     find_browser_executable,
     get_profile_dir,
     is_profile_locked,
-    playwright_mcp_server,
     preflight_check,
-    write_playwright_mcp_config,
 )
 from core.playbooks import (
     APPLY_RESULT_END,
@@ -139,7 +136,9 @@ class AutoApplyManager:
         self._max_in_batch = 0
         self._last_event = "Idle"
         self._last_discover_result: dict[str, Any] | None = None
-        self._active_proc: subprocess.Popen[str] | None = None
+        # The running worker process (for Stop) and one runner per AI engine.
+        self._process = ProcessSlot(self._stop_event)
+        self._runners = make_runners(self.root_dir, self._process, lambda cfg: self._playwright_target(cfg))
         self._worker_thread: threading.Thread | None = None
 
         self._harvester = harvester
@@ -665,38 +664,8 @@ class AutoApplyManager:
                 raise
 
     def _terminate_active_proc(self) -> bool:
-        with self._state_lock:
-            proc = self._active_proc
-        if proc is None or proc.poll() is not None:
-            return False
-        try:
-            os.killpg(proc.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            return False
-        except Exception:
-            try:
-                proc.terminate()
-            except Exception:
-                return False
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except Exception:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
-        return True
-
-    def _worker_started(self, proc: subprocess.Popen) -> None:
-        """Remember the worker so Stop can end it. A Stop that came while it was starting ends it now."""
-        with self._state_lock:
-            self._active_proc = proc
-            stopped = self._stop_event.is_set()
-        if stopped:
-            self._terminate_active_proc()
+        """End the running browser worker, if there is one. True if one was running."""
+        return self._process.terminate()
 
     def _run_claude_browser(
         self,
@@ -705,17 +674,16 @@ class AutoApplyManager:
         engine: str = "playwright_mcp",
         timeout: int | None = None,
     ) -> tuple[int, str, str]:
-        """Run the browser worker on the AI engine from the settings, inside `_browser_lock`.
+        """Run the browser worker on the AI engine from the settings. Callers hold `_browser_lock`.
 
-        The name is kept from when Claude Code was the only engine. Returns (exit code, final text, stderr).
-        Raises WorkerStopped if Stop was pressed while the run was being prepared.
+        The name is kept from when Claude Code was the only engine (tests replace this method with fakes).
+        Returns (exit code, final text, stderr). Raises WorkerStopped if Stop was pressed while the run was
+        being prepared, and RuntimeError if the worker cannot start.
         """
         if self._stop_event.is_set():
             raise WorkerStopped("Stopped before the browser worker started.")
         cfg = self._get_automation_cfg()
-        if ai.choose(cfg) == ai.ANTIGRAVITY:
-            return self._run_agy_browser(prompt, screenshot_dir, engine, timeout, cfg)
-        return self._run_claude_code_browser(prompt, screenshot_dir, engine, timeout, cfg)
+        return self._runners[ai.choose(cfg)].run(prompt, screenshot_dir, engine, timeout, cfg)
 
     def _playwright_target(self, cfg: dict[str, Any]) -> tuple[str | None, str | None]:
         """The browser to launch (or the live login browser to attach to) for Playwright MCP."""
@@ -732,164 +700,6 @@ class AutoApplyManager:
         if not browser_exe and not cdp_endpoint:
             raise RuntimeError("No Brave/Chromium browser executable found for Playwright MCP.")
         return browser_exe, cdp_endpoint
-
-    def _run_claude_code_browser(
-        self,
-        prompt: str,
-        screenshot_dir: Path,
-        engine: str,
-        timeout: int | None,
-        cfg: dict[str, Any],
-    ) -> tuple[int, str, str]:
-        """Invoke `claude -p` locked strictly to Playwright MCP (or `--chrome`)."""
-        claude_bin = ai.find_binary(ai.CLAUDE)
-        if not claude_bin:
-            raise RuntimeError("`claude` CLI not found in PATH.")
-
-        model = str(cfg.get("model") or "sonnet")
-        effective_timeout = int(timeout or cfg.get("apply_timeout_seconds") or 420)
-        norm_engine = (engine or "playwright_mcp").strip().lower()
-
-        if norm_engine == "chrome":
-            # --strict-mcp-config keeps the built-in Claude in Chrome server and drops the user's own ones.
-            cmd = [
-                claude_bin,
-                "-p",
-                "--model",
-                model,
-                "--chrome",
-                "--strict-mcp-config",
-                "--tools",
-                "",
-                "--allowedTools",
-                "mcp__claude-in-chrome__*",
-                "--permission-mode",
-                "dontAsk",
-                "--no-session-persistence",
-            ]
-        else:
-            browser_exe, cdp_endpoint = self._playwright_target(cfg)
-            mcp_cfg_path = write_playwright_mcp_config(
-                root_dir=self.root_dir,
-                browser_exe=browser_exe,
-                screenshot_dir=screenshot_dir,
-                headless=bool(cfg.get("headless", False)),
-                cdp_endpoint=cdp_endpoint,
-            )
-            # Security boundary: `--tools ""` removes every built-in tool (shell, file access) and
-            # `dontAsk` denies whatever is not in --allowedTools. bypassPermissions would ignore that list.
-            cmd = [
-                claude_bin,
-                "-p",
-                "--model",
-                model,
-                "--mcp-config",
-                str(mcp_cfg_path),
-                "--strict-mcp-config",
-                "--tools",
-                "",
-                "--allowedTools",
-                "mcp__playwright__*",
-                "--permission-mode",
-                "dontAsk",
-                "--no-session-persistence",
-            ]
-
-        proc = subprocess.Popen(
-            cmd,
-            # On stdin, because every user of the computer can read command-line arguments.
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            # Playwright only reads and uploads files below its working directory, so the worker
-            # sees this run's folder (with a copy of the CV) and nothing else on disk.
-            cwd=str(screenshot_dir),
-            start_new_session=True,
-        )
-        self._worker_started(proc)
-
-        try:
-            stdout, stderr = proc.communicate(input=prompt, timeout=effective_timeout)
-            return proc.returncode, stdout or "", stderr or ""
-        except subprocess.TimeoutExpired:
-            self._terminate_active_proc()
-            try:
-                stdout, stderr = proc.communicate(timeout=3)
-            except Exception:
-                stdout, stderr = "", ""
-            return (
-                124,
-                stdout or "",
-                (stderr or "") + f"\nTimed out after {effective_timeout}s waiting for Claude browser worker.",
-            )
-        finally:
-            with self._state_lock:
-                if self._active_proc is proc:
-                    self._active_proc = None
-
-    def _run_agy_browser(
-        self,
-        prompt: str,
-        screenshot_dir: Path,
-        engine: str,
-        timeout: int | None,
-        cfg: dict[str, Any],
-    ) -> tuple[int, str, str]:
-        """Invoke headless `agy` locked to the Playwright MCP tools (see core/engine.py for the three layers)."""
-        if (engine or "playwright_mcp").strip().lower() == "chrome":
-            raise RuntimeError(
-                "The Chrome extension engine needs Claude Code. With Antigravity, use the Playwright browser."
-            )
-        agy_bin = ai.find_binary(ai.ANTIGRAVITY)
-        if not agy_bin:
-            raise RuntimeError("`agy` CLI not found in PATH.")
-        model = ai.agy_model(cfg, str(cfg.get("model") or "sonnet"))
-        effective_timeout = int(timeout or cfg.get("apply_timeout_seconds") or 420)
-
-        browser_exe, cdp_endpoint = self._playwright_target(cfg)
-        server = playwright_mcp_server(
-            self.root_dir, browser_exe, screenshot_dir,
-            headless=bool(cfg.get("headless", False)), cdp_endpoint=cdp_endpoint,
-        )
-        settings_path = ai.write_agy_workspace(screenshot_dir, browser_mcp=server)
-        cmd = ai.agy_command(agy_bin, model, settings_path, effective_timeout)
-        violations: list[str] = []
-
-        def watch(line: str) -> bool:
-            try:
-                event = json.loads(line)
-            except ValueError:
-                return False
-            bad = ai.tool_violation(event, browser=True) if isinstance(event, dict) else ""
-            if bad:
-                violations.append(bad)
-            return bool(bad)
-
-        try:
-            # The workspace is this run's folder: Playwright reads and uploads only below it.
-            rc, stdout, stderr, why = ai.run_streaming(
-                cmd, ai.agy_stdin(ai.AGY_BROWSER_PREAMBLE + prompt), screenshot_dir,
-                effective_timeout + 30, on_line=watch, on_start=self._worker_started,
-            )
-        finally:
-            with self._state_lock:
-                self._active_proc = None
-            ai.remove_agy_workspace(screenshot_dir)
-        res = ai.parse_agy_output(stdout, browser=True)
-        ai.forget_conversation(agy_bin, res.conversation_id, cfg)
-        notes = []
-        if res.error:
-            notes.append(f"[Antigravity {res.status or 'ERROR'}] {res.error}")
-        if violations:
-            notes.append(f"SECURITY STOP: the worker used a tool it is not allowed to use ({', '.join(violations)}).")
-            return 125, "", "\n".join([stderr, *notes]).strip()
-        if why == "timeout":
-            notes.append(f"Timed out after {effective_timeout}s waiting for the Antigravity browser worker.")
-            rc = 124
-        elif why == "stopped" or (rc != 0 and not res.text):
-            notes.append(f"agy exited with code {rc}.")
-        return rc, res.text, "\n".join([stderr, *notes]).strip()
 
     def _append_learned_answer(self, question: str, answer: str, portal: str) -> None:
         if not answer.strip():

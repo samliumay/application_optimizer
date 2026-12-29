@@ -127,7 +127,7 @@ class TestStopBeforeTheWorkerStarts(ManagerCase):
             return procs[-1]
 
         with mock.patch("core.auto_applier.subprocess.Popen", side_effect=popen), \
-                mock.patch("core.auto_applier.os.killpg") as killpg:
+                mock.patch("core.browser_worker.os.killpg") as killpg:
             self.assertTrue(self.mgr.apply_single_async(job, mode="auto_submit")["ok"])
             self.idle()
         killpg.assert_any_call(999991, signal.SIGTERM)
@@ -145,7 +145,7 @@ class TestStopBeforeTheWorkerStarts(ManagerCase):
                 return applied(), ""
 
         with mock.patch("core.auto_applier.subprocess.Popen", side_effect=lambda cmd, **kw: Slow()), \
-                mock.patch("core.auto_applier.os.killpg") as killpg:
+                mock.patch("core.browser_worker.os.killpg") as killpg:
             self.assertTrue(self.mgr.apply_single_async(job, mode="auto_submit")["ok"])
             self.assertTrue(started.wait(5))
             self.mgr.stop_queue(force=False)
