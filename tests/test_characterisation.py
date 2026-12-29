@@ -405,6 +405,24 @@ class TestRoutesToday(unittest.TestCase):
             self.auto.discover_portal_async.return_value = {"ok": False, "error": "Another browser automation task is already running."}
             self.assertEqual(self.call("/api/auto/discover", {"portal": "linkedin"})[0], 409)
 
+    def test_every_route_is_still_there(self) -> None:
+        self.assertEqual(set(web_app.GET_ROUTES), {
+            "/", "/index.html", "/api/meta", "/api/profile", "/api/career-pages", "/api/profile/sites", "/api/summary",
+            "/api/applications", "/api/stats", "/api/jobs", "/api/export.csv", "/api/cv/view", "/api/auto/status",
+            "/api/human", "/api/auto/runs", "/api/auto/screenshot"})
+        self.assertEqual(set(web_app.POST_ROUTES), {
+            "/api/profile", "/api/profile/cv", "/api/profile/read-cv", "/api/profile/sites/check", "/api/profile/sites/fill",
+            "/api/career-pages", "/api/career-pages/read", "/api/career-pages/remove", "/api/harvest", "/api/jobs/manual",
+            "/api/settings/engine", "/api/auto/login-browser", "/api/auto/autopilot", "/api/auto/clear-history",
+            "/api/auto/apply-one", "/api/auto/start-queue", "/api/auto/stop-queue", "/api/auto/resume", "/api/auto/discover"})
+        for name in (*web_app.GET_ROUTES.values(), *web_app.POST_ROUTES.values()):
+            self.assertTrue(callable(getattr(web_app.OptimizerHandler, name)), name)
+
+    def test_job_actions(self) -> None:
+        self.assertEqual(self.call("/api/jobs/999999999/update", {}), (404, {"error": "Job not found"}))
+        self.assertEqual(self.call("/api/jobs/abc/update", {})[0], 400)
+        self.assertEqual(self.call("/api/jobs/999999999/x/y", {}), (404, {"error": "Not found"}))
+
     def test_setup_problem_blocks_only_actions_that_apply(self) -> None:
         with mock.patch.object(web_app, "setup_problem", return_value="Fill in About you first."):
             self.assertEqual(self.call("/api/auto/apply-one", {"job_id": 1}), (400, {"ok": False, "error": "Fill in About you first."}))
