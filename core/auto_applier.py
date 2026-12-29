@@ -66,6 +66,7 @@ __all__ = [
 KARIYER_SEARCHES_PER_ROUND = 2  # every browser search costs a session, so Kariyer.net searches take turns
 NATO_PREPARED_PER_ROUND = 3
 BUSY_ERROR = "Another browser automation task is already running."
+CLOSE_BROWSER_HINT = "Close that Brave window (or reopen via 'Login Browser' for live CDP attach)"
 
 
 def _now_iso() -> str:
@@ -79,6 +80,11 @@ def _append_note(existing: str, line: str) -> str:
     if line in existing_clean:
         return existing_clean
     return f"{existing_clean}\n{line}"
+
+
+def _discover_failure(status: str, error: str) -> dict[str, Any]:
+    """The result of a discovery that found nothing because it could not run or was stopped by a gate."""
+    return {"ok": False, "status": status, "inserted": 0, "updated": 0, "jobs": [], "error": error}
 
 
 def _new_file_check(folder: Path) -> Callable[[Path], bool]:
@@ -324,11 +330,19 @@ class AutoApplyManager:
             return "Antigravity is not signed in. Run `agy` in a terminal once and sign in."
         if not shutil.which("npx"):
             return "The npx command was not found (it runs the browser driver)."
-        if not detect_cdp_endpoint():
-            locked, _ = is_profile_locked(get_profile_dir(self.root_dir))
-            if locked:
-                return "The automation browser is open in another window. Close it to continue."
+        if self._profile_lock():
+            return "The automation browser is open in another window. Close it to continue."
         return ""
+
+    def _profile_lock(self) -> str:
+        """Why the app's own browser profile is in use by another window, or "".
+
+        The login browser opened with "Login Browser" does not count: the worker attaches to it over CDP.
+        """
+        if detect_cdp_endpoint():
+            return ""
+        locked, reason = is_profile_locked(get_profile_dir(self.root_dir))
+        return reason if locked else ""
 
     def _autopilot_cycle(self) -> float:
         """Harvest, then apply until the queue is empty or the daily limit is hit. Returns seconds to wait."""
@@ -705,9 +719,7 @@ class AutoApplyManager:
         if not cdp_endpoint:
             locked, lock_reason = is_profile_locked(profile_dir)
             if locked:
-                raise RuntimeError(
-                    f"{lock_reason} Close that Brave window (or reopen via 'Login Browser' for live CDP attach) before running automation."
-                )
+                raise RuntimeError(f"{lock_reason} {CLOSE_BROWSER_HINT} before running automation.")
 
         browser_exe = find_browser_executable(str(cfg.get("preferred_browser") or "/usr/bin/brave"))
         if not browser_exe and not cdp_endpoint:
@@ -1071,14 +1083,9 @@ class AutoApplyManager:
             }
 
         # The profile is locked while our own worker uses it; in that case autopilot queues the run below.
-        if norm_engine != "chrome" and not (self._running or self._discover_running):
-            if not detect_cdp_endpoint():
-                locked, lock_reason = is_profile_locked(get_profile_dir(self.root_dir))
-                if locked:
-                    return {
-                        "ok": False,
-                        "error": f"{lock_reason} Close that Brave window (or reopen via 'Login Browser' for live CDP attach) before starting auto-apply.",
-                    }
+        lock = self._profile_lock() if norm_engine != "chrome" and not (self._running or self._discover_running) else ""
+        if lock:
+            return {"ok": False, "error": f"{lock} {CLOSE_BROWSER_HINT} before starting auto-apply."}
 
         portal = detect_portal(job)
 
@@ -1179,14 +1186,9 @@ class AutoApplyManager:
         else:
             effective_max = requested_max
 
-        if norm_engine != "chrome":
-            if not detect_cdp_endpoint():
-                locked, lock_reason = is_profile_locked(get_profile_dir(self.root_dir))
-                if locked:
-                    return {
-                        "ok": False,
-                        "error": f"{lock_reason} Close that Brave window (or reopen via 'Login Browser' for live CDP attach) before starting the queue.",
-                    }
+        lock = self._profile_lock() if norm_engine != "chrome" else ""
+        if lock:
+            return {"ok": False, "error": f"{lock} {CLOSE_BROWSER_HINT} before starting the queue."}
 
         profile = self._get_profile()
         candidates = self.db.get_queue_candidates(
@@ -1431,17 +1433,9 @@ class AutoApplyManager:
         cap = max(1, min(int(max_jobs or 15), 40))
         norm_engine = (engine or "playwright_mcp").strip().lower()
 
-        if norm_engine != "chrome" and not detect_cdp_endpoint():
-            locked, lock_reason = is_profile_locked(get_profile_dir(self.root_dir))
-            if locked:
-                return {
-                    "ok": False,
-                    "status": "failed",
-                    "inserted": 0,
-                    "updated": 0,
-                    "jobs": [],
-                    "error": f"{lock_reason} Close the login browser window first.",
-                }
+        lock = self._profile_lock() if norm_engine != "chrome" else ""
+        if lock:
+            return _discover_failure("failed", f"{lock} Close the login browser window first.")
 
         cfg = self._get_automation_cfg()
         timeout = int(cfg.get("discover_timeout_seconds") or 240)
@@ -1469,36 +1463,15 @@ class AutoApplyManager:
                     timeout=timeout,
                 )
         except Exception as exc:
-            res = {
-                "ok": False,
-                "status": "failed",
-                "inserted": 0,
-                "updated": 0,
-                "jobs": [],
-                "error": str(exc),
-            }
-            with self._state_lock:
-                self._last_discover_result = res
-            self._set_event(f"Discovery failed: {exc}")
-            return res
+            return self._discover_failed("failed", str(exc), f"Discovery failed: {exc}")
         finally:
             clean_worker_files(shot_dir)
 
         parsed = parse_tagged_json(stdout, DISCOVER_RESULT_START, DISCOVER_RESULT_END)
         if parsed is None:
             err = f"Discovery worker exited (code {rc}) without valid {DISCOVER_RESULT_START} JSON. {(stderr or stdout)[-350:].strip()}".strip()
-            res = {
-                "ok": False,
-                "status": "failed",
-                "inserted": 0,
-                "updated": 0,
-                "jobs": [],
-                "error": err,
-            }
-            with self._state_lock:
-                self._last_discover_result = res
-            self._set_event("Discovery failed to parse results.")
-            res["limit"] = self._note_limit(f"{stdout}\n{stderr}")
+            res = self._discover_failed("failed", err, "Discovery failed to parse results.")
+            res["limit"] = self._note_limit(f"{stdout}\n{stderr}")  # also lands in last_discover_result
             return res
 
         status = str(parsed.get("status") or "ok").strip().lower()
@@ -1506,33 +1479,11 @@ class AutoApplyManager:
             err = str(parsed.get("error_message") or f"Discovery paused due to {status} on {portal_norm}.")
             if notify:
                 self._notify_desktop(f"Job Discovery Paused ({portal_norm})", err)
-            res = {
-                "ok": False,
-                "status": status,
-                "inserted": 0,
-                "updated": 0,
-                "jobs": [],
-                "error": err,
-            }
-            with self._state_lock:
-                self._last_discover_result = res
-            self._set_event(f"Discovery paused ({status}) on {portal_norm}.")
-            return res
+            return self._discover_failed(status, err, f"Discovery paused ({status}) on {portal_norm}.")
 
         if status != "ok":
             err = str(parsed.get("error_message") or f"Discovery returned status={status}")
-            res = {
-                "ok": False,
-                "status": status,
-                "inserted": 0,
-                "updated": 0,
-                "jobs": [],
-                "error": err,
-            }
-            with self._state_lock:
-                self._last_discover_result = res
-            self._set_event(f"Discovery failed: {err}")
-            return res
+            return self._discover_failed(status, err, f"Discovery failed: {err}")
 
         raw_jobs = parsed.get("jobs") if isinstance(parsed.get("jobs"), list) else []
         scored_jobs = jobs_from_discovery(raw_jobs, portal_norm, target_url, target_name, cap, self._get_profile())
@@ -1562,6 +1513,14 @@ class AutoApplyManager:
             f"Discovery done ({portal_norm}): {len(scored_jobs)} roles "
             f"({db_res['inserted']} new, {db_res['updated']} updated)."
         )
+        return res
+
+    def _discover_failed(self, status: str, error: str, event: str) -> dict[str, Any]:
+        """A failed discovery: remembered for the status page and shown as the last event."""
+        res = _discover_failure(status, error)
+        with self._state_lock:
+            self._last_discover_result = res
+        self._set_event(event)
         return res
 
     def discover_portal_async(
