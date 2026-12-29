@@ -286,12 +286,12 @@ class TestStatusShapes(TempManagerCase):
         self.assertEqual((status["mode"], status["engine"], status["last_event"]), ("draft_and_pause", "playwright_mcp", "Idle"))
 
     def test_daily_cap(self) -> None:
-        self.assertEqual(self.mgr._daily_cap(), 10)
+        self.assertEqual(self.mgr.daily_cap(), 10)
         self.mgr._save_autopilot(max_per_day=3)
-        self.assertEqual(self.mgr._daily_cap(), 3)
+        self.assertEqual(self.mgr.daily_cap(), 3)
         self.cfg = {}
         self.mgr._save_autopilot(max_per_day=0)
-        self.assertEqual(self.mgr._daily_cap(), 50)
+        self.assertEqual(self.mgr.daily_cap(), 50)
 
     def test_automation_defaults_fill_in_missing_keys(self) -> None:
         self.cfg = {"model": "opus"}

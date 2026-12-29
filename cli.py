@@ -114,7 +114,7 @@ def cmd_preflight(db: JobDB) -> None:
     profile = load_json("profile.json")
     cfg = get_automation_cfg(profile)
     preferred = str(cfg.get("preferred_browser") or "/usr/bin/brave")
-    max_per_day = int(cfg.get("max_per_day") or 25)
+    max_per_day = build_auto_manager(db).daily_cap()  # the limit auto-apply really uses
     pf = preflight_check(ROOT_DIR, profile, preferred_browser=preferred, automation_cfg=cfg)
     applied_today = db.count_automated_applied_today()
     paused = db.list_paused_runs()

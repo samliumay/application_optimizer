@@ -525,7 +525,8 @@ class AutoApplyManager:
             clean["sources"] = [x.strip().lower() for x in sources if x.strip()]
         return clean
 
-    def _daily_cap(self) -> int:
+    def daily_cap(self) -> int:
+        """How many applications may be sent automatically today: the autopilot setting, else the config."""
         override = int(self._autopilot.get("max_per_day") or 0)
         return override or int(self._get_automation_cfg().get("max_per_day") or 50)
 
@@ -657,7 +658,7 @@ class AutoApplyManager:
             applied, already, skipped = self._apply_until_done(tracker)
 
             wait = interval
-            if self.db.count_automated_applied_today() >= self._daily_cap():
+            if self.db.count_automated_applied_today() >= self.daily_cap():
                 wait = max(_seconds_to_tomorrow(), 60.0)
                 message = "Daily limit reached. Continues tomorrow."
             elif tracker.limit:
@@ -760,7 +761,7 @@ class AutoApplyManager:
         attempted: set[int] = set()
         while not self._stop_event.is_set():
             self._drain_queued(tracker)
-            cap = self._daily_cap()
+            cap = self.daily_cap()
             sent_today = self.db.count_automated_applied_today()
             with self._state_lock:
                 self._processed_in_batch = sent_today
@@ -829,7 +830,7 @@ class AutoApplyManager:
                 return
             if (
                 run["mode"] == "auto_submit"
-                and self.db.count_automated_applied_today() >= self._daily_cap()
+                and self.db.count_automated_applied_today() >= self.daily_cap()
             ):
                 return
             if self.db.handled_by_another_run(run):
@@ -1482,7 +1483,7 @@ class AutoApplyManager:
         cfg = self._get_automation_cfg()
         profile = self._get_profile()
         preferred_browser = str(cfg.get("preferred_browser") or "/usr/bin/brave")
-        max_per_day = self._daily_cap()
+        max_per_day = self.daily_cap()
 
         with self._state_lock:
             snapshot = {
@@ -1533,7 +1534,7 @@ class AutoApplyManager:
         if not cv_path:
             return {"ok": False, "error": "No valid CV PDF file found for this job."}
 
-        max_per_day = self._daily_cap()
+        max_per_day = self.daily_cap()
         if norm_mode == "auto_submit" and self.db.count_automated_applied_today() >= max_per_day:
             return {
                 "ok": False,
@@ -1633,7 +1634,7 @@ class AutoApplyManager:
         norm_engine = (engine or "playwright_mcp").strip().lower()
         cfg = self._get_automation_cfg()
 
-        max_per_day = self._daily_cap()
+        max_per_day = self.daily_cap()
         max_per_run = int(cfg.get("max_per_run") or max_per_day)
         requested_max = max(1, min(int(max_count or max_per_run), max_per_run))
 

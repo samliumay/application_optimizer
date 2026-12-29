@@ -372,5 +372,29 @@ class TestOddAgyEventsDoNotCrash(unittest.TestCase):
         self.assertEqual((res.status, res.text, res.violations), ("SUCCESS", "done", []))
 
 
+class TestPreflightShowsTheRealDailyLimit(ManagerCase):
+    """Bug: `cli.py preflight` showed max_per_day or 25, while auto-apply uses the autopilot limit, else
+    max_per_day, else 50."""
+
+    def test_same_number_as_auto_apply(self) -> None:
+        import contextlib
+        import io
+
+        import cli
+
+        self.cfg = {}
+        self.mgr._save_autopilot(max_per_day=3)
+        preflight = {"engine": {"ok": True, "signed_in": None, "label": "Claude Code", "path": "/x", "model": "sonnet"},
+                     "npx": {"ok": True, "path": "/x"}, "browser": {"ok": True, "path": "/x"},
+                     "browser_profile": {"has_cookies": True, "locked": False, "lock_reason": "", "path": "/x"},
+                     "cvs": {"ok": True, "existing": 1, "total": 1, "missing": []}, "warnings": [], "ready": True}
+        out = io.StringIO()
+        with mock.patch.object(cli, "load_json", return_value={}), mock.patch.object(cli, "get_automation_cfg", return_value={}), \
+                mock.patch.object(cli, "preflight_check", return_value=preflight), \
+                mock.patch.object(cli, "build_auto_manager", return_value=self.mgr), contextlib.redirect_stdout(out):
+            cli.cmd_preflight(self.db)
+        self.assertIn("0 / 3 applied today", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
