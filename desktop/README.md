@@ -123,10 +123,19 @@ Starting the app a second time only brings the open window forward.
 ## Antigravity's guard hook
 
 Antigravity sessions run a PreToolUse hook before every tool call (see [docs/engines.md](../docs/engines.md)).
-Inside the desktop app the hook is the app's own binary: `<exe> agy-guard browser` or `<exe> agy-guard
-none`, where `<exe>` is the running binary (inside an AppImage, the binary in its mount, which exists as
-long as the app runs). `main()` answers `agy-guard` before anything else: no log, no single-instance
-check, no GTK or window, nothing written. `src-tauri/tests/agy_guard.rs` runs the built binary that way.
+Inside the desktop app the hook is the app itself: `main()` answers `agy-guard browser|none` before
+anything else (no log, no single-instance check, no GTK or window, nothing written).
+
+- **From the AppImage** the hook is the AppImage file: `"$APPIMAGE" agy-guard <mode>`. The binary
+  inside the AppImage's mount needs the environment the AppImage's `AppRun` sets up, which the
+  programs the app starts do not get, so the AppImage is started again for each tool call and sets it
+  up itself. This is used only when the app really runs from that AppImage (`$APPDIR` holds the
+  running binary) and the file is yours and not writable by others (`giga_engine::agy::appimage_of`).
+- **Otherwise** (a plain build, the `.deb`) it is the running binary: `<exe> agy-guard <mode>`.
+
+`src-tauri/tests/agy_guard.rs` runs the built binary as the hook. With
+`APPIMAGE_UNDER_TEST=<the AppImage>` its ignored test also writes a real hooks.json and runs the command
+in it through `sh` with the cleaned environment (`unshare -rn cargo test --test agy_guard -- --ignored`).
 
 ## Security
 

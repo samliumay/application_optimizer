@@ -103,3 +103,115 @@ fn the_desktop_binary_denies_every_tool_in_text_mode() {
         r#"{"decision": "allow"}"#
     );
 }
+
+/// The hook inside a built AppImage, end to end (run by hand after `npm run build:appimage`):
+///
+/// ```sh
+/// APPIMAGE_UNDER_TEST=$PWD/target/release/bundle/appimage/Unemployment-Solver-Giga_0.2.0_amd64.AppImage \
+///   unshare -rn cargo test --test agy_guard -- --ignored --nocapture
+/// ```
+///
+/// The app, started from the AppImage, has `APPIMAGE` and `APPDIR` set by the runtime and runs from
+/// `$APPDIR/usr/bin/`. The real `write_agy_workspace` writes the hooks.json the session gets, and the
+/// command in it is run through `sh` with the cleaned child environment (as agy runs it): no AppImage
+/// library path. Inside `unshare -rn` FUSE cannot mount, so the runtime is told to extract instead
+/// (`APPIMAGE_EXTRACT_AND_RUN=1`, into a scratch `TMPDIR`); outside, agy's call mounts it.
+#[test]
+#[ignore = "needs a built AppImage in APPIMAGE_UNDER_TEST"]
+fn the_hook_in_a_generated_hooks_json_runs_from_the_appimage() {
+    use giga_core::childenv::ChildEnv;
+    use giga_engine::agy::{GuardCommand, appimage_of, write_agy_workspace};
+
+    let image = std::path::PathBuf::from(
+        std::env::var_os("APPIMAGE_UNDER_TEST").expect("APPIMAGE_UNDER_TEST"),
+    );
+    let scratch = scratch_home("appimage");
+    let appdir = Path::new("/tmp/.mount_UnempXyZ123");
+    let exe = appdir.join("usr/bin/unemployment-solver-giga");
+
+    // What GuardCommand::current_exe() picks inside the AppImage.
+    let program = appimage_of(&exe, Some(&image), Some(appdir)).expect("the AppImage is the hook");
+    let guard = GuardCommand {
+        program,
+        args: vec!["agy-guard".into()],
+    };
+    let workspace = scratch.join("run");
+    let home = scratch.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    write_agy_workspace(&workspace, Some(&json!({"command": "npx"})), &guard, &home).unwrap();
+    let hooks: Value = serde_json::from_str(
+        &std::fs::read_to_string(workspace.join(".agents/hooks.json")).unwrap(),
+    )
+    .unwrap();
+    println!("hooks.json: {hooks}");
+    let command = hooks["application-optimizer-guard"]["PreToolUse"][0]["hooks"][0]["command"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(command, format!("{} agy-guard browser", image.display()));
+
+    // The environment of an app started from the AppImage, then cleaned for its children.
+    let lib = appdir.join("usr/lib");
+    let env = ChildEnv::from_vars(
+        [
+            (
+                "PATH",
+                format!("{}:/usr/bin:/bin", appdir.join("usr/bin").display()),
+            ),
+            ("LD_LIBRARY_PATH", lib.display().to_string()),
+            ("APPDIR", appdir.display().to_string()),
+            ("APPIMAGE", image.display().to_string()),
+            ("HOME", home.display().to_string()),
+        ]
+        .map(|(k, v)| (k.into(), v.into())),
+    );
+    assert!(env.get("APPDIR").is_none() && env.get("LD_LIBRARY_PATH").is_none());
+    let tmp = scratch.join("tmp");
+    std::fs::create_dir_all(&tmp).unwrap();
+    let env = env
+        .with("APPIMAGE_EXTRACT_AND_RUN", "1")
+        .with("TMPDIR", tmp.as_os_str());
+
+    let run = |payload: &str| {
+        let mut cmd = Command::new("/bin/sh");
+        env.apply(&mut cmd);
+        let mut child = cmd
+            .arg("-c")
+            .arg(&command)
+            .current_dir(&workspace)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(payload.as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+        println!(
+            "payload {payload:?}\n  exit {:?}, stdout {stdout}\n  stderr {:?}",
+            out.status.code(),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(out.status.success());
+        stdout
+    };
+    let allow = run(&mcp("playwright", "browser_navigate"));
+    assert_eq!(allow, r#"{"decision": "allow"}"#);
+    let deny = run(
+        &json!({"toolCall": {"name": "run_command", "args": {"CommandLine": "id"}}}).to_string(),
+    );
+    assert_eq!(
+        serde_json::from_str::<Value>(&deny).unwrap()["decision"],
+        "deny"
+    );
+    let garbage = run("{not json");
+    assert_eq!(
+        serde_json::from_str::<Value>(&garbage).unwrap()["decision"],
+        "deny"
+    );
+}
