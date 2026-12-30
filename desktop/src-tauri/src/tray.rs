@@ -171,8 +171,16 @@ pub fn watch<R: Runtime>(app: AppHandle<R>) {
             } else if let Some(session) = shared.session() {
                 let status = fetch_status(&shared);
                 *lock(&shared.auto_apply) = status.clone();
-                if shown.as_ref() != Some(&status) && shared.tray_ok.load(Ordering::SeqCst) {
-                    show(&app, status.as_ref(), session.owned);
+                if shown.as_ref() != Some(&status) {
+                    tracing::info!(
+                        "{}",
+                        status
+                            .as_ref()
+                            .map_or("Auto-Apply: unknown", AutoApply::label)
+                    );
+                    if shared.tray_ok.load(Ordering::SeqCst) {
+                        show(&app, status.as_ref(), session.owned);
+                    }
                     shown = Some(status);
                 }
             }
