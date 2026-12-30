@@ -1,0 +1,9148 @@
+{
+"urlsplit": [
+[
+"https://Firm.Example:8443/a/b?q=1#frag",
+{
+"ok": [
+"https",
+"Firm.Example:8443",
+"/a/b",
+"q=1",
+"frag",
+"firm.example",
+null
+]
+}
+],
+[
+"//[::1]:8787",
+{
+"ok": [
+"",
+"[::1]:8787",
+"",
+"",
+"",
+"::1",
+null
+]
+}
+],
+[
+"//user:pw@Host.com",
+{
+"ok": [
+"",
+"user:pw@Host.com",
+"",
+"",
+"",
+"host.com",
+"user"
+]
+}
+],
+[
+"mailto:x@y.z",
+{
+"ok": [
+"mailto",
+"",
+"x@y.z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"firm.example/jobs",
+{
+"ok": [
+"",
+"",
+"firm.example/jobs",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"HTTP://X.COM/",
+{
+"ok": [
+"http",
+"X.COM",
+"/",
+"",
+"",
+"x.com",
+null
+]
+}
+],
+[
+"https://şirket.com.tr/",
+{
+"ok": [
+"https",
+"şirket.com.tr",
+"/",
+"",
+"",
+"şirket.com.tr",
+null
+]
+}
+],
+[
+"//[fe80::1%25eTh0]:80/x",
+{
+"ok": [
+"",
+"[fe80::1%25eTh0]:80",
+"/x",
+"",
+"",
+"fe80::1%25eTh0",
+null
+]
+}
+],
+[
+"http://[v1.fe]/",
+{
+"ok": [
+"http",
+"[v1.fe]",
+"/",
+"",
+"",
+"v1.fe",
+null
+]
+}
+],
+[
+"http://[1.2.3.4]/",
+{
+"error": "An IPv4 address cannot be in brackets"
+}
+],
+[
+"http://[::1/",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"http://::1]/",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://a.b/c/d;p?q#f",
+{
+"ok": [
+"https",
+"a.b",
+"/c/d;p",
+"q",
+"f",
+"a.b",
+null
+]
+}
+],
+[
+" \t https://x.y/\n z",
+{
+"ok": [
+"https",
+"x.y",
+"/ z",
+"",
+"",
+"x.y",
+null
+]
+}
+],
+[
+"javascript:alert(1)",
+{
+"ok": [
+"javascript",
+"",
+"alert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"file:///etc/passwd",
+{
+"ok": [
+"file",
+"",
+"/etc/passwd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http://℀.com/",
+{
+"error": "netloc '℀.com' contains invalid characters under NFKC normalization"
+}
+],
+[
+"http://a℀b/",
+{
+"error": "netloc 'a℀b' contains invalid characters under NFKC normalization"
+}
+],
+[
+"https://www.kariyer.net/is-ilani/x-1234567",
+{
+"ok": [
+"https",
+"www.kariyer.net",
+"/is-ilani/x-1234567",
+"",
+"",
+"www.kariyer.net",
+null
+]
+}
+],
+[
+"../x",
+{
+"ok": [
+"",
+"",
+"../x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"?q",
+{
+"ok": [
+"",
+"",
+"",
+"q",
+"",
+null,
+null
+]
+}
+],
+[
+"#f",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"f",
+null,
+null
+]
+}
+],
+[
+"",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"1http://x",
+{
+"ok": [
+"",
+"",
+"1http://x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"a+b.c-d:x",
+{
+"ok": [
+"a+b.c-d",
+"",
+"x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https://x.test/a/../b/./c",
+{
+"ok": [
+"https",
+"x.test",
+"/a/../b/./c",
+"",
+"",
+"x.test",
+null
+]
+}
+],
+[
+"http://[::1]x/",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"http://u@[::1]:9/",
+{
+"ok": [
+"http",
+"u@[::1]:9",
+"/",
+"",
+"",
+"::1",
+"u"
+]
+}
+],
+[
+"HtTpS://User@Ex.COM:99/p",
+{
+"ok": [
+"https",
+"User@Ex.COM:99",
+"/p",
+"",
+"",
+"ex.com",
+"User"
+]
+}
+],
+[
+"javascaipt:ale9[rt(1)",
+{
+"ok": [
+"javascaipt",
+"",
+"ale9[rt(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"mailZo:x@y.",
+{
+"ok": [
+"mailzo",
+"",
+"x@y.",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//]sear:pw@Hot.com",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"ile:///etc]/pass+d",
+{
+"ok": [
+"ile",
+"",
+"/etc]/pass+d",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"mailZo:x@yİ",
+{
+"ok": [
+"mailzo",
+"",
+"x@yİ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h-ttp://ab/",
+{
+"ok": [
+"h-ttp",
+"ab",
+"/",
+"",
+"",
+"ab",
+null
+]
+}
+],
+[
+"jav+ascrip9:/lert(1)",
+{
+"ok": [
+"jav+ascrip9",
+"",
+"/lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https://Firm.xample:8443/a/b?q=1#frag",
+{
+"ok": [
+"https",
+"Firm.xample:8443",
+"/a/b",
+"q=1",
+"frag",
+"firm.xample",
+null
+]
+}
+],
+[
+"mailto9x@y.z",
+{
+"ok": [
+"",
+"",
+"mailto9x@y.z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt#s://+. /c/d;p?q#f",
+{
+"ok": [
+"",
+"",
+"htt",
+"",
+"s://+. /c/d;p?q#f",
+null,
+null
+]
+}
+],
+[
+"https://Firm.Example:8443/a/bq=1#frag",
+{
+"ok": [
+"https",
+"Firm.Example:8443",
+"/a/bq=1",
+"",
+"frag",
+"firm.example",
+null
+]
+}
+],
+[
+"ht~t://:a1]/",
+{
+"ok": [
+"",
+"",
+"ht~t://:a1]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"9/[fe80::1%25Th0]:80/x",
+{
+"ok": [
+"",
+"",
+"9/[fe80::1%25Th0]:80/x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+".ü/x",
+{
+"ok": [
+"",
+"",
+".ü/x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h@~/t://:a1]+/",
+{
+"ok": [
+"",
+"",
+"h@~/t://:a1]+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"19ttp://x",
+{
+"ok": [
+"",
+"",
+"19ttp://x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"_https://Firm.Example:8443/a/bq=1#frag",
+{
+"ok": [
+"",
+"",
+"_https://Firm.Example:8443/a/bq=1",
+"",
+"frag",
+null,
+null
+]
+}
+],
+[
+"htt#://+. /c/d;?q#f",
+{
+"ok": [
+"",
+"",
+"htt",
+"",
+"://+. /c/d;?q#f",
+null,
+null
+]
+}
+],
+[
+"http:+/[v1.fe]/",
+{
+"ok": [
+"http",
+"",
+"+/[v1.fe]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"file:/İ/etc/pas sw~",
+{
+"ok": [
+"file",
+"",
+"/İ/etc/pas sw~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"m.ilto:x@y.z",
+{
+"ok": [
+"m.ilto",
+"",
+"x@y.z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"fi=e:///etc/üas[wd",
+{
+"ok": [
+"",
+"",
+"fi=e:///etc/üas[wd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h-t?p://a.b/",
+{
+"ok": [
+"",
+"",
+"h-t",
+"p://a.b/",
+"",
+null,
+null
+]
+}
+],
+[
+"htap://:℀b/",
+{
+"error": "netloc ':℀b' contains invalid characters under NFKC normalization"
+}
+],
+[
+"ja&+ascrip9:/lert(1)",
+{
+"ok": [
+"",
+"",
+"ja&+ascrip9:/lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"#/f",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"/f",
+null,
+null
+]
+}
+],
+[
+"İ+@~/t://:a1]+/",
+{
+"ok": [
+"",
+"",
+"İ+@~/t://:a1]+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"Zq",
+{
+"ok": [
+"",
+"",
+"Zq",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"\t",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javascaipt:al9[rt(1)",
+{
+"ok": [
+"javascaipt",
+"",
+"al9[rt(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//[::1/:8\t87",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"m#ilto9x@y.z",
+{
+"ok": [
+"",
+"",
+"m",
+"",
+"ilto9x@y.z",
+null,
+null
+]
+}
+],
+[
+"http://Z℀.co9/",
+{
+"error": "netloc 'Z℀.co9' contains invalid characters under NFKC normalization"
+}
+],
+[
+"HTT://X./OM+/",
+{
+"ok": [
+"htt",
+"X.",
+"/OM+/",
+"",
+"",
+"x.",
+null
+]
+}
+],
+[
+"javascrit:alert(1)=",
+{
+"ok": [
+"javascrit",
+"",
+"alert(1)=",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt#]://+. /c/d;-q#f",
+{
+"ok": [
+"",
+"",
+"htt",
+"",
+"]://+. /c/d;-q#f",
+null,
+null
+]
+}
+],
+[
+"İ+@~/t:\t :a1]+/",
+{
+"ok": [
+"",
+"",
+"İ+@~/t: :a1]+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"a+b.c--:x",
+{
+"ok": [
+"a+b.c--",
+"",
+"x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:s://x.test/a/../b/./c",
+{
+"ok": [
+"http",
+"",
+"s://x.test/a/../b/./c",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:=/[1.fe]/",
+{
+"ok": [
+"http",
+"",
+"=/[1.fe]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h-t?pü://a.\tb/",
+{
+"ok": [
+"",
+"",
+"h-t",
+"pü://a.b/",
+"",
+null,
+null
+]
+}
+],
+[
+"~HTTP9://X.CO_/",
+{
+"ok": [
+"",
+"",
+"~HTTP9://X.CO_/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"malZo:x@yİ",
+{
+"ok": [
+"malzo",
+"",
+"x@yİ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javİascript:alert(1",
+{
+"ok": [
+"",
+"",
+"javİascript:alert(1",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:/=[/.2.3.4:]/",
+{
+"ok": [
+"http",
+"",
+"/=[/.2.3.4:]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:=/[[1.]/",
+{
+"ok": [
+"http",
+"",
+"=/[[1.]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:///:1]&",
+{
+"ok": [
+"http",
+"",
+"/:1]&",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt~:+İ[v1İ.fe]/",
+{
+"ok": [
+"",
+"",
+"htt~:+İ[v1İ.fe]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http://:1]/",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"h-~/t://.:a1]+",
+{
+"ok": [
+"",
+"",
+"h-~/t://.:a1]+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:/[::1]x/",
+{
+"ok": [
+"http",
+"",
+"/[::1]x/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"xa\t",
+{
+"ok": [
+"",
+"",
+"xa",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ+~/t:/+/:a1]+/",
+{
+"ok": [
+"",
+"",
+"İ+~/t:/+/:a1]+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"Z@",
+{
+"ok": [
+"",
+"",
+"Z@",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"/http]:=/[1.fea]/",
+{
+"ok": [
+"",
+"",
+"/http]:=/[1.fea]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:s://x.test//../b/./c",
+{
+"ok": [
+"http",
+"",
+"s://x.test//../b/./c",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h[tp:=/~[1.fe]/",
+{
+"ok": [
+"",
+"",
+"h[tp:=/~[1.fe]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"mailZo:-x@yİ",
+{
+"ok": [
+"mailzo",
+"",
+"-x@yİ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"/ ",
+{
+"ok": [
+"",
+"",
+"/ ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"-%ttp://℀.com",
+{
+"ok": [
+"",
+"",
+"-%ttp://℀.com",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"-%t#tp:#//℀.com",
+{
+"ok": [
+"",
+"",
+"-%t",
+"",
+"tp:#//℀.com",
+null,
+null
+]
+}
+],
+[
+"htt#]://a+. //d;-q#f",
+{
+"ok": [
+"",
+"",
+"htt",
+"",
+"]://a+. //d;-q#f",
+null,
+null
+]
+}
+],
+[
+"http:=/[İ1.]/",
+{
+"ok": [
+"http",
+"",
+"=/[İ1.]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:sZ//x.test/a/@../b/./c",
+{
+"ok": [
+"http",
+"",
+"sZ//x.test/a/@../b/./c",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt~:-][v1İ.fe]/",
+{
+"ok": [
+"",
+"",
+"htt~:-][v1İ.fe]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https:/?a.b/c/d;p?q#f",
+{
+"ok": [
+"https",
+"",
+"/",
+"a.b/c/d;p?q",
+"f",
+null,
+null
+]
+}
+],
+[
+"ile :///etc]/passd",
+{
+"ok": [
+"",
+"",
+"ile :///etc]/passd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:///℀.com/",
+{
+"ok": [
+"http",
+"",
+"/℀.com/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https://a.b/c/d;p?_q#f",
+{
+"ok": [
+"https",
+"a.b",
+"/c/d;p",
+"_q",
+"f",
+"a.b",
+null
+]
+}
+],
+[
+"javascipt:alert(1)",
+{
+"ok": [
+"javascipt",
+"",
+"alert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"Z#ilto9x@y.z",
+{
+"ok": [
+"",
+"",
+"Z",
+"",
+"ilto9x@y.z",
+null,
+null
+]
+}
+],
+[
+"ht[p:=/[[]1.]+",
+{
+"ok": [
+"",
+"",
+"ht[p:=/[[]1.]+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"Z\t",
+{
+"ok": [
+"",
+"",
+"Z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"jav&scaipt:al9[rt(1)",
+{
+"ok": [
+"",
+"",
+"jav&scaipt:al9[rt(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ja&+as&rip9::/lert(1)",
+{
+"ok": [
+"",
+"",
+"ja&+as&rip9::/lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"?https://Firm.Example:8]443/a/bq=1#fraa",
+{
+"ok": [
+"",
+"",
+"",
+"https://Firm.Example:8]443/a/bq=1",
+"fraa",
+null,
+null
+]
+}
+],
+[
+"javascip#:al]ert-(1)",
+{
+"ok": [
+"",
+"",
+"javascip",
+"",
+":al]ert-(1)",
+null,
+null
+]
+}
+],
+[
+"htp:=/[İ 1.]~",
+{
+"ok": [
+"htp",
+"",
+"=/[İ 1.]~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt~:-][v1İ.[e]/",
+{
+"ok": [
+"",
+"",
+"htt~:-][v1İ.[e]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http://[1/..3.4]/",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"htt\t:///:1]&",
+{
+"ok": [
+"htt",
+"",
+"/:1]&",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ma~i9lto9x@y.z",
+{
+"ok": [
+"",
+"",
+"ma~i9lto9x@y.z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt#]://+. //d;-q##",
+{
+"ok": [
+"",
+"",
+"htt",
+"",
+"]://+. //d;-q##",
+null,
+null
+]
+}
+],
+[
+"//u.ser:pw@Host.com",
+{
+"ok": [
+"",
+"u.ser:pw@Host.com",
+"",
+"",
+"",
+"host.com",
+"u.ser"
+]
+}
+],
+[
+"İ@~/t://:a#]+/",
+{
+"ok": [
+"",
+"",
+"İ@~/t://:a",
+"",
+"]+/",
+null,
+null
+]
+}
+],
+[
+"ile:///ec]/pass+d ",
+{
+"ok": [
+"ile",
+"",
+"/ec]/pass+d ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ[\t@İ~/t:\t :a1]+/",
+{
+"ok": [
+"",
+"",
+"İ[@İ~/t: :a1]+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"file:İ/etc/pas sw:~",
+{
+"ok": [
+"file",
+"",
+"İ/etc/pas sw:~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ja&+ascrip9:/~ert(1a",
+{
+"ok": [
+"",
+"",
+"ja&+ascrip9:/~ert(1a",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"jav+ascri%9:/lert(1+",
+{
+"ok": [
+"",
+"",
+"jav+ascri%9:/lert(1+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"malZo:x@y\t",
+{
+"ok": [
+"malzo",
+"",
+"x@y",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"file:/İ/et:c/pas sw~",
+{
+"ok": [
+"file",
+"",
+"/İ/et:c/pas sw~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"mal#o%.x@yİ",
+{
+"ok": [
+"",
+"",
+"mal",
+"",
+"o%.x@yİ",
+null,
+null
+]
+}
+],
+[
+"İ[\t İ~/t:\t :a1:+/",
+{
+"ok": [
+"",
+"",
+"İ[ İ~/t: :a1:+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"19&&tp://9",
+{
+"ok": [
+"",
+"",
+"19&&tp://9",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ja&+s&rip9::/let(1)",
+{
+"ok": [
+"",
+"",
+"ja&+s&rip9::/let(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//]sear:pw@Hot.+om",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"//]sear:w@üot.+om]",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"http:+[v1.fe]/",
+{
+"ok": [
+"http",
+"",
+"+[v1.fe]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"..tp:/:[::1/",
+{
+"ok": [
+"",
+"",
+"..tp:/:[::1/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https://wwİw.kariyer.net/is-ilani/x-1234567",
+{
+"ok": [
+"https",
+"wwİw.kariyer.net",
+"/is-ilani/x-1234567",
+"",
+"",
+"wwi̇w.kariyer.net",
+null
+]
+}
+],
+[
+"http:@=/-İ1.]/",
+{
+"ok": [
+"http",
+"",
+"@=/-İ1.]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"../",
+{
+"ok": [
+"",
+"",
+"../",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ja&+İscrip9:/~lert(1)",
+{
+"ok": [
+"",
+"",
+"ja&+İscrip9:/~lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ht_tp:/[:1]x/",
+{
+"ok": [
+"",
+"",
+"ht_tp:/[:1]x/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"1http?=//x",
+{
+"ok": [
+"",
+"",
+"1http",
+"=//x",
+"",
+null,
+null
+]
+}
+],
+[
+"]l=e:///ec]/pass+d ",
+{
+"ok": [
+"",
+"",
+"]l=e:///ec]/pass+d ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ht\tp:/[::1]#/",
+{
+"ok": [
+"htp",
+"",
+"/[::1]",
+"",
+"/",
+null,
+null
+]
+}
+],
+[
+"h-~/t:/\t+/.:a1~+",
+{
+"ok": [
+"",
+"",
+"h-~/t:/+/.:a1~+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"._tp:/:[::1/",
+{
+"ok": [
+"",
+"",
+"._tp:/:[::1/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https:_//şirket.com.tr~",
+{
+"ok": [
+"https",
+"",
+"_//şirket.com.tr~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ile /&/et]/passd",
+{
+"ok": [
+"",
+"",
+"ile /&/et]/passd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ9+@~/t:/:a1]Z/",
+{
+"ok": [
+"",
+"",
+"İ9+@~/t:/:a1]Z/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"hİtp:=/[[1.-/",
+{
+"ok": [
+"",
+"",
+"hİtp:=/[[1.-/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"jav+ascrip9:/lert(1)%",
+{
+"ok": [
+"jav+ascrip9",
+"",
+"/lert(1)%",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"mal#o.-@y=",
+{
+"ok": [
+"",
+"",
+"mal",
+"",
+"o.-@y=",
+null,
+null
+]
+}
+],
+[
+"h:t_tp/[:1/x/",
+{
+"ok": [
+"h",
+"",
+"t_tp/[:1/x/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:sZ//x.tes/a/@../b/./c",
+{
+"ok": [
+"http",
+"",
+"sZ//x.tes/a/@../b/./c",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http[://şir#kt.com.tr/",
+{
+"ok": [
+"",
+"",
+"http[://şir",
+"",
+"kt.com.tr/",
+null,
+null
+]
+}
+],
+[
+"http:~Z//x.te.st/a/@../b/./+",
+{
+"ok": [
+"http",
+"",
+"~Z//x.te.st/a/@../b/./+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"HTpS://User@Ex.COM:[9/p",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"f]rm.9xample/jos",
+{
+"ok": [
+"",
+"",
+"f]rm.9xample/jos",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//[.::+/:8\t8a7",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"ht\tp:?/[1]#/",
+{
+"ok": [
+"htp",
+"",
+"",
+"/[1]",
+"/",
+null,
+null
+]
+}
+],
+[
+"malZo:@@y\t",
+{
+"ok": [
+"malzo",
+"",
+"@@y",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"%ttps:/?a.b/c/d;?q#f",
+{
+"ok": [
+"",
+"",
+"%ttps:/",
+"a.b/c/d;?q",
+"f",
+null,
+null
+]
+}
+],
+[
+"http:=/[İ.] ",
+{
+"ok": [
+"http",
+"",
+"=/[İ.] ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"jav&scaiptaal9[rt(1)",
+{
+"ok": [
+"",
+"",
+"jav&scaiptaal9[rt(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"@le:[///e:tc]/pass+d",
+{
+"ok": [
+"",
+"",
+"@le:[///e:tc]/pass+d",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//]sear:pw@aot.com",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"1http:/9",
+{
+"ok": [
+"",
+"",
+"1http:/9",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"\tx",
+{
+"ok": [
+"",
+"",
+"x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+" /+",
+{
+"ok": [
+"",
+"",
+"/+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt~:+İ[v1İ.+e?]/",
+{
+"ok": [
+"",
+"",
+"htt~:+İ[v1İ.+e",
+"]/",
+"",
+null,
+null
+]
+}
+],
+[
+"-%ttp://℀.\tom",
+{
+"ok": [
+"",
+"",
+"-%ttp://℀.om",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http://#/℀.com9",
+{
+"ok": [
+"http",
+"",
+"",
+"",
+"/℀.com9",
+null,
+null
+]
+}
+],
+[
+"HtTpS://User@Ex.COMİ99/]",
+{
+"ok": [
+"https",
+"User@Ex.COMİ99",
+"/]",
+"",
+"",
+"ex.comi̇99",
+"User"
+]
+}
+],
+[
+"ht]p:sZ//x.test/a/@../b-\t/c",
+{
+"ok": [
+"",
+"",
+"ht]p:sZ//x.test/a/@../b-/c",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt.:sZ//x~.test/a/İ@../b/./c",
+{
+"ok": [
+"htt.",
+"",
+"sZ//x~.test/a/İ@../b/./c",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"@//",
+{
+"ok": [
+"",
+"",
+"@//",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"@e:[~//e:tc]/pass+#d",
+{
+"ok": [
+"",
+"",
+"@e:[~//e:tc]/pass+",
+"",
+"d",
+null,
+null
+]
+}
+],
+[
+"ht ~:-][v1İ.[e]]",
+{
+"ok": [
+"",
+"",
+"ht ~:-][v1İ.[e]]",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ühttps://Firm.xample8443 /a/b?q=1#frag",
+{
+"ok": [
+"",
+"",
+"ühttps://Firm.xample8443 /a/b",
+"q=1",
+"frag",
+null,
+null
+]
+}
+],
+[
+"http://Z℀.+co9~",
+{
+"error": "netloc 'Z℀.+co9~' contains invalid characters under NFKC normalization"
+}
+],
+[
+"h[-tp//a.b/",
+{
+"ok": [
+"",
+"",
+"h[-tp//a.b/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:/=a/.2.3.4:/",
+{
+"ok": [
+"http",
+"",
+"/=a/.2.3.4:/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"]m.ilto-:x@y.%",
+{
+"ok": [
+"",
+"",
+"]m.ilto-:x@y.%",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"xa#",
+{
+"ok": [
+"",
+"",
+"xa",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt#9://+. //d;-q##",
+{
+"ok": [
+"",
+"",
+"htt",
+"",
+"9://+. //d;-q##",
+null,
+null
+]
+}
+],
+[
+"_#/x",
+{
+"ok": [
+"",
+"",
+"_",
+"",
+"/x",
+null,
+null
+]
+}
+],
+[
+"-%?ttp://℀.com",
+{
+"ok": [
+"",
+"",
+"-%",
+"ttp://℀.com",
+"",
+null,
+null
+]
+}
+],
+[
+"//u.ser:pw@H\tst.com",
+{
+"ok": [
+"",
+"u.ser:pw@Hst.com",
+"",
+"",
+"",
+"hst.com",
+"u.ser"
+]
+}
+],
+[
+"h-ttp:İ//ab",
+{
+"ok": [
+"h-ttp",
+"",
+"İ//ab",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"firm.e:xample/jobs",
+{
+"ok": [
+"firm.e",
+"",
+"xample/jobs",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"jav+a@cr-p9:~lert(1)",
+{
+"ok": [
+"",
+"",
+"jav+a@cr-p9:~lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+" @\t  https://.y/\n z",
+{
+"ok": [
+"",
+"",
+"@  https://.y/ z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http&:=/[İ]  ",
+{
+"ok": [
+"",
+"",
+"http&:=/[İ]  ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javscaipt:ale/9[ra(1)",
+{
+"ok": [
+"javscaipt",
+"",
+"ale/9[ra(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h-~/ t://.:a1]+",
+{
+"ok": [
+"",
+"",
+"h-~/ t://.:a1]+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"firm.e:xale/jobs",
+{
+"ok": [
+"firm.e",
+"",
+"xale/jobs",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htp://a℀b/",
+{
+"error": "netloc 'a℀b' contains invalid characters under NFKC normalization"
+}
+],
+[
+"http://\taZ℀.co9:",
+{
+"error": "netloc 'aZ℀.co9:' contains invalid characters under NFKC normalization"
+}
+],
+[
+"htps://a.b/c/d;p?_q#f",
+{
+"ok": [
+"htps",
+"a.b",
+"/c/d;p",
+"_q",
+"f",
+"a.b",
+null
+]
+}
+],
+[
+"firm.e: xampe/[jobs",
+{
+"ok": [
+"firm.e",
+"",
+" xampe/[jobs",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ9@@~/t:/:a1]Z/",
+{
+"ok": [
+"",
+"",
+"İ9@@~/t:/:a1]Z/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"?ailZo:x@.",
+{
+"ok": [
+"",
+"",
+"",
+"ailZo:x@.",
+"",
+null,
+null
+]
+}
+],
+[
+"http:///1/..3.4]_",
+{
+"ok": [
+"http",
+"",
+"/1/..3.4]_",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//u.ser:p@@Hostcom",
+{
+"ok": [
+"",
+"u.ser:p@@Hostcom",
+"",
+"",
+"",
+"hostcom",
+"u.ser"
+]
+}
+],
+[
+"f_=e:///etc/üasİwd",
+{
+"ok": [
+"",
+"",
+"f_=e:///etc/üasİwd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"+h[-tp//a.b/",
+{
+"ok": [
+"",
+"",
+"+h[-tp//a.b/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//u.&er:w@H\tst.com",
+{
+"ok": [
+"",
+"u.&er:w@Hst.com",
+"",
+"",
+"",
+"hst.com",
+"u.&er"
+]
+}
+],
+[
+"jav&s+aipt:al9[rt(1)",
+{
+"ok": [
+"",
+"",
+"jav&s+aipt:al9[rt(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javasc%ipt:le9[.rt(1)",
+{
+"ok": [
+"",
+"",
+"javasc%ipt:le9[.rt(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:@=/-+İ1.]/",
+{
+"ok": [
+"http",
+"",
+"@=/-+İ1.]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"_http?s://Firm.İxample:8443//bq=1#frag",
+{
+"ok": [
+"",
+"",
+"_http",
+"s://Firm.İxample:8443//bq=1",
+"frag",
+null,
+null
+]
+}
+],
+[
+"ht9ps://www.kariye r.net/is-ilani/x-+234567",
+{
+"ok": [
+"ht9ps",
+"www.kariye r.net",
+"/is-ilani/x-+234567",
+"",
+"",
+"www.kariye r.net",
+null
+]
+}
+],
+[
+"firm.e:Zale/jobs",
+{
+"ok": [
+"firm.e",
+"",
+"Zale/jobs",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//[f80::1%25eTh0]:80/x",
+{
+"ok": [
+"",
+"[f80::1%25eTh0]:80",
+"/x",
+"",
+"",
+"f80::1%25eTh0",
+null
+]
+}
+],
+[
+"Zttp://[v=.fe]",
+{
+"error": "IPvFuture address is invalid"
+}
+],
+[
+"İa9@@~/t:/:a=]Z/Z",
+{
+"ok": [
+"",
+"",
+"İa9@@~/t:/:a=]Z/Z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h%@~/t://:.a1]/",
+{
+"ok": [
+"",
+"",
+"h%@~/t://:.a1]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//u.serp@@Hostc]m",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"h[ttp:~Z///.te.st/a /@../b/./+",
+{
+"ok": [
+"",
+"",
+"h[ttp:~Z///.te.st/a /@../b/./+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"[a&+s&ri9::/let(1)",
+{
+"ok": [
+"",
+"",
+"[a&+s&ri9::/let(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ9+@~/t::-/:a1]Z",
+{
+"ok": [
+"",
+"",
+"İ9+@~/t::-/:a1]Z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:\t%/\taZ℀.co9a",
+{
+"ok": [
+"http",
+"",
+"%/aZ℀.co9a",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"Zütp://[v=.f-]e]",
+{
+"ok": [
+"",
+"",
+"Zütp://[v=.f-]e]",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"mailZo:x@yİ:",
+{
+"ok": [
+"mailzo",
+"",
+"x@yİ:",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https://Firm.Example:8443//b?q=1#frag",
+{
+"ok": [
+"https",
+"Firm.Example:8443",
+"//b",
+"q=1",
+"frag",
+"firm.example",
+null
+]
+}
+],
+[
+"jav+ascrip9:=/lert(1)",
+{
+"ok": [
+"jav+ascrip9",
+"",
+"=/lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"?hüttps://Firm.Example:8]443/a/bq=1#fraa",
+{
+"ok": [
+"",
+"",
+"",
+"hüttps://Firm.Example:8]443/a/bq=1",
+"fraa",
+null,
+null
+]
+}
+],
+[
+"%%",
+{
+"ok": [
+"",
+"",
+"%%",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"-%t#tp:#//.com:",
+{
+"ok": [
+"",
+"",
+"-%t",
+"",
+"tp:#//.com:",
+null,
+null
+]
+}
+],
+[
+"ht~t://:a:19/",
+{
+"ok": [
+"",
+"",
+"ht~t://:a:19/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"-%t#tp:#//.com",
+{
+"ok": [
+"",
+"",
+"-%t",
+"",
+"tp:#//.com",
+null,
+null
+]
+}
+],
+[
+"//u.serp@@Ho:tc]m",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"#~/Z",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"~/Z",
+null,
+null
+]
+}
+],
+[
+"ja&+acrip9:/lrİt(1)",
+{
+"ok": [
+"",
+"",
+"ja&+acrip9:/lrİt(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h-t?p:://[../",
+{
+"ok": [
+"",
+"",
+"h-t",
+"p:://[../",
+"",
+null,
+null
+]
+}
+],
+[
+" @\t  h_tps://.y/İ z",
+{
+"ok": [
+"",
+"",
+"@  h_tps://.y/İ z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javascript:%lert(1)",
+{
+"ok": [
+"javascript",
+"",
+"%lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"/u.ser:pw@H\tst.com",
+{
+"ok": [
+"",
+"",
+"/u.ser:pw@Hst.com",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h%@~/t://:aa1]~",
+{
+"ok": [
+"",
+"",
+"h%@~/t://:aa1]~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt.:sZ//%~.test/a/İ@../b/./c",
+{
+"ok": [
+"htt.",
+"",
+"sZ//%~.test/a/İ@../b/./c",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"malüo%.x@yİ",
+{
+"ok": [
+"",
+"",
+"malüo%.x@yİ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//]sea :pw@Hot.com",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"jav+Zasc&i%9:/lert(1]",
+{
+"ok": [
+"",
+"",
+"jav+Zasc&i%9:/lert(1]",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İa9@_~/t:/:a=]Z/Z~",
+{
+"ok": [
+"",
+"",
+"İa9@_~/t:/:a=]Z/Z~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"Zü",
+{
+"ok": [
+"",
+"",
+"Zü",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"/f",
+{
+"ok": [
+"",
+"",
+"/f",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javscaipt:ale/9+[\tra(1])",
+{
+"ok": [
+"javscaipt",
+"",
+"ale/9+[ra(1])",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"maiZ :x@y.",
+{
+"ok": [
+"",
+"",
+"maiZ :x@y.",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javascaipt.ale9~rt(1)",
+{
+"ok": [
+"",
+"",
+"javascaipt.ale9~rt(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ+@~/t://:a1[+/",
+{
+"ok": [
+"",
+"",
+"İ+@~/t://:a1[+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h[tp:=/-~[1.f]/Z",
+{
+"ok": [
+"",
+"",
+"h[tp:=/-~[1.f]/Z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"t?p:=/~[1.]/",
+{
+"ok": [
+"",
+"",
+"t",
+"p:=/~[1.]/",
+"",
+null,
+null
+]
+}
+],
+[
+"İ[\t İ~/t:-\t_:a1:+/",
+{
+"ok": [
+"",
+"",
+"İ[ İ~/t:-_:a1:+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ile /~&/e]/passd",
+{
+"ok": [
+"",
+"",
+"ile /~&/e]/passd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"müalZo]@@y\t",
+{
+"ok": [
+"",
+"",
+"müalZo]@@y",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"1ttp?=//.x",
+{
+"ok": [
+"",
+"",
+"1ttp",
+"=//.x",
+"",
+null,
+null
+]
+}
+],
+[
+"@",
+{
+"ok": [
+"",
+"",
+"@",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+".",
+{
+"ok": [
+"",
+"",
+".",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//u.ser/pw@Host.cm",
+{
+"ok": [
+"",
+"u.ser",
+"/pw@Host.cm",
+"",
+"",
+"u.ser",
+null
+]
+}
+],
+[
+"//[::1]:İ8787",
+{
+"ok": [
+"",
+"[::1]:İ8787",
+"",
+"",
+"",
+"::1",
+null
+]
+}
+],
+[
+"h]tps://Firm.Example:#443/a/bq=1#frg",
+{
+"ok": [
+"",
+"",
+"h]tps://Firm.Example:",
+"",
+"443/a/bq=1#frg",
+null,
+null
+]
+}
+],
+[
+"f_=e:ü/etc/üasİd",
+{
+"ok": [
+"",
+"",
+"f_=e:ü/etc/üasİd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:sZ//x.te\t/a/İ@../b/./c",
+{
+"ok": [
+"http",
+"",
+"sZ//x.te/a/İ@../b/./c",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"19&&tap://?",
+{
+"ok": [
+"",
+"",
+"19&&tap://",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h-ttp://ab&",
+{
+"ok": [
+"h-ttp",
+"ab&",
+"",
+"",
+"",
+"ab&",
+null
+]
+}
+],
+[
+"~-ttp:üab&",
+{
+"ok": [
+"",
+"",
+"~-ttp:üab&",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"f_=e:ü/e\tc]üİsİd",
+{
+"ok": [
+"",
+"",
+"f_=e:ü/ec]üİsİd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ+@~üt:\t:a1]@+/",
+{
+"ok": [
+"",
+"",
+"İ+@~üt::a1]@+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İa9@.~/t:/:a\t\tZ/Z~",
+{
+"ok": [
+"",
+"",
+"İa9@.~/t:/:aZ/Z~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"#x",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"x",
+null,
+null
+]
+}
+],
+[
+"#Z",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"Z",
+null,
+null
+]
+}
+],
+[
+"m#ilt9x@.z",
+{
+"ok": [
+"",
+"",
+"m",
+"",
+"ilt9x@.z",
+null,
+null
+]
+}
+],
+[
+"/hİtp]:=/ü1.fea]/",
+{
+"ok": [
+"",
+"",
+"/hİtp]:=/ü1.fea]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"_http?s://Firm.İxample:8443//bq=1#fr]g",
+{
+"ok": [
+"",
+"",
+"_http",
+"s://Firm.İxample:8443//bq=1",
+"fr]g",
+null,
+null
+]
+}
+],
+[
+"ile /&/et]/pas#d",
+{
+"ok": [
+"",
+"",
+"ile /&/et]/pas",
+"",
+"d",
+null,
+null
+]
+}
+],
+[
+"9a&+s&rip9::/-et(1)",
+{
+"ok": [
+"",
+"",
+"9a&+s&rip9::/-et(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"_%",
+{
+"ok": [
+"",
+"",
+"_%",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"=.tp:/:[::1?",
+{
+"ok": [
+"",
+"",
+"=.tp:/:[::1",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"x ",
+{
+"ok": [
+"",
+"",
+"x ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:/=a+.2.]3.4:ü/",
+{
+"ok": [
+"http",
+"",
+"/=a+.2.]3.4:ü/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"/9&&tp://",
+{
+"ok": [
+"",
+"",
+"/9&&tp://",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+".Z&",
+{
+"ok": [
+"",
+"",
+".Z&",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"HTP://X.COM/",
+{
+"ok": [
+"htp",
+"X.COM",
+"/",
+"",
+"",
+"x.com",
+null
+]
+}
+],
+[
+"HTTP//XZCOM",
+{
+"ok": [
+"",
+"",
+"HTTP//XZCOM",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"fi=e:///etc/aü[wd",
+{
+"ok": [
+"",
+"",
+"fi=e:///etc/aü[wd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https://a.b/c/d;p?-#f",
+{
+"ok": [
+"https",
+"a.b",
+"/c/d;p",
+"-",
+"f",
+"a.b",
+null
+]
+}
+],
+[
+"İ9@@~/t:/:a?.1]Z/",
+{
+"ok": [
+"",
+"",
+"İ9@@~/t:/:a",
+".1]Z/",
+"",
+null,
+null
+]
+}
+],
+[
+"]+",
+{
+"ok": [
+"",
+"",
+"]+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ht/tp&~:=/[İ]  ",
+{
+"ok": [
+"",
+"",
+"ht/tp&~:=/[İ]  ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:+[[v19fe]/",
+{
+"ok": [
+"http",
+"",
+"+[[v19fe]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"#/~[f",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"/~[f",
+null,
+null
+]
+}
+],
+[
+"\t/x",
+{
+"ok": [
+"",
+"",
+"/x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"jüvİascriptlert(1",
+{
+"ok": [
+"",
+"",
+"jüvİascriptlert(1",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"[a&s&ri9::/let&(1",
+{
+"ok": [
+"",
+"",
+"[a&s&ri9::/let&(1",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h:%@~/t:Z/:.a1]/",
+{
+"ok": [
+"h",
+"",
+"%@~/t:Z/:.a1]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"-m-#ilt9x9@.z",
+{
+"ok": [
+"",
+"",
+"-m-",
+"",
+"ilt9x9@.z",
+null,
+null
+]
+}
+],
+[
+"http:+[v@1=fe][",
+{
+"ok": [
+"http",
+"",
+"+[v@1=fe][",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"~HT.TP9://X.CO_/",
+{
+"ok": [
+"",
+"",
+"~HT.TP9://X.CO_/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"i.le:///etc]/pass+d",
+{
+"ok": [
+"i.le",
+"",
+"/etc]/pass+d",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ+@~üt:\t:a1]@./",
+{
+"ok": [
+"",
+"",
+"İ+@~üt::a1]@./",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"jav=+ascri%9:/lert(1+",
+{
+"ok": [
+"",
+"",
+"jav=+ascri%9:/lert(1+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"malZo:xy\t",
+{
+"ok": [
+"malzo",
+"",
+"xy",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"HTP://X.COM",
+{
+"ok": [
+"htp",
+"X.COM",
+"",
+"",
+"",
+"x.com",
+null
+]
+}
+],
+[
+"fir_.e:xample/jobs",
+{
+"ok": [
+"",
+"",
+"fir_.e:xample/jobs",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"httüp://[1/.\t3.4]/",
+{
+"ok": [
+"",
+"",
+"httüp://[1/.3.4]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"mİl-üo%.x@yİ",
+{
+"ok": [
+"",
+"",
+"mİl-üo%.x@yİ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:/-/℀.oİ/",
+{
+"ok": [
+"http",
+"",
+"/-/℀.oİ/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"._&p:/:[:]1/",
+{
+"ok": [
+"",
+"",
+"._&p:/:[:]1/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"#_",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"_",
+null,
+null
+]
+}
+],
+[
+"__?/x",
+{
+"ok": [
+"",
+"",
+"__",
+"/x",
+"",
+null,
+null
+]
+}
+],
+[
+"%ttps:İ?üa.b/c/d;?q#f",
+{
+"ok": [
+"",
+"",
+"%ttps:İ",
+"üa.b/c/d;?q",
+"f",
+null,
+null
+]
+}
+],
+[
+"ht9ps: /www.kariye r.net/is-i#ani/x-+234567",
+{
+"ok": [
+"ht9ps",
+"",
+" /www.kariye r.net/is-i",
+"",
+"ani/x-+234567",
+null,
+null
+]
+}
+],
+[
+"file:İ/et/pas sw:#",
+{
+"ok": [
+"file",
+"",
+"İ/et/pas sw:",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https://Firm.E?xample:844 /a/b==1#frag",
+{
+"ok": [
+"https",
+"Firm.E",
+"",
+"xample:844 /a/b==1",
+"frag",
+"firm.e",
+null
+]
+}
+],
+[
+"firm.e:x/m&le/jobs",
+{
+"ok": [
+"firm.e",
+"",
+"x/m&le/jobs",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"@file:İ/et/pas sw:#",
+{
+"ok": [
+"",
+"",
+"@file:İ/et/pas sw:",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"fir.e:xampl-e/jobs",
+{
+"ok": [
+"fir.e",
+"",
+"xampl-e/jobs",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"HTP://X.&COM",
+{
+"ok": [
+"htp",
+"X.&COM",
+"",
+"",
+"",
+"x.&com",
+null
+]
+}
+],
+[
+"ja&+as&rip9/:/lert(1)",
+{
+"ok": [
+"",
+"",
+"ja&+as&rip9/:/lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"H&P://X.CO=/",
+{
+"ok": [
+"",
+"",
+"H&P://X.CO=/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h]ts://Firm.Example:#443/a/bqü=1#frg",
+{
+"ok": [
+"",
+"",
+"h]ts://Firm.Example:",
+"",
+"443/a/bqü=1#frg",
+null,
+null
+]
+}
+],
+[
+"http:/[::1#/",
+{
+"ok": [
+"http",
+"",
+"/[::1",
+"",
+"/",
+null,
+null
+]
+}
+],
+[
+"HtTpS://User@Eİx.COM:99/p",
+{
+"ok": [
+"https",
+"User@Eİx.COM:99",
+"/p",
+"",
+"",
+"ei̇x.com",
+"User"
+]
+}
+],
+[
+"İtt~:-@][v1İ.[e]?",
+{
+"ok": [
+"",
+"",
+"İtt~:-@][v1İ.[e]",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"_a&@+as&r=ip9/:/lert(1)",
+{
+"ok": [
+"",
+"",
+"_a&@+as&r=ip9/:/lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https://a.bZ/c/d;p?q#f",
+{
+"ok": [
+"https",
+"a.bZ",
+"/c/d;p",
+"q",
+"f",
+"a.bz",
+null
+]
+}
+],
+[
+"ilea/&/et]/pas#d",
+{
+"ok": [
+"",
+"",
+"ilea/&/et]/pas",
+"",
+"d",
+null,
+null
+]
+}
+],
+[
+"ht@/tp&~:=/[İ]  ",
+{
+"ok": [
+"",
+"",
+"ht@/tp&~:=/[İ]  ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"19t p:/]_",
+{
+"ok": [
+"",
+"",
+"19t p:/]_",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ht9p://:ü/",
+{
+"ok": [
+"ht9p",
+":ü",
+"/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"#/[::1/:8\t8~7",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"/[::1/:88~7",
+null,
+null
+]
+}
+],
+[
+"httZ~:+İ[v1İ.fe]/~",
+{
+"ok": [
+"",
+"",
+"httZ~:+İ[v1İ.fe]/~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"malZo:?xy\t",
+{
+"ok": [
+"malzo",
+"",
+"",
+"xy",
+"",
+null,
+null
+]
+}
+],
+[
+"javascip#:l]ert- 1)",
+{
+"ok": [
+"",
+"",
+"javascip",
+"",
+":l]ert- 1)",
+null,
+null
+]
+}
+],
+[
+"ht[+:=/[.[]1.]+@",
+{
+"ok": [
+"",
+"",
+"ht[+:=/[.[]1.]+@",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ht=tp://[1/. 3.4]/",
+{
+"ok": [
+"",
+"",
+"ht=tp://[1/. 3.4]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h~]a:sZ//x.test/a/@../b-\t/c",
+{
+"ok": [
+"",
+"",
+"h~]a:sZ//x.test/a/@../b-/c",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"._",
+{
+"ok": [
+"",
+"",
+"._",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:%//=℀.com/",
+{
+"ok": [
+"http",
+"",
+"%//=℀.com/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"_firm.example/#jobs",
+{
+"ok": [
+"",
+"",
+"_firm.example/",
+"",
+"jobs",
+null,
+null
+]
+}
+],
+[
+"İ[\t İ~9/t:\t a1:+/",
+{
+"ok": [
+"",
+"",
+"İ[ İ~9/t: a1:+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:a//u@[?:1]:9/",
+{
+"ok": [
+"http",
+"",
+"a//u@[",
+":1]:9/",
+"",
+null,
+null
+]
+}
+],
+[
+"javascip#:al]ert-( ",
+{
+"ok": [
+"",
+"",
+"javascip",
+"",
+":al]ert-( ",
+null,
+null
+]
+}
+],
+[
+"jav&s+aip#t:al9[rt(1)",
+{
+"ok": [
+"",
+"",
+"jav&s+aip",
+"",
+"t:al9[rt(1)",
+null,
+null
+]
+}
+],
+[
+"./@",
+{
+"ok": [
+"",
+"",
+"./@",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"?ttp:///:1=&",
+{
+"ok": [
+"",
+"",
+"",
+"ttp:///:1=&",
+"",
+null,
+null
+]
+}
+],
+[
+"HTTP///XZCOM",
+{
+"ok": [
+"",
+"",
+"HTTP///XZCOM",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"@file:/İ/et/pas\t sw:",
+{
+"ok": [
+"",
+"",
+"@file:/İ/et/pas sw:",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"mailto9x@y.\t",
+{
+"ok": [
+"",
+"",
+"mailto9x@y.",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"x?",
+{
+"ok": [
+"",
+"",
+"x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javascaipt:aİ9[rt#(1)",
+{
+"ok": [
+"javascaipt",
+"",
+"aİ9[rt",
+"",
+"(1)",
+null,
+null
+]
+}
+],
+[
+"-+",
+{
+"ok": [
+"",
+"",
+"-+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"9a&.s&rip9::/-et(1)",
+{
+"ok": [
+"",
+"",
+"9a&.s&rip9::/-et(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ9@_~/t:/:a==Z/Z~",
+{
+"ok": [
+"",
+"",
+"İ9@_~/t:/:a==Z/Z~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"müalZo]@y",
+{
+"ok": [
+"",
+"",
+"müalZo]@y",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htap:/:℀/",
+{
+"ok": [
+"htap",
+"",
+"/:℀/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"malZo:a?xy9",
+{
+"ok": [
+"malzo",
+"",
+"a",
+"xy9",
+"",
+null,
+null
+]
+}
+],
+[
+"ma~lZoxy\t",
+{
+"ok": [
+"",
+"",
+"ma~lZoxy",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"-%ttp://℀.\tİom",
+{
+"ok": [
+"",
+"",
+"-%ttp://℀.İom",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http://wwİw.kariyer.net/i.s-ilani/x-1234567",
+{
+"ok": [
+"http",
+"wwİw.kariyer.net",
+"/i.s-ilani/x-1234567",
+"",
+"",
+"wwi̇w.kariyer.net",
+null
+]
+}
+],
+[
+"//]sear :w@üot.+om[",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"//[af80:ü1%25eT#0]:80/x",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"http:/=[/.2Z.3.4:]/",
+{
+"ok": [
+"http",
+"",
+"/=[/.2Z.3.4:]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ[\t İ~/t:@\t_:a1_+/",
+{
+"ok": [
+"",
+"",
+"İ[ İ~/t:@_:a1_+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htt~:-][v1İ][e]/",
+{
+"ok": [
+"",
+"",
+"htt~:-][v1İ][e]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"i.le:///etc_]/pass+d",
+{
+"ok": [
+"i.le",
+"",
+"/etc_]/pass+d",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"/./.f",
+{
+"ok": [
+"",
+"",
+"/./.f",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ[\t İ~9/.t@\t a1:+/",
+{
+"ok": [
+"",
+"",
+"İ[ İ~9/.t@ a1:+/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javacrit:alert(1)",
+{
+"ok": [
+"javacrit",
+"",
+"alert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"htZtp://:1]/9Z",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"ilea/&/\tet_/pas#d",
+{
+"ok": [
+"",
+"",
+"ilea/&/et_/pas",
+"",
+"d",
+null,
+null
+]
+}
+],
+[
+" @\t  htps://.y/\n_z",
+{
+"ok": [
+"",
+"",
+"@  htps://.y/_z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ile:///ec]/pass+d\t",
+{
+"ok": [
+"ile",
+"",
+"/ec]/pass+d",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"9av_ascrip9:/lert(1)",
+{
+"ok": [
+"",
+"",
+"9av_ascrip9:/lert(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"%t p\t:/?a.b/c/d;?q#f",
+{
+"ok": [
+"",
+"",
+"%t p:/",
+"a.b/c/d;?q",
+"f",
+null,
+null
+]
+}
+],
+[
+"jüvİascriptlert( 1",
+{
+"ok": [
+"",
+"",
+"jüvİascriptlert( 1",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"=_Z]",
+{
+"ok": [
+"",
+"",
+"=_Z]",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"https:/?a.b/c/dZp?q#f",
+{
+"ok": [
+"https",
+"",
+"/",
+"a.b/c/dZp?q",
+"f",
+null,
+null
+]
+}
+],
+[
+"19tt%://x",
+{
+"ok": [
+"",
+"",
+"19tt%://x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"-%tp://℀.\tİo",
+{
+"ok": [
+"",
+"",
+"-%tp://℀.İo",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"İ9+@~/t::-/:a1]",
+{
+"ok": [
+"",
+"",
+"İ9+@~/t::-/:a1]",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"jaascaiptaİ9[rt#()",
+{
+"ok": [
+"",
+"",
+"jaascaiptaİ9[rt",
+"",
+"()",
+null,
+null
+]
+}
+],
+[
+"htt+:+İ[v1İ.fe]/",
+{
+"ok": [
+"htt+",
+"",
+"+İ[v1İ.fe]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h[tps://a.b/c/d;p?q9#f",
+{
+"ok": [
+"",
+"",
+"h[tps://a.b/c/d;p",
+"q9",
+"f",
+null,
+null
+]
+}
+],
+[
+"]avascip#:al]ert-( ",
+{
+"ok": [
+"",
+"",
+"]avascip",
+"",
+":al]ert-( ",
+null,
+null
+]
+}
+],
+[
+"f_=e:///etc/ü%sİwd",
+{
+"ok": [
+"",
+"",
+"f_=e:///etc/ü%sİwd",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ttp9//Z℀.+co9~",
+{
+"ok": [
+"",
+"",
+"ttp9//Z℀.+co9~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+" @\t  ]ttps_:// .y/\n z",
+{
+"ok": [
+"",
+"",
+"@  ]ttps_:// .y/ z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//]seİr:pw@Hot.-om",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"%ile:İ/et/pas sw9:#",
+{
+"ok": [
+"",
+"",
+"%ile:İ/et/pas sw9:",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ie:///etc]/pass]d",
+{
+"ok": [
+"ie",
+"",
+"/etc]/pass]d",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"=a.tp:/:[::1?",
+{
+"ok": [
+"",
+"",
+"=a.tp:/:[::1",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ma_Zo%.x@yİ",
+{
+"ok": [
+"",
+"",
+"ma_Zo%.x@yİ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h-ttp:/ab/",
+{
+"ok": [
+"h-ttp",
+"",
+"/ab/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h%@~/t:]?/:.a]/",
+{
+"ok": [
+"",
+"",
+"h%@~/t:]",
+"/:.a]/",
+"",
+null,
+null
+]
+}
+],
+[
+"~/f",
+{
+"ok": [
+"",
+"",
+"~/f",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ile://etc]/pass+d",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"htt#://+.@//d;-q##",
+{
+"ok": [
+"",
+"",
+"htt",
+"",
+"://+.@//d;-q##",
+null,
+null
+]
+}
+],
+[
+"1ht\tp:/9",
+{
+"ok": [
+"",
+"",
+"1htp:/9",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ja&+a\tscr?p9:/~#rt(1a",
+{
+"ok": [
+"",
+"",
+"ja&+ascr",
+"p9:/~",
+"rt(1a",
+null,
+null
+]
+}
+],
+[
+"a+b.9-d:x",
+{
+"ok": [
+"a+b.9-d",
+"",
+"x",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http://Z9℀.co9",
+{
+"error": "netloc 'Z9℀.co9' contains invalid characters under NFKC normalization"
+}
+],
+[
+"+Z",
+{
+"ok": [
+"",
+"",
+"+Z",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"//]seİr:pw@Hot=--=",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"mal=o%.x@yİ",
+{
+"ok": [
+"",
+"",
+"mal=o%.x@yİ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"HTTP///ZCOM",
+{
+"ok": [
+"",
+"",
+"HTTP///ZCOM",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+" :v&s]+aipt:al9[rt(1)",
+{
+"ok": [
+"",
+"",
+":v&s]+aipt:al9[rt(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ü+",
+{
+"ok": [
+"",
+"",
+"ü+",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"Z@@",
+{
+"ok": [
+"",
+"",
+"Z@@",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:+[üv@1=fe9=[",
+{
+"ok": [
+"http",
+"",
+"+[üv@1=fe9=[",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ht=tp://[1/. 3+.4]/",
+{
+"ok": [
+"",
+"",
+"ht=tp://[1/. 3+.4]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ie:///etc]9pass]d",
+{
+"ok": [
+"ie",
+"",
+"/etc]9pass]d",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"javasc%ipt#le9[.rt(1)",
+{
+"ok": [
+"",
+"",
+"javasc%ipt",
+"",
+"le9[.rt(1)",
+null,
+null
+]
+}
+],
+[
+"Za&a@+as&r=ip9/:/ler/(1)",
+{
+"ok": [
+"",
+"",
+"Za&a@+as&r=ip9/:/ler/(1)",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"http:%//=℀.c9m-",
+{
+"ok": [
+"http",
+"",
+"%//=℀.c9m-",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+":",
+{
+"ok": [
+"",
+"",
+":",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"file:İ/eİc/ps sw_~",
+{
+"ok": [
+"file",
+"",
+"İ/eİc/ps sw_~",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"ht=tps://a.b/c/d;p?-#f",
+{
+"ok": [
+"",
+"",
+"ht=tps://a.b/c/d;p",
+"-",
+"f",
+null,
+null
+]
+}
+],
+[
+"#/[::1/:8\t87",
+{
+"ok": [
+"",
+"",
+"",
+"",
+"/[::1/:887",
+null,
+null
+]
+}
+],
+[
+"ht=t.p://1/. 3+.4]/",
+{
+"ok": [
+"",
+"",
+"ht=t.p://1/. 3+.4]/",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"mailZo:%x@yİ",
+{
+"ok": [
+"mailzo",
+"",
+"%x@yİ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"xİ",
+{
+"ok": [
+"",
+"",
+"xİ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"fie:İ+et/pa sw:#",
+{
+"ok": [
+"fie",
+"",
+"İ+et/pa sw:",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"?ail.o:x@\t.",
+{
+"ok": [
+"",
+"",
+"",
+"ail.o:x@.",
+"",
+null,
+null
+]
+}
+],
+[
+"=HtTpS://User@x.COM:99/p",
+{
+"ok": [
+"",
+"",
+"=HtTpS://User@x.COM:99/p",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"h[@/tp&_:=/[İ]  ",
+{
+"ok": [
+"",
+"",
+"h[@/tp&_:=/[İ]  ",
+"",
+"",
+null,
+null
+]
+}
+],
+[
+"#.",
+{
+"ok": [
+"",
+"",
+"",
+"",
+".",
+null,
+null
+]
+}
+],
+[
+"müalZo]@&y",
+{
+"ok": [
+"",
+"",
+"müalZo]@&y",
+"",
+"",
+null,
+null
+]
+}
+]
+],
+"urljoin": [
+[
+"https://firm.example/careers/",
+"/jobs/1",
+{
+"ok": "https://firm.example/jobs/1"
+}
+],
+[
+"https://firm.example/careers/",
+"jobs/1",
+{
+"ok": "https://firm.example/careers/jobs/1"
+}
+],
+[
+"https://firm.example/careers/",
+"../x",
+{
+"ok": "https://firm.example/x"
+}
+],
+[
+"https://firm.example/careers/",
+"../../../../g",
+{
+"ok": "https://firm.example/g"
+}
+],
+[
+"https://firm.example/careers/",
+"./",
+{
+"ok": "https://firm.example/careers/"
+}
+],
+[
+"https://firm.example/careers/",
+".",
+{
+"ok": "https://firm.example/careers/"
+}
+],
+[
+"https://firm.example/careers/",
+"..",
+{
+"ok": "https://firm.example/"
+}
+],
+[
+"https://firm.example/careers/",
+"g/..",
+{
+"ok": "https://firm.example/careers/"
+}
+],
+[
+"https://firm.example/careers/",
+"https://other.example/y",
+{
+"ok": "https://other.example/y"
+}
+],
+[
+"https://firm.example/careers/",
+"",
+{
+"ok": "https://firm.example/careers/"
+}
+],
+[
+"https://firm.example/careers/",
+"#/jobs/2",
+{
+"ok": "https://firm.example/careers/#/jobs/2"
+}
+],
+[
+"https://firm.example/careers/",
+"?page=2",
+{
+"ok": "https://firm.example/careers/?page=2"
+}
+],
+[
+"https://firm.example/careers/",
+"//cdn.example/z",
+{
+"ok": "https://cdn.example/z"
+}
+],
+[
+"https://firm.example/careers/",
+"g;x?y#s",
+{
+"ok": "https://firm.example/careers/g;x?y#s"
+}
+],
+[
+"https://firm.example/careers/",
+"//",
+{
+"ok": "https://firm.example/careers/"
+}
+],
+[
+"https://firm.example/careers/",
+"ftp://x/y",
+{
+"ok": "ftp://x/y"
+}
+],
+[
+"https://firm.example/careers/",
+"mailto:z",
+{
+"ok": "mailto:z"
+}
+],
+[
+"https://firm.example/careers/",
+"a//b/../c",
+{
+"ok": "https://firm.example/careers/a/c"
+}
+],
+[
+"https://firm.example/careers/",
+"http:g",
+{
+"ok": "http:g"
+}
+],
+[
+"https://firm.example/careers/",
+"https:g",
+{
+"ok": "https://firm.example/careers/g"
+}
+],
+[
+"https://firm.example/careers/",
+"/./g",
+{
+"ok": "https://firm.example/g"
+}
+],
+[
+"https://firm.example/careers/",
+"g?y/./x",
+{
+"ok": "https://firm.example/careers/g?y/./x"
+}
+],
+[
+"https://firm.example/careers/",
+"http://[::1",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://firm.example/careers/",
+"]l=e:///ec]/pass+d ",
+{
+"ok": "https://firm.example/careers/]l=e:/ec]/pass+d "
+}
+],
+[
+"https://firm.example/careers/",
+"9a&.s&rip9::/-et(1)",
+{
+"ok": "https://firm.example/careers/9a&.s&rip9::/-et(1)"
+}
+],
+[
+"https://firm.example/careers/",
+"http:=/[İ1.]/",
+{
+"ok": "http:=/[İ1.]/"
+}
+],
+[
+"https://firm.example/careers/",
+" \t https://x.y/\n z",
+{
+"ok": "https://x.y/ z"
+}
+],
+[
+"https://firm.example/careers/",
+"#/[::1/:8\t8~7",
+{
+"ok": "https://firm.example/careers/#/[::1/:88~7"
+}
+],
+[
+"https://firm.example/careers/",
+"ja&+İscrip9:/~lert(1)",
+{
+"ok": "https://firm.example/careers/ja&+İscrip9:/~lert(1)"
+}
+],
+[
+"https://firm.example/careers/",
+"javascaipt:aİ9[rt#(1)",
+{
+"ok": "javascaipt:aİ9[rt#(1)"
+}
+],
+[
+"https://firm.example/careers/",
+"h%@~/t:]?/:.a]/",
+{
+"ok": "https://firm.example/careers/h%@~/t:]?/:.a]/"
+}
+],
+[
+"https://firm.example/careers/",
+"h-t?p://a.b/",
+{
+"ok": "https://firm.example/careers/h-t?p://a.b/"
+}
+],
+[
+"https://firm.example/careers/",
+"HtTpS://User@Ex.COMİ99/]",
+{
+"ok": "https://User@Ex.COMİ99/]"
+}
+],
+[
+"https://firm.example/careers/",
+"http://#/℀.com9",
+{
+"ok": "http://#/℀.com9"
+}
+],
+[
+"https://firm.example/careers/",
+"http://[::1]x/",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://firm.example/careers/",
+"mal#o.-@y=",
+{
+"ok": "https://firm.example/careers/mal#o.-@y="
+}
+],
+[
+"https://firm.example/careers/",
+"_http?s://Firm.İxample:8443//bq=1#fr]g",
+{
+"ok": "https://firm.example/careers/_http?s://Firm.İxample:8443//bq=1#fr]g"
+}
+],
+[
+"https://firm.example/careers/",
+"~HT.TP9://X.CO_/",
+{
+"ok": "https://firm.example/careers/~HT.TP9:/X.CO_/"
+}
+],
+[
+"https://firm.example/careers/",
+"HTP://X.&COM",
+{
+"ok": "HTP://X.&COM"
+}
+],
+[
+"https://firm.example/careers/",
+"//[.::+/:8\t8a7",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://firm.example/careers/",
+"htt.:sZ//%~.test/a/İ@../b/./c",
+{
+"ok": "htt.:sZ//%~.test/a/İ@../b/./c"
+}
+],
+[
+"https://firm.example/careers/",
+"~/f",
+{
+"ok": "https://firm.example/careers/~/f"
+}
+],
+[
+"https://firm.example/careers/",
+"HtTpS://User@Ex.COM:99/p",
+{
+"ok": "https://User@Ex.COM:99/p"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"/jobs/1",
+{
+"ok": "https://firm.example/jobs/1"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"jobs/1",
+{
+"ok": "https://firm.example/jobs/1"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"../x",
+{
+"ok": "https://firm.example/x"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"../../../../g",
+{
+"ok": "https://firm.example/g"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"./",
+{
+"ok": "https://firm.example/"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+".",
+{
+"ok": "https://firm.example/"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"..",
+{
+"ok": "https://firm.example/"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"g/..",
+{
+"ok": "https://firm.example/"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"https://other.example/y",
+{
+"ok": "https://other.example/y"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"",
+{
+"ok": "https://firm.example/careers#/jobs"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"#/jobs/2",
+{
+"ok": "https://firm.example/careers#/jobs/2"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"?page=2",
+{
+"ok": "https://firm.example/careers?page=2"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"//cdn.example/z",
+{
+"ok": "https://cdn.example/z"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"g;x?y#s",
+{
+"ok": "https://firm.example/g;x?y#s"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"//",
+{
+"ok": "https://firm.example/careers#/jobs"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"ftp://x/y",
+{
+"ok": "ftp://x/y"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"mailto:z",
+{
+"ok": "mailto:z"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"a//b/../c",
+{
+"ok": "https://firm.example/a/c"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"http:g",
+{
+"ok": "http:g"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"https:g",
+{
+"ok": "https://firm.example/g"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"/./g",
+{
+"ok": "https://firm.example/g"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"g?y/./x",
+{
+"ok": "https://firm.example/g?y/./x"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"http://[::1",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"ht]p:sZ//x.test/a/@../b-\t/c",
+{
+"ok": "https://firm.example/ht]p:sZ/x.test/a/@../b-/c"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"#/f",
+{
+"ok": "https://firm.example/careers#/f"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"https:_//şirket.com.tr~",
+{
+"ok": "https://firm.example/_/şirket.com.tr~"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"htt~:-][v1İ.[e]/",
+{
+"ok": "https://firm.example/htt~:-][v1İ.[e]/"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"İa9@.~/t:/:a\t\tZ/Z~",
+{
+"ok": "https://firm.example/İa9@.~/t:/:aZ/Z~"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"t?p:=/~[1.]/",
+{
+"ok": "https://firm.example/t?p:=/~[1.]/"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"ile:///etc]/pass+d",
+{
+"ok": "ile:///etc]/pass+d"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"https://www.kariyer.net/is-ilani/x-1234567",
+{
+"ok": "https://www.kariyer.net/is-ilani/x-1234567"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"file:/İ/etc/pas sw~",
+{
+"ok": "file:/İ/etc/pas sw~"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"//]sear :w@üot.+om[",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"9a&+s&rip9::/-et(1)",
+{
+"ok": "https://firm.example/9a&+s&rip9::/-et(1)"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"a+b.c-d:x",
+{
+"ok": "a+b.c-d:x"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"Zü",
+{
+"ok": "https://firm.example/Zü"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"ttp9//Z℀.+co9~",
+{
+"ok": "https://firm.example/ttp9/Z℀.+co9~"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"İ9+@~/t::-/:a1]",
+{
+"ok": "https://firm.example/İ9+@~/t::-/:a1]"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"#Z",
+{
+"ok": "https://firm.example/careers#Z"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"19&&tp://9",
+{
+"ok": "https://firm.example/19&&tp:/9"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"jav+ascrip9:/lert(1)%",
+{
+"ok": "jav+ascrip9:/lert(1)%"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"javascipt:alert(1)",
+{
+"ok": "javascipt:alert(1)"
+}
+],
+[
+"https://firm.example/careers#/jobs",
+"~HT.TP9://X.CO_/",
+{
+"ok": "https://firm.example/~HT.TP9:/X.CO_/"
+}
+],
+[
+"https://www.kariyer.net",
+"/jobs/1",
+{
+"ok": "https://www.kariyer.net/jobs/1"
+}
+],
+[
+"https://www.kariyer.net",
+"jobs/1",
+{
+"ok": "https://www.kariyer.net/jobs/1"
+}
+],
+[
+"https://www.kariyer.net",
+"../x",
+{
+"ok": "https://www.kariyer.net/x"
+}
+],
+[
+"https://www.kariyer.net",
+"../../../../g",
+{
+"ok": "https://www.kariyer.net/g"
+}
+],
+[
+"https://www.kariyer.net",
+"./",
+{
+"ok": "https://www.kariyer.net/"
+}
+],
+[
+"https://www.kariyer.net",
+".",
+{
+"ok": "https://www.kariyer.net/"
+}
+],
+[
+"https://www.kariyer.net",
+"..",
+{
+"ok": "https://www.kariyer.net/"
+}
+],
+[
+"https://www.kariyer.net",
+"g/..",
+{
+"ok": "https://www.kariyer.net/"
+}
+],
+[
+"https://www.kariyer.net",
+"https://other.example/y",
+{
+"ok": "https://other.example/y"
+}
+],
+[
+"https://www.kariyer.net",
+"",
+{
+"ok": "https://www.kariyer.net"
+}
+],
+[
+"https://www.kariyer.net",
+"#/jobs/2",
+{
+"ok": "https://www.kariyer.net#/jobs/2"
+}
+],
+[
+"https://www.kariyer.net",
+"?page=2",
+{
+"ok": "https://www.kariyer.net?page=2"
+}
+],
+[
+"https://www.kariyer.net",
+"//cdn.example/z",
+{
+"ok": "https://cdn.example/z"
+}
+],
+[
+"https://www.kariyer.net",
+"g;x?y#s",
+{
+"ok": "https://www.kariyer.net/g;x?y#s"
+}
+],
+[
+"https://www.kariyer.net",
+"//",
+{
+"ok": "https://www.kariyer.net"
+}
+],
+[
+"https://www.kariyer.net",
+"ftp://x/y",
+{
+"ok": "ftp://x/y"
+}
+],
+[
+"https://www.kariyer.net",
+"mailto:z",
+{
+"ok": "mailto:z"
+}
+],
+[
+"https://www.kariyer.net",
+"a//b/../c",
+{
+"ok": "https://www.kariyer.net/a/c"
+}
+],
+[
+"https://www.kariyer.net",
+"http:g",
+{
+"ok": "http:g"
+}
+],
+[
+"https://www.kariyer.net",
+"https:g",
+{
+"ok": "https://www.kariyer.net/g"
+}
+],
+[
+"https://www.kariyer.net",
+"/./g",
+{
+"ok": "https://www.kariyer.net/g"
+}
+],
+[
+"https://www.kariyer.net",
+"g?y/./x",
+{
+"ok": "https://www.kariyer.net/g?y/./x"
+}
+],
+[
+"https://www.kariyer.net",
+"http://[::1",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://www.kariyer.net",
+"h-ttp:İ//ab",
+{
+"ok": "h-ttp:İ//ab"
+}
+],
+[
+"https://www.kariyer.net",
+"malZo:x@y\t",
+{
+"ok": "malZo:x@y\t"
+}
+],
+[
+"https://www.kariyer.net",
+"https://Firm.Example:8443//b?q=1#frag",
+{
+"ok": "https://Firm.Example:8443//b?q=1#frag"
+}
+],
+[
+"https://www.kariyer.net",
+"-%ttp://℀.\tom",
+{
+"ok": "https://www.kariyer.net/-%ttp:/℀.om"
+}
+],
+[
+"https://www.kariyer.net",
+"+h[-tp//a.b/",
+{
+"ok": "https://www.kariyer.net/+h[-tp/a.b/"
+}
+],
+[
+"https://www.kariyer.net",
+"h-ttp://ab/",
+{
+"ok": "h-ttp://ab/"
+}
+],
+[
+"https://www.kariyer.net",
+"@e:[~//e:tc]/pass+#d",
+{
+"ok": "https://www.kariyer.net/@e:[~/e:tc]/pass+#d"
+}
+],
+[
+"https://www.kariyer.net",
+"https://x.test/a/../b/./c",
+{
+"ok": "https://x.test/a/../b/./c"
+}
+],
+[
+"https://www.kariyer.net",
+"xa#",
+{
+"ok": "https://www.kariyer.net/xa#"
+}
+],
+[
+"https://www.kariyer.net",
+"http[://şir#kt.com.tr/",
+{
+"ok": "https://www.kariyer.net/http[:/şir#kt.com.tr/"
+}
+],
+[
+"https://www.kariyer.net",
+"#Z",
+{
+"ok": "https://www.kariyer.net#Z"
+}
+],
+[
+"https://www.kariyer.net",
+"ht@/tp&~:=/[İ]  ",
+{
+"ok": "https://www.kariyer.net/ht@/tp&~:=/[İ]  "
+}
+],
+[
+"https://www.kariyer.net",
+"_http?s://Firm.İxample:8443//bq=1#fr]g",
+{
+"ok": "https://www.kariyer.net/_http?s://Firm.İxample:8443//bq=1#fr]g"
+}
+],
+[
+"https://www.kariyer.net",
+"Zttp://[v=.fe]",
+{
+"error": "IPvFuture address is invalid"
+}
+],
+[
+"https://www.kariyer.net",
+"htp:=/[İ 1.]~",
+{
+"ok": "htp:=/[İ 1.]~"
+}
+],
+[
+"https://www.kariyer.net",
+"_http?s://Firm.İxample:8443//bq=1#frag",
+{
+"ok": "https://www.kariyer.net/_http?s://Firm.İxample:8443//bq=1#frag"
+}
+],
+[
+"https://www.kariyer.net",
+"file:İ/etc/pas sw:~",
+{
+"ok": "file:İ/etc/pas sw:~"
+}
+],
+[
+"https://www.kariyer.net",
+"//]seİr:pw@Hot=--=",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://www.kariyer.net",
+"Zü",
+{
+"ok": "https://www.kariyer.net/Zü"
+}
+],
+[
+"https://www.kariyer.net",
+"https://Firm.Example:8443/a/bq=1#frag",
+{
+"ok": "https://Firm.Example:8443/a/bq=1#frag"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"/jobs/1",
+{
+"ok": "https://a/jobs/1"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"jobs/1",
+{
+"ok": "https://a/b/c/jobs/1"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"../x",
+{
+"ok": "https://a/b/x"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"../../../../g",
+{
+"ok": "https://a/g"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"./",
+{
+"ok": "https://a/b/c/"
+}
+],
+[
+"https://a/b/c/d;p?q",
+".",
+{
+"ok": "https://a/b/c/"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"..",
+{
+"ok": "https://a/b/"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"g/..",
+{
+"ok": "https://a/b/c/"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"https://other.example/y",
+{
+"ok": "https://other.example/y"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"",
+{
+"ok": "https://a/b/c/d;p?q"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"#/jobs/2",
+{
+"ok": "https://a/b/c/d;p?q#/jobs/2"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"?page=2",
+{
+"ok": "https://a/b/c/d;p?page=2"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"//cdn.example/z",
+{
+"ok": "https://cdn.example/z"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"g;x?y#s",
+{
+"ok": "https://a/b/c/g;x?y#s"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"//",
+{
+"ok": "https://a/b/c/d;p?q"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"ftp://x/y",
+{
+"ok": "ftp://x/y"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"mailto:z",
+{
+"ok": "mailto:z"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"a//b/../c",
+{
+"ok": "https://a/b/c/a/c"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"http:g",
+{
+"ok": "http:g"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"https:g",
+{
+"ok": "https://a/b/c/g"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"/./g",
+{
+"ok": "https://a/g"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"g?y/./x",
+{
+"ok": "https://a/b/c/g?y/./x"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"http://[::1",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"http://Z℀.co9/",
+{
+"error": "netloc 'Z℀.co9' contains invalid characters under NFKC normalization"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"http:\t%/\taZ℀.co9a",
+{
+"ok": "http:\t%/\taZ℀.co9a"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"mailZo:x@yİ:",
+{
+"ok": "mailZo:x@yİ:"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"/f",
+{
+"ok": "https://a/f"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"javascaipt:aİ9[rt#(1)",
+{
+"ok": "javascaipt:aİ9[rt#(1)"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"Zttp://[v=.fe]",
+{
+"error": "IPvFuture address is invalid"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"%ile:İ/et/pas sw9:#",
+{
+"ok": "https://a/b/c/%ile:İ/et/pas sw9:#"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"HtTpS://User@Eİx.COM:99/p",
+{
+"ok": "https://User@Eİx.COM:99/p"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"https://a.b/c/d;p?-#f",
+{
+"ok": "https://a.b/c/d;p?-#f"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"Za&a@+as&r=ip9/:/ler/(1)",
+{
+"ok": "https://a/b/c/Za&a@+as&r=ip9/:/ler/(1)"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"19t p:/]_",
+{
+"ok": "https://a/b/c/19t p:/]_"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"//u.ser/pw@Host.cm",
+{
+"ok": "https://u.ser/pw@Host.cm"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"ja&+s&rip9::/let(1)",
+{
+"ok": "https://a/b/c/ja&+s&rip9::/let(1)"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"jav=+ascri%9:/lert(1+",
+{
+"ok": "https://a/b/c/jav=+ascri%9:/lert(1+"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"x ",
+{
+"ok": "https://a/b/c/x "
+}
+],
+[
+"https://a/b/c/d;p?q",
+"h%@~/t://:.a1]/",
+{
+"ok": "https://a/b/c/h%@~/t:/:.a1]/"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"https://şirket.com.tr/",
+{
+"ok": "https://şirket.com.tr/"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"m#ilt9x@.z",
+{
+"ok": "https://a/b/c/m#ilt9x@.z"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"h@~/t://:a1]+/",
+{
+"ok": "https://a/b/c/h@~/t:/:a1]+/"
+}
+],
+[
+"https://a/b/c/d;p?q",
+"http:sZ//x.test/a/@../b/./c",
+{
+"ok": "http:sZ//x.test/a/@../b/./c"
+}
+],
+[
+"http://a/b/c/",
+"/jobs/1",
+{
+"ok": "http://a/jobs/1"
+}
+],
+[
+"http://a/b/c/",
+"jobs/1",
+{
+"ok": "http://a/b/c/jobs/1"
+}
+],
+[
+"http://a/b/c/",
+"../x",
+{
+"ok": "http://a/b/x"
+}
+],
+[
+"http://a/b/c/",
+"../../../../g",
+{
+"ok": "http://a/g"
+}
+],
+[
+"http://a/b/c/",
+"./",
+{
+"ok": "http://a/b/c/"
+}
+],
+[
+"http://a/b/c/",
+".",
+{
+"ok": "http://a/b/c/"
+}
+],
+[
+"http://a/b/c/",
+"..",
+{
+"ok": "http://a/b/"
+}
+],
+[
+"http://a/b/c/",
+"g/..",
+{
+"ok": "http://a/b/c/"
+}
+],
+[
+"http://a/b/c/",
+"https://other.example/y",
+{
+"ok": "https://other.example/y"
+}
+],
+[
+"http://a/b/c/",
+"",
+{
+"ok": "http://a/b/c/"
+}
+],
+[
+"http://a/b/c/",
+"#/jobs/2",
+{
+"ok": "http://a/b/c/#/jobs/2"
+}
+],
+[
+"http://a/b/c/",
+"?page=2",
+{
+"ok": "http://a/b/c/?page=2"
+}
+],
+[
+"http://a/b/c/",
+"//cdn.example/z",
+{
+"ok": "http://cdn.example/z"
+}
+],
+[
+"http://a/b/c/",
+"g;x?y#s",
+{
+"ok": "http://a/b/c/g;x?y#s"
+}
+],
+[
+"http://a/b/c/",
+"//",
+{
+"ok": "http://a/b/c/"
+}
+],
+[
+"http://a/b/c/",
+"ftp://x/y",
+{
+"ok": "ftp://x/y"
+}
+],
+[
+"http://a/b/c/",
+"mailto:z",
+{
+"ok": "mailto:z"
+}
+],
+[
+"http://a/b/c/",
+"a//b/../c",
+{
+"ok": "http://a/b/c/a/c"
+}
+],
+[
+"http://a/b/c/",
+"http:g",
+{
+"ok": "http://a/b/c/g"
+}
+],
+[
+"http://a/b/c/",
+"https:g",
+{
+"ok": "https:g"
+}
+],
+[
+"http://a/b/c/",
+"/./g",
+{
+"ok": "http://a/g"
+}
+],
+[
+"http://a/b/c/",
+"g?y/./x",
+{
+"ok": "http://a/b/c/g?y/./x"
+}
+],
+[
+"http://a/b/c/",
+"http://[::1",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"http://a/b/c/",
+"-%t#tp:#//℀.com",
+{
+"ok": "http://a/b/c/-%t#tp:#//℀.com"
+}
+],
+[
+"http://a/b/c/",
+"=a.tp:/:[::1?",
+{
+"ok": "http://a/b/c/=a.tp:/:[::1?"
+}
+],
+[
+"http://a/b/c/",
+"HtTpS://User@Ex.COM:99/p",
+{
+"ok": "HtTpS://User@Ex.COM:99/p"
+}
+],
+[
+"http://a/b/c/",
+"firm.e:x/m&le/jobs",
+{
+"ok": "firm.e:x/m&le/jobs"
+}
+],
+[
+"http://a/b/c/",
+"http:/=[/.2.3.4:]/",
+{
+"ok": "http://a/=[/.2.3.4:]/"
+}
+],
+[
+"http://a/b/c/",
+"htt#]://a+. //d;-q#f",
+{
+"ok": "http://a/b/c/htt#]://a+. //d;-q#f"
+}
+],
+[
+"http://a/b/c/",
+"HTTP//XZCOM",
+{
+"ok": "http://a/b/c/HTTP/XZCOM"
+}
+],
+[
+"http://a/b/c/",
+"]l=e:///ec]/pass+d ",
+{
+"ok": "http://a/b/c/]l=e:/ec]/pass+d "
+}
+],
+[
+"http://a/b/c/",
+"+Z",
+{
+"ok": "http://a/b/c/+Z"
+}
+],
+[
+"http://a/b/c/",
+"İ[\t İ~9/.t@\t a1:+/",
+{
+"ok": "http://a/b/c/İ[ İ~9/.t@ a1:+/"
+}
+],
+[
+"http://a/b/c/",
+"İ+@~üt:\t:a1]@./",
+{
+"ok": "http://a/b/c/İ+@~üt::a1]@./"
+}
+],
+[
+"http://a/b/c/",
+" @\t  htps://.y/\n_z",
+{
+"ok": "http://a/b/c/@  htps:/.y/_z"
+}
+],
+[
+"http://a/b/c/",
+"1http:/9",
+{
+"ok": "http://a/b/c/1http:/9"
+}
+],
+[
+"http://a/b/c/",
+"ht_tp:/[:1]x/",
+{
+"ok": "http://a/b/c/ht_tp:/[:1]x/"
+}
+],
+[
+"http://a/b/c/",
+"ü+",
+{
+"ok": "http://a/b/c/ü+"
+}
+],
+[
+"http://a/b/c/",
+"#/[::1/:8\t8~7",
+{
+"ok": "http://a/b/c/#/[::1/:88~7"
+}
+],
+[
+"http://a/b/c/",
+"#f",
+{
+"ok": "http://a/b/c/#f"
+}
+],
+[
+"http://a/b/c/",
+"//]sear :w@üot.+om[",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"http://a/b/c/",
+" @\t  h_tps://.y/İ z",
+{
+"ok": "http://a/b/c/@  h_tps:/.y/İ z"
+}
+],
+[
+"http://a/b/c/",
+"mailZo:x@y.",
+{
+"ok": "mailZo:x@y."
+}
+],
+[
+"file:///tmp/x",
+"/jobs/1",
+{
+"ok": "file:///jobs/1"
+}
+],
+[
+"file:///tmp/x",
+"jobs/1",
+{
+"ok": "file:///tmp/jobs/1"
+}
+],
+[
+"file:///tmp/x",
+"../x",
+{
+"ok": "file:///x"
+}
+],
+[
+"file:///tmp/x",
+"../../../../g",
+{
+"ok": "file:///g"
+}
+],
+[
+"file:///tmp/x",
+"./",
+{
+"ok": "file:///tmp/"
+}
+],
+[
+"file:///tmp/x",
+".",
+{
+"ok": "file:///tmp/"
+}
+],
+[
+"file:///tmp/x",
+"..",
+{
+"ok": "file:///"
+}
+],
+[
+"file:///tmp/x",
+"g/..",
+{
+"ok": "file:///tmp/"
+}
+],
+[
+"file:///tmp/x",
+"https://other.example/y",
+{
+"ok": "https://other.example/y"
+}
+],
+[
+"file:///tmp/x",
+"",
+{
+"ok": "file:///tmp/x"
+}
+],
+[
+"file:///tmp/x",
+"#/jobs/2",
+{
+"ok": "file:///tmp/x#/jobs/2"
+}
+],
+[
+"file:///tmp/x",
+"?page=2",
+{
+"ok": "file:///tmp/x?page=2"
+}
+],
+[
+"file:///tmp/x",
+"//cdn.example/z",
+{
+"ok": "file://cdn.example/z"
+}
+],
+[
+"file:///tmp/x",
+"g;x?y#s",
+{
+"ok": "file:///tmp/g;x?y#s"
+}
+],
+[
+"file:///tmp/x",
+"//",
+{
+"ok": "file:///tmp/x"
+}
+],
+[
+"file:///tmp/x",
+"ftp://x/y",
+{
+"ok": "ftp://x/y"
+}
+],
+[
+"file:///tmp/x",
+"mailto:z",
+{
+"ok": "mailto:z"
+}
+],
+[
+"file:///tmp/x",
+"a//b/../c",
+{
+"ok": "file:///tmp/a/c"
+}
+],
+[
+"file:///tmp/x",
+"http:g",
+{
+"ok": "http:g"
+}
+],
+[
+"file:///tmp/x",
+"https:g",
+{
+"ok": "https:g"
+}
+],
+[
+"file:///tmp/x",
+"/./g",
+{
+"ok": "file:///g"
+}
+],
+[
+"file:///tmp/x",
+"g?y/./x",
+{
+"ok": "file:///tmp/g?y/./x"
+}
+],
+[
+"file:///tmp/x",
+"http://[::1",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"file:///tmp/x",
+"mailZo:x@yİ:",
+{
+"ok": "mailZo:x@yİ:"
+}
+],
+[
+"file:///tmp/x",
+"ja&+ascrip9:/lert(1)",
+{
+"ok": "file:///tmp/ja&+ascrip9:/lert(1)"
+}
+],
+[
+"file:///tmp/x",
+"/f",
+{
+"ok": "file:///f"
+}
+],
+[
+"file:///tmp/x",
+"ile :///etc]/passd",
+{
+"ok": "file:///tmp/ile :/etc]/passd"
+}
+],
+[
+"file:///tmp/x",
+"//]sear:pw@Hot.+om",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"file:///tmp/x",
+"http://u@[::1]:9/",
+{
+"ok": "http://u@[::1]:9/"
+}
+],
+[
+"file:///tmp/x",
+"HTP://X.COM/",
+{
+"ok": "HTP://X.COM/"
+}
+],
+[
+"file:///tmp/x",
+"jav+ascrip9:/lert(1)",
+{
+"ok": "jav+ascrip9:/lert(1)"
+}
+],
+[
+"file:///tmp/x",
+"//[::1]:8787",
+{
+"ok": "file://[::1]:8787"
+}
+],
+[
+"file:///tmp/x",
+"ht_tp:/[:1]x/",
+{
+"ok": "file:///tmp/ht_tp:/[:1]x/"
+}
+],
+[
+"file:///tmp/x",
+"htt.:sZ//%~.test/a/İ@../b/./c",
+{
+"ok": "htt.:sZ//%~.test/a/İ@../b/./c"
+}
+],
+[
+"file:///tmp/x",
+"müalZo]@y",
+{
+"ok": "file:///tmp/müalZo]@y"
+}
+],
+[
+"file:///tmp/x",
+"firm.e:x/m&le/jobs",
+{
+"ok": "firm.e:x/m&le/jobs"
+}
+],
+[
+"file:///tmp/x",
+"?hüttps://Firm.Example:8]443/a/bq=1#fraa",
+{
+"ok": "file:///tmp/x?hüttps://Firm.Example:8]443/a/bq=1#fraa"
+}
+],
+[
+"file:///tmp/x",
+"htt#]://+. /c/d;-q#f",
+{
+"ok": "file:///tmp/htt#]://+. /c/d;-q#f"
+}
+],
+[
+"file:///tmp/x",
+"[a&+s&ri9::/let(1)",
+{
+"ok": "file:///tmp/[a&+s&ri9::/let(1)"
+}
+],
+[
+"file:///tmp/x",
+".",
+{
+"ok": "file:///tmp/"
+}
+],
+[
+"file:///tmp/x",
+"[a&s&ri9::/let&(1",
+{
+"ok": "file:///tmp/[a&s&ri9::/let&(1"
+}
+],
+[
+"file:///tmp/x",
+"a+b.9-d:x",
+{
+"ok": "a+b.9-d:x"
+}
+],
+[
+"file:///tmp/x",
+"İ9+@~/t::-/:a1]",
+{
+"ok": "file:///tmp/İ9+@~/t::-/:a1]"
+}
+],
+[
+"mailto:x@y",
+"/jobs/1",
+{
+"ok": "/jobs/1"
+}
+],
+[
+"mailto:x@y",
+"jobs/1",
+{
+"ok": "jobs/1"
+}
+],
+[
+"mailto:x@y",
+"../x",
+{
+"ok": "../x"
+}
+],
+[
+"mailto:x@y",
+"../../../../g",
+{
+"ok": "../../../../g"
+}
+],
+[
+"mailto:x@y",
+"./",
+{
+"ok": "./"
+}
+],
+[
+"mailto:x@y",
+".",
+{
+"ok": "."
+}
+],
+[
+"mailto:x@y",
+"..",
+{
+"ok": ".."
+}
+],
+[
+"mailto:x@y",
+"g/..",
+{
+"ok": "g/.."
+}
+],
+[
+"mailto:x@y",
+"https://other.example/y",
+{
+"ok": "https://other.example/y"
+}
+],
+[
+"mailto:x@y",
+"",
+{
+"ok": "mailto:x@y"
+}
+],
+[
+"mailto:x@y",
+"#/jobs/2",
+{
+"ok": "#/jobs/2"
+}
+],
+[
+"mailto:x@y",
+"?page=2",
+{
+"ok": "?page=2"
+}
+],
+[
+"mailto:x@y",
+"//cdn.example/z",
+{
+"ok": "//cdn.example/z"
+}
+],
+[
+"mailto:x@y",
+"g;x?y#s",
+{
+"ok": "g;x?y#s"
+}
+],
+[
+"mailto:x@y",
+"//",
+{
+"ok": "//"
+}
+],
+[
+"mailto:x@y",
+"ftp://x/y",
+{
+"ok": "ftp://x/y"
+}
+],
+[
+"mailto:x@y",
+"mailto:z",
+{
+"ok": "mailto:z"
+}
+],
+[
+"mailto:x@y",
+"a//b/../c",
+{
+"ok": "a//b/../c"
+}
+],
+[
+"mailto:x@y",
+"http:g",
+{
+"ok": "http:g"
+}
+],
+[
+"mailto:x@y",
+"https:g",
+{
+"ok": "https:g"
+}
+],
+[
+"mailto:x@y",
+"/./g",
+{
+"ok": "/./g"
+}
+],
+[
+"mailto:x@y",
+"g?y/./x",
+{
+"ok": "g?y/./x"
+}
+],
+[
+"mailto:x@y",
+"http://[::1",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"mailto:x@y",
+"mal#o%.x@yİ",
+{
+"ok": "mal#o%.x@yİ"
+}
+],
+[
+"mailto:x@y",
+"javasc%ipt:le9[.rt(1)",
+{
+"ok": "javasc%ipt:le9[.rt(1)"
+}
+],
+[
+"mailto:x@y",
+"file:İ/eİc/ps sw_~",
+{
+"ok": "file:İ/eİc/ps sw_~"
+}
+],
+[
+"mailto:x@y",
+"httZ~:+İ[v1İ.fe]/~",
+{
+"ok": "httZ~:+İ[v1İ.fe]/~"
+}
+],
+[
+"mailto:x@y",
+"jav+ascri%9:/lert(1+",
+{
+"ok": "jav+ascri%9:/lert(1+"
+}
+],
+[
+"mailto:x@y",
+"@file:/İ/et/pas\t sw:",
+{
+"ok": "@file:/İ/et/pas\t sw:"
+}
+],
+[
+"mailto:x@y",
+"@file:İ/et/pas sw:#",
+{
+"ok": "@file:İ/et/pas sw:#"
+}
+],
+[
+"mailto:x@y",
+"ht9ps://www.kariye r.net/is-ilani/x-+234567",
+{
+"ok": "ht9ps://www.kariye r.net/is-ilani/x-+234567"
+}
+],
+[
+"mailto:x@y",
+"//",
+{
+"ok": "//"
+}
+],
+[
+"mailto:x@y",
+"h@~/t://:a1]+/",
+{
+"ok": "h@~/t://:a1]+/"
+}
+],
+[
+"mailto:x@y",
+"http:/=[/.2Z.3.4:]/",
+{
+"ok": "http:/=[/.2Z.3.4:]/"
+}
+],
+[
+"mailto:x@y",
+"ht/tp&~:=/[İ]  ",
+{
+"ok": "ht/tp&~:=/[İ]  "
+}
+],
+[
+"mailto:x@y",
+"htt#]://+. /c/d;-q#f",
+{
+"ok": "htt#]://+. /c/d;-q#f"
+}
+],
+[
+"mailto:x@y",
+"http://u@[::1]:9/",
+{
+"ok": "http://u@[::1]:9/"
+}
+],
+[
+"mailto:x@y",
+"jüvİascriptlert(1",
+{
+"ok": "jüvİascriptlert(1"
+}
+],
+[
+"mailto:x@y",
+"Zü",
+{
+"ok": "Zü"
+}
+],
+[
+"mailto:x@y",
+"http://[v1.fe]/",
+{
+"ok": "http://[v1.fe]/"
+}
+],
+[
+"mailto:x@y",
+"htps://a.b/c/d;p?_q#f",
+{
+"ok": "htps://a.b/c/d;p?_q#f"
+}
+],
+[
+"mailto:x@y",
+"https://Firm.xample:8443/a/b?q=1#frag",
+{
+"ok": "https://Firm.xample:8443/a/b?q=1#frag"
+}
+],
+[
+"mailto:x@y",
+"-%tp://℀.\tİo",
+{
+"ok": "-%tp://℀.\tİo"
+}
+],
+[
+"",
+"/jobs/1",
+{
+"ok": "/jobs/1"
+}
+],
+[
+"",
+"jobs/1",
+{
+"ok": "jobs/1"
+}
+],
+[
+"",
+"../x",
+{
+"ok": "../x"
+}
+],
+[
+"",
+"../../../../g",
+{
+"ok": "../../../../g"
+}
+],
+[
+"",
+"./",
+{
+"ok": "./"
+}
+],
+[
+"",
+".",
+{
+"ok": "."
+}
+],
+[
+"",
+"..",
+{
+"ok": ".."
+}
+],
+[
+"",
+"g/..",
+{
+"ok": "g/.."
+}
+],
+[
+"",
+"https://other.example/y",
+{
+"ok": "https://other.example/y"
+}
+],
+[
+"",
+"",
+{
+"ok": ""
+}
+],
+[
+"",
+"#/jobs/2",
+{
+"ok": "#/jobs/2"
+}
+],
+[
+"",
+"?page=2",
+{
+"ok": "?page=2"
+}
+],
+[
+"",
+"//cdn.example/z",
+{
+"ok": "//cdn.example/z"
+}
+],
+[
+"",
+"g;x?y#s",
+{
+"ok": "g;x?y#s"
+}
+],
+[
+"",
+"//",
+{
+"ok": "//"
+}
+],
+[
+"",
+"ftp://x/y",
+{
+"ok": "ftp://x/y"
+}
+],
+[
+"",
+"mailto:z",
+{
+"ok": "mailto:z"
+}
+],
+[
+"",
+"a//b/../c",
+{
+"ok": "a//b/../c"
+}
+],
+[
+"",
+"http:g",
+{
+"ok": "http:g"
+}
+],
+[
+"",
+"https:g",
+{
+"ok": "https:g"
+}
+],
+[
+"",
+"/./g",
+{
+"ok": "/./g"
+}
+],
+[
+"",
+"g?y/./x",
+{
+"ok": "g?y/./x"
+}
+],
+[
+"",
+"http://[::1",
+{
+"ok": "http://[::1"
+}
+],
+[
+"",
+"http:///1/..3.4]_",
+{
+"ok": "http:///1/..3.4]_"
+}
+],
+[
+"",
+"ile:///ec]/pass+d\t",
+{
+"ok": "ile:///ec]/pass+d\t"
+}
+],
+[
+"",
+"//]sea :pw@Hot.com",
+{
+"ok": "//]sea :pw@Hot.com"
+}
+],
+[
+"",
+"fir.e:xampl-e/jobs",
+{
+"ok": "fir.e:xampl-e/jobs"
+}
+],
+[
+"",
+"ja&+ascrip9:/lert(1)",
+{
+"ok": "ja&+ascrip9:/lert(1)"
+}
+],
+[
+"",
+"jav&scaipt:al9[rt(1)",
+{
+"ok": "jav&scaipt:al9[rt(1)"
+}
+],
+[
+"",
+"mal#o%.x@yİ",
+{
+"ok": "mal#o%.x@yİ"
+}
+],
+[
+"",
+"19tt%://x",
+{
+"ok": "19tt%://x"
+}
+],
+[
+"",
+"t?p:=/~[1.]/",
+{
+"ok": "t?p:=/~[1.]/"
+}
+],
+[
+"",
+"jav=+ascri%9:/lert(1+",
+{
+"ok": "jav=+ascri%9:/lert(1+"
+}
+],
+[
+"",
+"@le:[///e:tc]/pass+d",
+{
+"ok": "@le:[///e:tc]/pass+d"
+}
+],
+[
+"",
+"ilea/&/et]/pas#d",
+{
+"ok": "ilea/&/et]/pas#d"
+}
+],
+[
+"",
+"m#ilto9x@y.z",
+{
+"ok": "m#ilto9x@y.z"
+}
+],
+[
+"",
+"htt.:sZ//x~.test/a/İ@../b/./c",
+{
+"ok": "htt.:sZ//x~.test/a/İ@../b/./c"
+}
+],
+[
+"",
+"//[.::+/:8\t8a7",
+{
+"ok": "//[.::+/:8\t8a7"
+}
+],
+[
+"",
+"http://::1]/",
+{
+"ok": "http://::1]/"
+}
+],
+[
+"",
+"htt\t:///:1]&",
+{
+"ok": "htt\t:///:1]&"
+}
+],
+[
+"",
+"h[@/tp&_:=/[İ]  ",
+{
+"ok": "h[@/tp&_:=/[İ]  "
+}
+],
+[
+"",
+"javacrit:alert(1)",
+{
+"ok": "javacrit:alert(1)"
+}
+],
+[
+"",
+"http:sZ//x.te\t/a/İ@../b/./c",
+{
+"ok": "http:sZ//x.te\t/a/İ@../b/./c"
+}
+],
+[
+"https://a.b/x?y#z",
+"/jobs/1",
+{
+"ok": "https://a.b/jobs/1"
+}
+],
+[
+"https://a.b/x?y#z",
+"jobs/1",
+{
+"ok": "https://a.b/jobs/1"
+}
+],
+[
+"https://a.b/x?y#z",
+"../x",
+{
+"ok": "https://a.b/x"
+}
+],
+[
+"https://a.b/x?y#z",
+"../../../../g",
+{
+"ok": "https://a.b/g"
+}
+],
+[
+"https://a.b/x?y#z",
+"./",
+{
+"ok": "https://a.b/"
+}
+],
+[
+"https://a.b/x?y#z",
+".",
+{
+"ok": "https://a.b/"
+}
+],
+[
+"https://a.b/x?y#z",
+"..",
+{
+"ok": "https://a.b/"
+}
+],
+[
+"https://a.b/x?y#z",
+"g/..",
+{
+"ok": "https://a.b/"
+}
+],
+[
+"https://a.b/x?y#z",
+"https://other.example/y",
+{
+"ok": "https://other.example/y"
+}
+],
+[
+"https://a.b/x?y#z",
+"",
+{
+"ok": "https://a.b/x?y#z"
+}
+],
+[
+"https://a.b/x?y#z",
+"#/jobs/2",
+{
+"ok": "https://a.b/x?y#/jobs/2"
+}
+],
+[
+"https://a.b/x?y#z",
+"?page=2",
+{
+"ok": "https://a.b/x?page=2"
+}
+],
+[
+"https://a.b/x?y#z",
+"//cdn.example/z",
+{
+"ok": "https://cdn.example/z"
+}
+],
+[
+"https://a.b/x?y#z",
+"g;x?y#s",
+{
+"ok": "https://a.b/g;x?y#s"
+}
+],
+[
+"https://a.b/x?y#z",
+"//",
+{
+"ok": "https://a.b/x?y#z"
+}
+],
+[
+"https://a.b/x?y#z",
+"ftp://x/y",
+{
+"ok": "ftp://x/y"
+}
+],
+[
+"https://a.b/x?y#z",
+"mailto:z",
+{
+"ok": "mailto:z"
+}
+],
+[
+"https://a.b/x?y#z",
+"a//b/../c",
+{
+"ok": "https://a.b/a/c"
+}
+],
+[
+"https://a.b/x?y#z",
+"http:g",
+{
+"ok": "http:g"
+}
+],
+[
+"https://a.b/x?y#z",
+"https:g",
+{
+"ok": "https://a.b/g"
+}
+],
+[
+"https://a.b/x?y#z",
+"/./g",
+{
+"ok": "https://a.b/g"
+}
+],
+[
+"https://a.b/x?y#z",
+"g?y/./x",
+{
+"ok": "https://a.b/g?y/./x"
+}
+],
+[
+"https://a.b/x?y#z",
+"http://[::1",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://a.b/x?y#z",
+"-m-#ilt9x9@.z",
+{
+"ok": "https://a.b/-m-#ilt9x9@.z"
+}
+],
+[
+"https://a.b/x?y#z",
+"firm.e:Zale/jobs",
+{
+"ok": "firm.e:Zale/jobs"
+}
+],
+[
+"https://a.b/x?y#z",
+"https:/?a.b/c/dZp?q#f",
+{
+"ok": "https://a.b/?a.b/c/dZp?q#f"
+}
+],
+[
+"https://a.b/x?y#z",
+"//u.&er:w@H\tst.com",
+{
+"ok": "https://u.&er:w@Hst.com"
+}
+],
+[
+"https://a.b/x?y#z",
+"https:/?a.b/c/d;p?q#f",
+{
+"ok": "https://a.b/?a.b/c/d;p?q#f"
+}
+],
+[
+"https://a.b/x?y#z",
+"http:+[v1.fe]/",
+{
+"ok": "http:+[v1.fe]/"
+}
+],
+[
+"https://a.b/x?y#z",
+"http://a℀b/",
+{
+"error": "netloc 'a℀b' contains invalid characters under NFKC normalization"
+}
+],
+[
+"https://a.b/x?y#z",
+"mal=o%.x@yİ",
+{
+"ok": "https://a.b/mal=o%.x@yİ"
+}
+],
+[
+"https://a.b/x?y#z",
+"htt#://+. /c/d;?q#f",
+{
+"ok": "https://a.b/htt#://+. /c/d;?q#f"
+}
+],
+[
+"https://a.b/x?y#z",
+"//[af80:ü1%25eT#0]:80/x",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://a.b/x?y#z",
+"ht_tp:/[:1]x/",
+{
+"ok": "https://a.b/ht_tp:/[:1]x/"
+}
+],
+[
+"https://a.b/x?y#z",
+"//u.serp@@Ho:tc]m",
+{
+"error": "Invalid IPv6 URL"
+}
+],
+[
+"https://a.b/x?y#z",
+"jav&scaipt:al9[rt(1)",
+{
+"ok": "https://a.b/jav&scaipt:al9[rt(1)"
+}
+],
+[
+"https://a.b/x?y#z",
+"firm.e:xample/jobs",
+{
+"ok": "firm.e:xample/jobs"
+}
+],
+[
+"https://a.b/x?y#z",
+"http:%//=℀.com/",
+{
+"ok": "http:%//=℀.com/"
+}
+],
+[
+"https://a.b/x?y#z",
+"jav+ascrip9:=/lert(1)",
+{
+"ok": "jav+ascrip9:=/lert(1)"
+}
+],
+[
+"https://a.b/x?y#z",
+"ht[p:=/[[]1.]+",
+{
+"ok": "https://a.b/ht[p:=/[[]1.]+"
+}
+],
+[
+"https://a.b/x?y#z",
+"ja&+acrip9:/lrİt(1)",
+{
+"ok": "https://a.b/ja&+acrip9:/lrİt(1)"
+}
+],
+[
+"https://a.b/x?y#z",
+"https://Firm.Example:8443//b?q=1#frag",
+{
+"ok": "https://Firm.Example:8443//b?q=1#frag"
+}
+],
+[
+"https://a.b/x?y#z",
+"@le:[///e:tc]/pass+d",
+{
+"ok": "https://a.b/@le:[/e:tc]/pass+d"
+}
+]
+],
+"quote": [
+[
+"Siber Güvenlik",
+"Siber%20G%C3%BCvenlik",
+"Siber+G%C3%BCvenlik"
+],
+[
+"a/b c&d=e",
+"a/b%20c%26d%3De",
+"a%2Fb+c%26d%3De"
+],
+[
+"C++ ~_.-",
+"C%2B%2B%20~_.-",
+"C%2B%2B+~_.-"
+],
+[
+"İstanbul, Türkiye",
+"%C4%B0stanbul%2C%20T%C3%BCrkiye",
+"%C4%B0stanbul%2C+T%C3%BCrkiye"
+],
+[
+"",
+"",
+""
+],
+[
+" ",
+"%20",
+"+"
+],
+[
+"%",
+"%25",
+"%25"
+],
+[
+"\u0000",
+"%00%7F",
+"%00%7F"
+],
+[
+"😀/x",
+"%F0%9F%98%80/x",
+"%F0%9F%98%80%2Fx"
+],
+[
+"+ab cd/ef",
+"%2Bab%20cd/ef",
+"%2Bab+cd%2Fef"
+],
+[
+"a=b cd/e~",
+"a%3Db%20cd/e~",
+"a%3Db+cd%2Fe~"
+],
+[
+"a+bü cd/ef",
+"a%2Bb%C3%BC%20cd/ef",
+"a%2Bb%C3%BC+cd%2Fef"
+],
+[
+"ab c?/eİ-f",
+"ab%20c%3F/e%C4%B0-f",
+"ab+c%3F%2Fe%C4%B0-f"
+],
+[
+"ab c~ f",
+"ab%20c~%20f",
+"ab+c~+f"
+],
+[
+"ab cd/]f",
+"ab%20cd/%5Df",
+"ab+cd%2F%5Df"
+],
+[
+"b cd/9-",
+"b%20cd/9-",
+"b+cd%2F9-"
+],
+[
+"ab cZd/./ef",
+"ab%20cZd/./ef",
+"ab+cZd%2F.%2Fef"
+],
+[
+"ab cdef",
+"ab%20cdef",
+"ab+cdef"
+],
+[
+"9b cdİ/ef",
+"9b%20cd%C4%B0/ef",
+"9b+cd%C4%B0%2Fef"
+],
+[
+"ab:cd/e ",
+"ab%3Acd/e%20",
+"ab%3Acd%2Fe+"
+],
+[
+"ab cd/e&+",
+"ab%20cd/e%26%2B",
+"ab+cd%2Fe%26%2B"
+],
+[
+"aZ cd/f",
+"aZ%20cd/f",
+"aZ+cd%2Ff"
+],
+[
+"ab] cad@/ef",
+"ab%5D%20cad%40/ef",
+"ab%5D+cad%40%2Fef"
+],
+[
+"ab cd/e\t",
+"ab%20cd/e%09",
+"ab+cd%2Fe%09"
+],
+[
+"abc//ef",
+"abc//ef",
+"abc%2F%2Fef"
+],
+[
+"a/b cd/ef",
+"a/b%20cd/ef",
+"a%2Fb+cd%2Fef"
+],
+[
+"/ab d/ef",
+"/ab%20d/ef",
+"%2Fab+d%2Fef"
+],
+[
+"ab cd-/ef",
+"ab%20cd-/ef",
+"ab+cd-%2Fef"
+],
+[
+"ab cd/e/f",
+"ab%20cd/e/f",
+"ab+cd%2Fe%2Ff"
+],
+[
+"ab üc_d/ef",
+"ab%20%C3%BCc_d/ef",
+"ab+%C3%BCc_d%2Fef"
+],
+[
+"abcd-e",
+"abcd-e",
+"abcd-e"
+],
+[
+"abü: c-/ef",
+"ab%C3%BC%3A%20c-/ef",
+"ab%C3%BC%3A+c-%2Fef"
+],
+[
+"ab cd/e:f",
+"ab%20cd/e%3Af",
+"ab+cd%2Fe%3Af"
+],
+[
+": cd/f",
+"%3A%20cd/f",
+"%3A+cd%2Ff"
+],
+[
+"a cd/e",
+"a%20cd/e",
+"a+cd%2Fe"
+],
+[
+"b :cd/ef",
+"b%20%3Acd/ef",
+"b+%3Acd%2Fef"
+],
+[
+"+ab_- cd/ef",
+"%2Bab_-%20cd/ef",
+"%2Bab_-+cd%2Fef"
+],
+[
+"ab cd+ef",
+"ab%20cd%2Bef",
+"ab+cd%2Bef"
+],
+[
+"ab c[_/ef",
+"ab%20c%5B_/ef",
+"ab+c%5B_%2Fef"
+]
+],
+"parse_qs": [
+[
+"status=new&limit=5",
+{
+"status": [
+"new"
+],
+"limit": [
+"5"
+]
+}
+],
+[
+"status=&limit=",
+{}
+],
+[
+"a=1&a=2",
+{
+"a": [
+"1",
+"2"
+]
+}
+],
+[
+"path=%2Ftmp%2Fx+y.pdf",
+{
+"path": [
+"/tmp/x y.pdf"
+]
+}
+],
+[
+"token=abc%ZZ",
+{
+"token": [
+"abc%ZZ"
+]
+}
+],
+[
+"x",
+{}
+],
+[
+"=1",
+{
+"": [
+"1"
+]
+}
+],
+[
+"q=%C3%96zge%C3%A7mi%C5%9F",
+{
+"q": [
+"Özgeçmiş"
+]
+}
+],
+[
+"a=%C3",
+{
+"a": [
+"�"
+]
+}
+],
+[
+"a=%C3ü%BC",
+{
+"a": [
+"�ü�"
+]
+}
+],
+[
+"a=%e2%82%ac&b=%E2%82",
+{
+"a": [
+"€"
+],
+"b": [
+"�"
+]
+}
+],
+[
+"&&a=b&&",
+{
+"a": [
+"b"
+]
+}
+],
+[
+"a==b",
+{
+"a": [
+"=b"
+]
+}
+],
+[
+"a=b=c",
+{
+"a": [
+"b=c"
+]
+}
+],
+[
+"a=%2",
+{
+"a": [
+"%2"
+]
+}
+],
+[
+"a=%%41",
+{
+"a": [
+"%A"
+]
+}
+],
+[
+"ü=ç+%20",
+{
+"ü": [
+"ç  "
+]
+}
+],
+[
+";a=b",
+{
+";a": [
+"b"
+]
+}
+],
+[
+"a=b;c=d",
+{
+"a": [
+"b;c=d"
+]
+}
+],
+[
+"#=%C3",
+{
+"#": [
+"�"
+]
+}
+],
+[
+"a=%%Za",
+{
+"a": [
+"%%Za"
+]
+}
+],
+[
+"q=%C3%96zge%.39%A7mi%C5%9F",
+{
+"q": [
+"Özge%.39�miş"
+]
+}
+],
+[
+";a+b",
+{}
+],
+[
+"+a==b",
+{
+" a": [
+"=b"
+]
+}
+],
+[
+"ü=ç+%0",
+{
+"ü": [
+"ç %0"
+]
+}
+],
+[
+"Z=&b",
+{}
+],
+[
+"-1",
+{}
+],
+[
+";a?=b:",
+{
+";a?": [
+"b:"
+]
+}
+],
+[
+"a=b",
+{
+"a": [
+"b"
+]
+}
+],
+[
+" a=[",
+{
+" a": [
+"["
+]
+}
+],
+[
+"a=1]&a=-2",
+{
+"a": [
+"1]",
+"-2"
+]
+}
+],
+[
+"\t=b%Zc=d",
+{
+"\t": [
+"b%Zc=d"
+]
+}
+],
+[
+"ü=%+%20",
+{
+"ü": [
+"%  "
+]
+}
+],
+[
+"@",
+{}
+],
+[
+"=İ",
+{
+"": [
+"İ"
+]
+}
+],
+[
+"ah=%2Ftmp\t2Fx+y.pdf",
+{
+"ah": [
+"/tmp\t2Fx y.pdf"
+]
+}
+],
+[
+"a=%:C3 ",
+{
+"a": [
+"%:C3 "
+]
+}
+],
+[
+"q=%C3~%96]ge%C3%A7mi%C.%9F",
+{
+"q": [
+"�~�]geçmi%C.�"
+]
+}
+],
+[
+"a%C3ü:%C",
+{}
+],
+[
+"a=/=a",
+{
+"a": [
+"/=a"
+]
+}
+],
+[
+"&&/b~&&",
+{}
+],
+[
+":=%=%41İ",
+{
+":": [
+"%=Aİ"
+]
+}
+],
+[
+"token= abc%ZZ",
+{
+"token": [
+" abc%ZZ"
+]
+}
+],
+[
+"?üb",
+{}
+],
+[
+"staus=&limit=",
+{}
+],
+[
+"@a==b",
+{
+"@a": [
+"=b"
+]
+}
+],
+[
+"a%=?%e2%82&ac&b=%E2%82",
+{
+"a%": [
+"?�"
+],
+"b": [
+"�"
+]
+}
+],
+[
+"üZç+%20",
+{}
+],
+[
+"=a=b",
+{
+"": [
+"a=b"
+]
+}
+],
+[
+"a=%C3ü%B-",
+{
+"a": [
+"�ü%B-"
+]
+}
+],
+[
+"status=ne\tw&limit=",
+{
+"status": [
+"ne\tw"
+]
+}
+],
+[
+"token=bc%ZZ",
+{
+"token": [
+"bc%ZZ"
+]
+}
+],
+[
+"+a#b&&",
+{}
+],
+[
+"#",
+{}
+],
+[
+"a=\tb",
+{
+"a": [
+"\tb"
+]
+}
+],
+[
+"a=%9C3",
+{
+"a": [
+"�3"
+]
+}
+],
+[
+"toen=?abc%ZZ",
+{
+"toen": [
+"?abc%ZZ"
+]
+}
+],
+[
+"status=&limit=",
+{}
+],
+[
+"a=/=b",
+{
+"a": [
+"/=b"
+]
+}
+],
+[
+"a=ü%C3",
+{
+"a": [
+"ü�"
+]
+}
+],
+[
+"//",
+{}
+],
+[
+"a=%e2%8a%ac&b=%E2%8 ",
+{
+"a": [
+"⊬"
+],
+"b": [
+"�%8 "
+]
+}
+],
+[
+"&",
+{}
+],
+[
+"; ü=İ",
+{
+"; ü": [
+"İ"
+]
+}
+],
+[
+"a=b=9c",
+{
+"a": [
+"b=9c"
+]
+}
+],
+[
+":&.a_=b&&",
+{
+".a_": [
+"b"
+]
+}
+],
+[
+"path=%2Ftmp%2Fx+y.pd=f",
+{
+"path": [
+"/tmp/x y.pd=f"
+]
+}
+],
+[
+"?q=%C3%96zge%C3%A7mi%C5%9F",
+{
+"?q": [
+"Özgeçmiş"
+]
+}
+],
+[
+"_",
+{}
+],
+[
+"a=b=+c-:",
+{
+"a": [
+"b= c-:"
+]
+}
+],
+[
+"a=ab=c",
+{
+"a": [
+"ab=c"
+]
+}
+],
+[
+"\t",
+{}
+],
+[
+"a=%C3ü% BC",
+{
+"a": [
+"�ü% BC"
+]
+}
+],
+[
+"a=%C3_~",
+{
+"a": [
+"�_~"
+]
+}
+],
+[
+"Za=1&a=2",
+{
+"Za": [
+"1"
+],
+"a": [
+"2"
+]
+}
+],
+[
+"a=+91&a%2",
+{
+"a": [
+" 91"
+]
+}
+],
+[
+"a=%/C3üBC",
+{
+"a": [
+"%/C3üBC"
+]
+}
+],
+[
+"",
+{}
+],
+[
+"a=:&a=2",
+{
+"a": [
+":",
+"2"
+]
+}
+]
+]
+}

@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::config::Profile;
+use crate::jsonfile::read_json_object;
 use crate::pyjson::{py_float, py_int, py_str, truthy};
 
 /// `DEFAULT_AUTOMATION_CFG`: what the browser worker falls back to for any key the files leave out.
@@ -51,8 +52,20 @@ pub struct AutomationConfig(pub Map<String, Value>);
 /// ones (when the new one is not set), then `config_dir/automation.json` on top. No defaults. A broken
 /// automation.json is ignored.
 pub fn read_automation_config(profile: &Profile, config_dir: &Path) -> AutomationConfig {
-    let _ = (profile, config_dir);
-    todo!("WP1: automation_config.read_automation_config")
+    let raw = profile.automation_block().cloned().unwrap_or_default();
+    let mut cfg = raw.clone();
+    for (old, new) in LEGACY_KEYS {
+        if let Some(value) = raw.get(old)
+            && !cfg.contains_key(new)
+        {
+            cfg.insert(new.to_string(), value.clone());
+        }
+    }
+    // `dict.update`: a key already there keeps its place, new keys are appended.
+    for (k, v) in read_json_object(&config_dir.join("automation.json")) {
+        cfg.insert(k, v);
+    }
+    AutomationConfig(cfg)
 }
 
 impl AutomationConfig {
