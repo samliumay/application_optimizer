@@ -553,10 +553,7 @@ fn cmd_discover(ctx: &Ctx, db: &JobDb, s: &Search, out: &mut dyn Write, err: &mu
     if status == "paused_login" || status == "paused_captcha" {
         writeln!(out, "\n[PAUSED: {status}] {}", get_str(&res, "error"))?;
         if status == "paused_login" {
-            writeln!(
-                out,
-                "Action: Run `python3 cli.py browser-login`, sign in, close the window, then re-run `discover`."
-            )?;
+            writeln!(out, "Action: Run `giga browser-login`, sign in, close the window, then re-run `discover`.")?;
         } else {
             writeln!(out, "Action: Complete the CAPTCHA/verification manually in the browser, then retry later.")?;
         }
@@ -605,7 +602,7 @@ fn cmd_apply(
 ) -> anyhow::Result<u8> {
     let problem = setup_problem(&ctx.env, &ctx.profile()?);
     if !problem.is_empty() {
-        writeln!(err, "ERROR: {problem} Run `python3 app.py` and open the page.")?;
+        writeln!(err, "ERROR: {problem} Run `giga serve` and open the page.")?;
         return Ok(1);
     }
     let mgr = ctx.manager(db)?;
@@ -697,7 +694,7 @@ fn cmd_auto_apply(
 ) -> anyhow::Result<u8> {
     let problem = setup_problem(&ctx.env, &ctx.profile()?);
     if !problem.is_empty() {
-        writeln!(err, "ERROR: {problem} Run `python3 app.py` and open the page.")?;
+        writeln!(err, "ERROR: {problem} Run `giga serve` and open the page.")?;
         return Ok(1);
     }
     let mgr = ctx.manager(db)?;

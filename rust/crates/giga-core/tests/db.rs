@@ -72,9 +72,16 @@ fn run_status(s: &str) -> RunUpdate {
 
 // ---------------------------------------------------------------- Python interop
 
-/// The checkout (for `core/db.py`) and a working `python3`, or `None`.
+/// A folder with the Python app's `core/db.py` (`GIGA_PYTHON_REPO`, see
+/// rust/parity/python-checkout.sh; else this tree, which no longer has it) and a working `python3`,
+/// or `None` (the cross-check is then skipped).
 fn python() -> Option<PathBuf> {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..").canonicalize().ok()?;
+    let repo = std::env::var_os("GIGA_PYTHON_REPO")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."))
+        .canonicalize()
+        .ok()?;
     if !repo.join("core/db.py").is_file() {
         return None;
     }

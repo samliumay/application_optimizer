@@ -24,7 +24,10 @@ import tempfile
 from zoneinfo import ZoneInfo
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO))
+# The Python app is no longer in the tree: GIGA_PYTHON_REPO names a folder with its code
+# (rust/parity/python-checkout.sh DIR puts the last Python commit there).
+PYTHON_REPO = Path(os.environ.get("GIGA_PYTHON_REPO") or REPO)
+sys.path.insert(0, str(PYTHON_REPO))
 
 from core import claude_helper, discovery, engine, gates, harvester, playbooks, profile_sync, scorer, setup  # noqa: E402
 from core import agy_guard, autopilot_settings, career_pages, worker_output  # noqa: E402

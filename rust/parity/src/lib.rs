@@ -31,9 +31,19 @@ pub fn fixture_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixture")
 }
 
-/// The repository root (for the Python code).
+/// The repository root (the page in `static/` and `assets/`).
 pub fn repo_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The variable naming a folder with the Python app (`app.py`, `cli.py`, `desktop_auth.py`, `core/`).
+pub const PYTHON_REPO_ENV: &str = "GIGA_PYTHON_REPO";
+
+/// Where the Python app's code is: `GIGA_PYTHON_REPO` (run.sh puts the last Python commit there), or
+/// this tree if it still has `app.py`. `None`: the Python side is skipped.
+pub fn python_repo() -> Option<PathBuf> {
+    let given = std::env::var_os(PYTHON_REPO_ENV).filter(|v| !v.is_empty()).map(PathBuf::from);
+    given.or_else(|| Some(repo_dir())).filter(|dir| dir.join("app.py").is_file() && dir.join("core").is_dir())
 }
 
 /// A fake PDF: the app only checks that a CV starts with `%PDF-`.
@@ -336,11 +346,14 @@ pub fn prepare_root(root: &Path, with_python: bool) -> Result<()> {
     std::fs::write(shots.join("shot.png"), FAKE_PNG)?;
     std::fs::write(shots.join("notes.txt"), "not a picture\n")?;
     if with_python {
-        let repo = repo_dir();
+        let python = python_repo().context("no Python code: set GIGA_PYTHON_REPO (rust/parity/run.sh does)")?;
         for file in ["app.py", "cli.py", "desktop_auth.py"] {
-            std::fs::copy(repo.join(file), root.join(file)).with_context(|| format!("copy {file}"))?;
+            std::fs::copy(python.join(file), root.join(file)).with_context(|| format!("copy {file}"))?;
         }
-        for dir in ["core", "static", "assets"] {
+        copy_tree(&python.join("core"), &root.join("core"), None)?;
+        // The page is this tree's (the Rust server has the same files built in).
+        let repo = repo_dir();
+        for dir in ["static", "assets"] {
             copy_tree(&repo.join(dir), &root.join(dir), None)?;
         }
         let engine = root.join("core/engine.py");
@@ -704,7 +717,12 @@ pub fn run(options: &Options) -> Result<Report> {
     }
     std::fs::create_dir_all(tmp.path().join("home"))?;
     let env = server_env(tmp.path())?;
-    let python = find_python();
+    let python = if python_repo().is_none() {
+        report.notes.push(format!("no Python code ({PYTHON_REPO_ENV}): the Python side is skipped"));
+        None
+    } else {
+        find_python()
+    };
     if python.is_none() {
         report.notes.push("python3 >= 3.12 not found: the Python side is skipped".into());
         if options.python_only {
@@ -835,6 +853,13 @@ pub const CLI_CASES_AFTER: &[&[&str]] = &[
     &["cli-after", "top", "--limit", "3"],
 ];
 
+/// Hints the Python CLI prints that `giga` words as its own commands (an accepted difference since
+/// the Python code was removed): the Python side's output is compared after this replacement.
+pub const PYTHON_HINTS: [(&str, &str); 2] = [
+    ("Run `python3 cli.py browser-login`", "Run `giga browser-login`"),
+    ("Run `python3 app.py` and open the page.", "Run `giga serve` and open the page."),
+];
+
 /// The `giga` binary built next to this program (`target/debug/giga`).
 fn find_giga() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
@@ -846,6 +871,12 @@ fn find_giga() -> Option<PathBuf> {
 fn run_cli(cmd: &mut Command, args: &[&str], env: &[(String, String)], root: &Path) -> Result<Value> {
     let out = cmd.env_clear().envs(env.iter().cloned()).args(&args[1..]).stdin(Stdio::null()).output()?;
     let root_text = root.display().to_string();
-    let text = |b: &[u8]| String::from_utf8_lossy(b).replace(&root_text, "{ROOT}");
+    let text = |b: &[u8]| {
+        let mut t = String::from_utf8_lossy(b).replace(&root_text, "{ROOT}");
+        for (python, giga) in PYTHON_HINTS {
+            t = t.replace(python, giga);
+        }
+        t
+    };
     Ok(json!({"code": out.status.code(), "stdout": text(&out.stdout), "stderr": text(&out.stderr)}))
 }

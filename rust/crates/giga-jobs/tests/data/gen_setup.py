@@ -19,7 +19,10 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[4]
-sys.path.insert(0, str(REPO))
+# The Python app is no longer in the tree: GIGA_PYTHON_REPO names a folder with its code
+# (rust/parity/python-checkout.sh DIR puts the last Python commit there).
+PYTHON_REPO = Path(os.environ.get("GIGA_PYTHON_REPO") or REPO)
+sys.path.insert(0, str(PYTHON_REPO))
 
 from core import setup  # noqa: E402
 

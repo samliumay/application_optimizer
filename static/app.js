@@ -290,7 +290,7 @@ async function refresh() {
     $('hero').dataset.state = 'off';
     $('heroState').textContent = 'Not connected';
     $('heroTitle').textContent = 'Not connected';
-    $('heroText').textContent = 'Start the app with: python3 app.py';
+    $('heroText').textContent = 'Start the app with: giga serve';
     $('powerBtn').disabled = true;
   }
   refresh.t = setTimeout(refresh, state.status?.running ? 2500 : 6000);
