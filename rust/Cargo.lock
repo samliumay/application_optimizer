@@ -473,6 +473,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
+ "getrandom 0.4.4",
  "giga-autopilot",
  "giga-core",
  "giga-engine",
@@ -480,6 +481,7 @@ dependencies = [
  "giga-server",
  "serde_json",
  "tempfile",
+ "tokio",
  "tracing",
  "tracing-subscriber",
 ]
