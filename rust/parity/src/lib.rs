@@ -691,6 +691,25 @@ pub fn run(options: &Options) -> Result<Report> {
         rs.execute("UPDATE automation_runs SET cv_used = replace(cv_used, ?1, ?2)", [&text_root.0, &text_root.1])?;
     }
 
+    // The command line: `python3 cli.py ...` and `giga ...` on the same two folders, before the routes
+    // (the seeded runs are still there) and after them.
+    let giga = find_giga();
+    let cli = |report: &mut Report, cases: &[&[&str]]| -> Result<()> {
+        let (Some(py), false) = (python.as_deref(), options.python_only) else { return Ok(()) };
+        let Some(giga) = &giga else {
+            report.notes.push("the giga binary was not found next to the harness: CLI cases skipped".into());
+            return Ok(());
+        };
+        for args in cases {
+            let python =
+                run_cli(Command::new(py).current_dir(&py_root).args(["-E", "-s", "cli.py"]), args, &env, &py_root)?;
+            let rust = run_cli(Command::new(giga).arg("--root").arg(&rs_root), args, &env, &rs_root)?;
+            report.results.push(CaseResult { name: args.join(" ").leak(), python: Some(python), rust: Some(rust) });
+        }
+        Ok(())
+    };
+    cli(&mut report, CLI_CASES)?;
+
     let py_server = match &python {
         Some(py) => Some(start_python(py, &py_root, &env)?),
         None => None,
@@ -735,20 +754,8 @@ pub fn run(options: &Options) -> Result<Report> {
     if let Some(s) = rs_server {
         s.stop();
     }
+    cli(&mut report, CLI_CASES_AFTER)?;
 
-    // The command line: `python3 cli.py ...` and `giga ...` on the same two folders, after the routes.
-    if python.is_some() && !options.python_only {
-        match find_giga() {
-            Some(giga) => {
-                for args in CLI_CASES {
-                    let py = run_cli(Command::new(python.as_deref().unwrap_or(Path::new("python3"))).current_dir(&py_root).args(["-E", "-s", "cli.py"]), args, &env, &py_root)?;
-                    let rs = run_cli(Command::new(&giga).arg("--root").arg(&rs_root), args, &env, &rs_root)?;
-                    report.results.push(CaseResult { name: args.join(" ").leak(), python: Some(py), rust: Some(rs) });
-                }
-            }
-            None => report.notes.push("the giga binary was not found next to the harness: the CLI cases are skipped (cargo build -p giga-cli)".into()),
-        }
-    }
     Ok(report)
 }
 
@@ -765,6 +772,25 @@ pub const CLI_CASES: &[&[&str]] = &[
     &["cli", "top", "--track", "cyber"],
     &["cli", "export"],
     &["cli", "harvest", "--mode", "TR"],
+    &["cli", "runs", "--status", "failed"],
+    &["cli", "runs", "--limit", "-1"],
+    &["cli", "runs", "--status", "paused", "--limit", "-1"],
+    &["cli", "top", "--limit", "0"],
+    // `claude` is chosen in the fixture, so neither shows `agy usage`; nothing is started.
+    &["cli", "engine"],
+    &["cli", "engine", "--model", "gemini-4-carbon-medium"],
+    &["cli", "engine", "claude", "--model", "BAD MODEL"],
+    &["cli", "engine", "--model", ""],
+    // Probes the CDP port (inside run.sh's network namespace: refused) and the profile lock.
+    &["cli", "preflight"],
+];
+
+/// CLI cases run after the routes.
+pub const CLI_CASES_AFTER: &[&[&str]] = &[
+    &["cli-after", "runs"],
+    &["cli-after", "clear-history"],
+    &["cli-after", "runs", "--status", "all"],
+    &["cli-after", "top", "--limit", "3"],
 ];
 
 /// The `giga` binary built next to this program (`target/debug/giga`).
