@@ -5,12 +5,14 @@
 //! a search, a profile check), but only one at a time: `claim` reserves the browser (also against other
 //! processes, with flock(2) on `data/automation.lock`) and `release` frees it.
 //!
-//! Safety rules the code keeps (docs/rust-port/inventory.md, "Threads and locks"):
+//! Safety rules the code keeps (docs/rust-port/processes.md, "Threads and locks"):
 //! * an unattended run never waits for the user: a login wall, robot test or question means "skip";
 //! * a run that may have pressed Submit is never retried (that could apply twice);
 //! * a used-up usage limit pauses everything until the reset, and the same job is tried again then.
 
 pub mod gates;
+pub mod jobs;
+pub mod lockfile;
 pub mod manager;
 pub mod outcome;
 pub mod worker;
