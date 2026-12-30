@@ -34,7 +34,7 @@ cargo build --release --manifest-path rust/Cargo.toml -p giga-cli
 rust/target/release/giga serve
 ```
 
-1. Open http://127.0.0.1:8787, go to **About you**, add your CV and check your details.
+1. Open http://127.0.0.1:8787 (in the [desktop app](#desktop-app-linux) the window opens by itself, so skip the address), go to **About you**, add your CV and check your details.
 2. Press **Login Browser**, sign in to LinkedIn and Kariyer.net, and close that window.
 3. Try one job first: open it under **Jobs** and press **Fill in, let me review**.
 4. Press **Turn on** under **Auto-Apply**. It applies on its own until you turn it off.
