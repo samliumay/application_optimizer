@@ -344,6 +344,7 @@ struct Shared {
     nato: Arc<Mutex<Option<NatoPreparer>>>,
     queries: Arc<Mutex<Vec<Map<String, Value>>>>,
     setup: Arc<Mutex<String>>,
+    timeouts: Arc<Mutex<Vec<Option<u64>>>>,
 }
 
 struct Case {
@@ -380,6 +381,7 @@ impl Case {
                 let company = job["company"].as_str().unwrap().to_string();
                 lock_or_recover(&w.seen).push(company.clone());
                 lock_or_recover(&w.prompts).push(call.prompt.to_string());
+                lock_or_recover(&w.timeouts).push(call.timeout_secs);
                 let reply = lock_or_recover(&w.replies).get(&company).cloned();
                 return Ok(match reply {
                     Some(r) => r(call.prompt, call.screenshot_dir),
@@ -2022,4 +2024,83 @@ fn a_stop_just_before_the_round_claims_starts_nothing() {
     c.mgr.autopilot_cycle().unwrap(); // the round the loop had already decided to run
     assert!(c.seen().is_empty(), "a worker started after Stop: {:?}", c.seen());
     assert_eq!(c.db.get_run(run.id).unwrap().unwrap().status, "queued");
+}
+
+#[test]
+fn nato_is_never_filled_in_by_hand() {
+    let c = Case::new();
+    let id = nato(&c, "N0", "14 Jan 2099", 90);
+    let answer = c.apply(id, "draft_and_pause");
+    assert_eq!(answer["ok"], false);
+    assert_eq!(answer["error"], NATO_REFUSAL);
+    assert!(c.seen().is_empty());
+    assert!(c.db.list_runs("", 50).unwrap().is_empty());
+}
+
+#[test]
+fn a_captcha_wait_tells_the_user_and_extends_the_time_limit() {
+    let c = Case::new();
+    c.job("A", 80);
+    c.reply(
+        "A",
+        Arc::new(|_, dir: &Path| {
+            std::fs::write(dir.join(WAITING_CAPTCHA_SHOT), b"png").unwrap();
+            std::thread::sleep(Duration::from_millis(600));
+            out(0, &result("applied", json!({})))
+        }),
+    );
+    c.run_round();
+    assert_eq!(c.status_of("A"), "applied");
+    let notes = lock_or_recover(&c.host.notes).clone();
+    let waits: Vec<_> = notes.iter().filter(|(title, _)| title == "Solve the CAPTCHA").collect();
+    assert_eq!(waits.len(), 1, "{notes:?}");
+    assert!(waits[0].1.starts_with("A · Engineer: "), "{}", waits[0].1);
+    // 420 s apply limit + 120 s for the user + 60 s for an emailed code.
+    assert_eq!(*lock_or_recover(&c.s.timeouts), [Some(600)]);
+}
+
+#[test]
+fn no_captcha_wait_when_headless_or_turned_off() {
+    let c = Case::new();
+    c.job("A", 80);
+    c.job("B", 70);
+    *lock_or_recover(&c.s.cfg) = reply(json!({"max_per_day": 10, "max_per_run": 10, "headless": true}));
+    c.reply(
+        "A",
+        Arc::new(|_, dir: &Path| {
+            std::fs::write(dir.join(WAITING_CAPTCHA_SHOT), b"png").unwrap();
+            std::thread::sleep(Duration::from_millis(400));
+            out(0, &result("applied", json!({})))
+        }),
+    );
+    c.run_round();
+    assert!(lock_or_recover(&c.host.notes).iter().all(|(title, _)| title != "Solve the CAPTCHA"));
+    *lock_or_recover(&c.s.cfg) =
+        reply(json!({"max_per_day": 10, "max_per_run": 10, "captcha_wait_seconds": 0, "email_codes": false}));
+    c.apply(c.job("C", 60), "auto_submit");
+    c.idle();
+    // Headless: only the emailed code's minute; both off: the plain limit.
+    let timeouts = lock_or_recover(&c.s.timeouts).clone();
+    assert_eq!(timeouts[..2], [Some(480), Some(480)]);
+    assert_eq!(timeouts.last(), Some(&None));
+}
+
+#[test]
+fn indeed_searches_take_turns_too() {
+    let c = Case::new();
+    let mut queries = vec![reply(json!({"portal": "linkedin", "name": "E"}))];
+    queries.extend((0..3).map(|i| reply(json!({"portal": "indeed", "name": format!("I{i}")}))));
+    *lock_or_recover(&c.s.queries) = queries;
+    let names = Arc::new(Mutex::new(Vec::<String>::new()));
+    let n = names.clone();
+    *lock_or_recover(&c.s.other) = Some(Arc::new(move |call: &WorkerCall<'_>| {
+        let name = call.prompt.rsplit(' ').nth(1).unwrap_or_default().to_string();
+        lock_or_recover(&n).push(name);
+        out(0, &discover_answer(json!([]), "ok"))
+    }));
+    c.run_round();
+    assert_eq!(*lock_or_recover(&names), ["E", "I0", "I1"]);
+    assert_eq!(c.configure(json!({"easy_apply_first": true}))["ok"], true);
+    c.until("the second search round", || lock_or_recover(&names).len() == 6);
+    assert_eq!(lock_or_recover(&names)[3..], ["E", "I2", "I0"]);
 }

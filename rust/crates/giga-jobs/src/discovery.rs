@@ -34,7 +34,7 @@ pub fn default_discover_url(portal: &str) -> (&'static str, &'static str) {
 }
 
 /// `make_discover_external_id(portal, url, company, title)`: `linkedin:<6+ digits>`,
-/// `kariyer:<5+ digits>`, else `<portal>:<first 16 hex of sha1(url or "company|title", lowercased)>`.
+/// `kariyer:<5+ digits>`, `indeed:<jk>`, else `<portal>:<first 16 hex of sha1(url or "company|title", lowercased)>`.
 ///
 /// Stable, so finding the same job again updates the same row.
 pub fn make_discover_external_id(portal: &str, url: &str, company: &str, title: &str) -> String {
@@ -48,6 +48,10 @@ pub fn make_discover_external_id(portal: &str, url: &str, company: &str, title: 
         && let Some(m) = KARIYER_ID.captures(clean_url).and_then(|c| c.get(1))
     {
         return format!("kariyer:{}", m.as_str());
+    } else if p == "indeed"
+        && let Some(m) = INDEED_ID.captures(clean_url).and_then(|c| c.get(1))
+    {
+        return format!("indeed:{}", m.as_str().to_lowercase());
     }
     let digest_src = if clean_url.is_empty() {
         format!("{}|{}", company.to_lowercase(), title.to_lowercase())
@@ -61,6 +65,8 @@ pub fn make_discover_external_id(portal: &str, url: &str, company: &str, title: 
 
 static LINKEDIN_ID: LazyLock<Regex> = LazyLock::new(|| compile(r"(\d{6,})"));
 static KARIYER_ID: LazyLock<Regex> = LazyLock::new(|| compile(r"(\d{5,})(?:[/?#]|$)"));
+/// Indeed's job key: `jk=` followed by 16 hex digits, the same on every Indeed country site.
+static INDEED_ID: LazyLock<Regex> = LazyLock::new(|| compile(r"[?&]jk=([0-9A-Fa-f]{16})(?:[&#]|$)"));
 
 fn compile(pattern: &str) -> Regex {
     match Regex::new(pattern) {
@@ -77,6 +83,12 @@ fn job_url(portal: &str, target_url: &str, raw_url: &str) -> Option<String> {
     if portal == CAREER_PAGE {
         let joined = urljoin(target_url, raw_url).ok()?;
         return clean_page_url_str(&joined).ok();
+    }
+    // Indeed has a site per country (tr.indeed.com, de.indeed.com, ...): relative links belong to the
+    // search page's own site.
+    if portal == "indeed" {
+        let joined = urljoin(target_url, raw_url).ok()?;
+        return if raw_url.is_empty() { Some(String::new()) } else { clean_page_url_str(&joined).ok() };
     }
     let base_origin = if portal == "kariyer" { "https://www.kariyer.net" } else { "https://www.linkedin.com" };
     let url = if raw_url.starts_with('/') { urljoin(base_origin, raw_url).ok()? } else { raw_url.to_string() };

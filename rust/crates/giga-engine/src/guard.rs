@@ -23,9 +23,55 @@ const BROWSER_REASON: &str =
     "Only the Playwright MCP browser tools (call_mcp_tool on the playwright server) are allowed in this session.";
 const NONE_REASON: &str = "No tools are allowed in this session. Answer with text only.";
 const BROKEN_REASON: &str = "The tool call could not be checked.";
+const GOOGLE_REASON: &str = "Only Gmail's inbox and search may be opened, to read a code a site just emailed.";
+
+/// Google sites the worker never opens: the account itself, its passwords, files and exports.
+const GOOGLE_OFF_LIMITS: [&str; 8] = [
+    "accounts.google.com",
+    "myaccount.google.com",
+    "passwords.google.com",
+    "takeout.google.com",
+    "drive.google.com",
+    "contacts.google.com",
+    "admin.google.com",
+    "photos.google.com",
+];
+
+/// The address a Playwright tool call opens (`browser_navigate` / `browser_tabs` `url`), if any.
+/// agy may send `Arguments` as an object or as JSON text.
+fn call_url(args: &serde_json::Map<String, Value>) -> Option<String> {
+    let arguments = match args.get("Arguments") {
+        Some(Value::String(text)) => serde_json::from_str::<Value>(text).ok()?,
+        Some(v) => v.clone(),
+        None => return None,
+    };
+    arguments.get("url").and_then(Value::as_str).map(str::to_string)
+}
+
+/// True for a Google address the worker must not open: an account page, or anything in Gmail other
+/// than the inbox and search (and a message opened from them). The worker uses Gmail only to read a
+/// verification code that a site has just emailed; settings, filters and forwarding stay out of reach.
+pub fn google_url_refused(url: &str) -> bool {
+    let Ok(parts) = giga_core::pyurl::urlsplit(url.trim()) else { return false };
+    let host = parts.hostname().unwrap_or_default();
+    let host = host.trim_end_matches('.');
+    if GOOGLE_OFF_LIMITS.contains(&host) {
+        return true;
+    }
+    if host != "mail.google.com" {
+        return false;
+    }
+    let path = parts.path.trim_end_matches('/');
+    let mailbox = path == "/mail"
+        || path.strip_prefix("/mail/u/").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    let fragment = parts.fragment.as_str();
+    let view =
+        fragment.is_empty() || fragment == "inbox" || fragment.starts_with("inbox/") || fragment.starts_with("search/");
+    !(mailbox && view && parts.query.is_empty())
+}
 
 /// `decide(payload, mode)`: allow only `call_mcp_tool` on the playwright server in browser mode (and
-/// not a blocked tool); deny everything else.
+/// not a blocked tool, nor an address [`google_url_refused`] refuses); deny everything else.
 pub fn decide(payload: &Value, mode: &str) -> Value {
     let empty = serde_json::Map::new();
     let call = payload.get("toolCall").and_then(Value::as_object).unwrap_or(&empty);
@@ -42,6 +88,9 @@ pub fn decide(payload: &Value, mode: &str) -> Value {
         && !tool.is_empty()
         && !BLOCKED_PLAYWRIGHT_TOOLS.contains(&tool.as_str())
     {
+        if call_url(args).is_some_and(|url| google_url_refused(&url)) {
+            return json!({"decision": "deny", "reason": GOOGLE_REASON});
+        }
         // "allow" passes the call on to Antigravity's own permission rules, which still apply.
         return json!({"decision": "allow"});
     }
@@ -141,6 +190,52 @@ mod tests {
             let mode = case["mode"].as_str().unwrap();
             assert_eq!(decide(&case["payload"], mode), case["decision"], "{case}");
         }
+    }
+
+    fn navigate(url: &str, as_text: bool) -> Value {
+        let arguments = json!({"url": url});
+        let arguments = if as_text { json!(arguments.to_string()) } else { arguments };
+        json!({"toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "playwright", "ToolName": "browser_navigate", "Arguments": arguments}}})
+    }
+
+    #[test]
+    fn gmail_only_inbox_and_search() {
+        for url in [
+            "https://mail.google.com/mail/u/0/#search/newer_than%3A1h+greenhouse",
+            "https://mail.google.com/mail/u/0/#search/newer_than%3A1h+greenhouse/FMfcgzQXJ",
+            "https://mail.google.com/mail/u/1/#inbox",
+            "https://mail.google.com/mail/u/0/",
+            "https://mail.google.com/mail/",
+            "https://boards.greenhouse.io/firm/jobs/1",
+            "https://docs.google.com/forms/d/e/x/viewform",
+            "https://www.google.com/about/careers/applications/jobs/results/1",
+        ] {
+            for as_text in [false, true] {
+                assert_eq!(decide(&navigate(url, as_text), "browser")["decision"], "allow", "{url}");
+            }
+        }
+        for url in [
+            "https://mail.google.com/mail/u/0/#settings/fwdandpop",
+            "https://mail.google.com/mail/u/0/#settings/filters",
+            "https://mail.google.com/mail/u/0/?ui=2&ik=x&view=att",
+            "https://mail.google.com/mail/u/0/#sent",
+            "https://mail.google.com/mail/u/0/#drafts",
+            "https://mail.google.com/mail/u/x/#inbox",
+            "https://myaccount.google.com/security",
+            "https://accounts.google.com/signin",
+            "https://takeout.google.com/",
+            "https://drive.google.com/drive/my-drive",
+            "https://passwords.google.com.",
+        ] {
+            for as_text in [false, true] {
+                let answer = decide(&navigate(url, as_text), "browser");
+                assert_eq!(answer["decision"], "deny", "{url}");
+                assert_eq!(answer["reason"], GOOGLE_REASON);
+            }
+        }
+        let tab = json!({"toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "playwright",
+            "ToolName": "browser_tabs", "Arguments": {"action": "new", "url": "https://mail.google.com/mail/u/0/#settings"}}}});
+        assert_eq!(decide(&tab, "browser")["decision"], "deny");
     }
 
     #[test]

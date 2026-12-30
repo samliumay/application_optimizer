@@ -35,6 +35,9 @@ pub fn default_automation_cfg() -> Map<String, Value> {
     map
 }
 
+pub const DEFAULT_CAPTCHA_WAIT_SECS: u64 = 120;
+const MAX_CAPTCHA_WAIT_SECS: i64 = 600;
+
 /// `LEGACY_KEYS`: older names in the profile's `automation` block, and the names used now.
 pub const LEGACY_KEYS: [(&str, &str); 4] = [
     ("browser_executable", "preferred_browser"),
@@ -119,6 +122,21 @@ impl AutomationConfig {
         self.0.get(key).is_some_and(truthy)
     }
 
+    /// `captcha_wait_seconds`: how long an application waits for the user to solve a CAPTCHA in the
+    /// browser window (default 120, at most 600). 0 skips the job at once, as before.
+    pub fn captcha_wait_secs(&self) -> u64 {
+        match self.0.get("captcha_wait_seconds") {
+            Some(v) => py_int(v).map_or(DEFAULT_CAPTCHA_WAIT_SECS, |n| n.clamp(0, MAX_CAPTCHA_WAIT_SECS) as u64),
+            None => DEFAULT_CAPTCHA_WAIT_SECS,
+        }
+    }
+
+    /// `email_codes`: whether an application may read a verification code the site emailed to the
+    /// user from Gmail in the same browser. On unless set to false.
+    pub fn email_codes(&self) -> bool {
+        self.0.get("email_codes").is_none_or(truthy)
+    }
+
     /// `str(cfg.get("model") or "sonnet")`: the Claude Code model alias.
     pub fn model(&self) -> String {
         self.text_or("model", "sonnet")
@@ -142,5 +160,27 @@ impl AutomationConfig {
     /// `cfg.get("ai_engine")`, raw (normalised by `giga_engine::normalize`).
     pub fn ai_engine(&self) -> Option<&Value> {
         self.0.get("ai_engine")
+    }
+}
+
+#[cfg(test)]
+mod wait_tests {
+    use super::*;
+
+    fn cfg(v: Value) -> AutomationConfig {
+        AutomationConfig::from_map(v.as_object().cloned().unwrap_or_default())
+    }
+
+    #[test]
+    fn captcha_wait_and_email_codes() {
+        assert_eq!(cfg(json!({})).captcha_wait_secs(), DEFAULT_CAPTCHA_WAIT_SECS);
+        assert_eq!(cfg(json!({"captcha_wait_seconds": 0})).captcha_wait_secs(), 0);
+        assert_eq!(cfg(json!({"captcha_wait_seconds": "45"})).captcha_wait_secs(), 45);
+        assert_eq!(cfg(json!({"captcha_wait_seconds": 99999})).captcha_wait_secs(), 600);
+        assert_eq!(cfg(json!({"captcha_wait_seconds": -5})).captcha_wait_secs(), 0);
+        assert_eq!(cfg(json!({"captcha_wait_seconds": "soon"})).captcha_wait_secs(), DEFAULT_CAPTCHA_WAIT_SECS);
+        assert!(cfg(json!({})).email_codes());
+        assert!(!cfg(json!({"email_codes": false})).email_codes());
+        assert!(cfg(json!({"email_codes": true})).email_codes());
     }
 }

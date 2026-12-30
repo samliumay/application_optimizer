@@ -8,15 +8,16 @@
   <b>Clone the repo, drop in your CV, and apply to jobs across the world while sleeping like a giga.</b>
 </p>
 
-A side project I built for my own job search. It harvests engineering jobs, scores them against your profile, picks the right CV, and applies through a real browser using Claude Code or Antigravity (LinkedIn, Kariyer.net, Lever, Greenhouse, Ashby, and custom career pages).
+A side project I built for my own job search. It harvests engineering jobs, scores them against your profile, picks the right CV, and applies through a real browser using Claude Code or Antigravity (LinkedIn, Kariyer.net, Indeed, Lever, Greenhouse, Ashby, and custom career pages).
 
 It works for me, on Linux. No promises beyond that.
 
 ## Good to know
 - Automated applications can break a site's terms, and **your account can be restricted or closed**.
 - Applications go out in your name, so check that everything in your profile is true.
-- It does not solve robot tests or forms you must write yourself. Those jobs go to the **Apply yourself** list.
-- Your profile, CV and the job pages are sent to the AI engine you use (Anthropic for Claude Code, Google for Antigravity). Your data is stored in `config/` and `data/`, which Git ignores.
+- It never solves robot tests (CAPTCHAs) itself. When one appears it sends you a desktop notification and waits up to 2 minutes for you to solve it in the browser window. If you don't, the job goes to the **Apply yourself** list, like forms you must write yourself. NATO vacancies are never filled in by the AI.
+- If you sign in to Gmail in the Login Browser, the worker may open it to read a verification code a site has just emailed you (Greenhouse does this). It is told to read only that one email and never to click anything in it, but a page could still try to trick it. If you don't want that, leave Gmail signed out or turn it off (below).
+- Your profile, CV and the job pages (and, for a code, that one email) are sent to the AI engine you use (Anthropic for Claude Code, Google for Antigravity). Your data is stored in `config/` and `data/`, which Git ignores.
 
 ## Run it
 The app is written in Rust: one `giga` binary (the web app and the command line) and a desktop app with the server built in. **No Python is needed.**
@@ -35,11 +36,13 @@ rust/target/release/giga serve
 ```
 
 1. Open http://127.0.0.1:8787 (in the [desktop app](#desktop-app-linux) the window opens by itself, so skip the address), go to **About you**, add your CV and check your details.
-2. Press **Login Browser**, sign in to LinkedIn and Kariyer.net, and close that window.
+2. Press **Login Browser**, sign in to LinkedIn, Kariyer.net and Indeed (and Gmail and Baykar if you want), and close that window.
 3. Try one job first: open it under **Jobs** and press **Fill in, let me review**.
 4. Press **Turn on** under **Auto-Apply**. It applies on its own until you turn it off.
 
 To cover one company, paste its career page under **Career pages**.
+
+Two settings in `config/automation.json`: `"captcha_wait_seconds"` (default 120, `0` skips a CAPTCHA at once) and `"email_codes"` (default `true`; `false` stops the worker from opening Gmail).
 
 Your settings and data are in the clone's `config/` and `data/`, which Git ignores. `giga` finds that folder by `--root DIR`, then `APPLICATION_OPTIMIZER_HOME`, then the current folder. Missing `config/*.json` files are made from the examples on first start.
 

@@ -24,8 +24,15 @@ use crate::toolbox::Toolbox;
 
 /// `DEFAULT_CDP_PORT`: the login browser's remote-debugging port, which the worker attaches to.
 pub const DEFAULT_CDP_PORT: u16 = 9333;
-/// `DEFAULT_LOGIN_URLS`.
-pub const DEFAULT_LOGIN_URLS: [&str; 2] = ["https://www.linkedin.com/login", "https://www.kariyer.net/aday/giris"];
+/// `DEFAULT_LOGIN_URLS`: one tab per site the worker needs signed in. Gmail is there so the worker can
+/// read verification codes that sites email to the candidate (`email_codes`).
+pub const DEFAULT_LOGIN_URLS: [&str; 5] = [
+    "https://www.linkedin.com/login",
+    "https://www.kariyer.net/aday/giris",
+    "https://secure.indeed.com/auth",
+    "https://mail.google.com/mail/u/0/",
+    "https://kariyer.baykartech.com/",
+];
 
 /// `DEFAULT_BROWSER_CANDIDATES` (`~` is HOME).
 pub fn default_browser_candidates(home: &Path) -> Vec<String> {

@@ -30,7 +30,7 @@ const CHEV = '<span class="chev" aria-hidden="true"></span>';
 
 // "other" expands to every feed that has no checkbox of its own.
 const OTHER = ['arbeitnow', 'remotive', 'nato_unjobnet', 'manual'];
-const SOURCES = ['ats', 'linkedin', 'kariyer', 'baykar'];
+const SOURCES = ['ats', 'linkedin', 'kariyer', 'indeed', 'baykar'];
 
 // Finished runs in History: [label, badge kind]
 const RUN_STATUS = {
@@ -678,7 +678,7 @@ const actions = {
     $(el.dataset.dialog).showModal();
   },
   close(el) { el.closest('dialog').close(); },
-  async login() { await api('/api/auto/login-browser', {}); toast('Sign in to LinkedIn and Kariyer.net in the new window, then close it.'); },
+  async login() { await api('/api/auto/login-browser', {}); toast('Sign in to LinkedIn, Kariyer.net, Indeed, Gmail and Baykar in the new window (one tab each), then close it.'); },
 
   // Auto-Apply
   async power(el) {
