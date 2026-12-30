@@ -45,7 +45,9 @@ Checked in this order:
      compare), else **403** `{"error": "Forbidden"}`.
    * In Python the secret arrived in `APPLICATION_OPTIMIZER_TOKEN` and was removed from the
      environment at start. In Rust the desktop passes it in memory (`ServerConfig::desktop_token`); it
-     never enters the environment.
+     never enters the environment. `giga serve` still takes it from `APPLICATION_OPTIMIZER_TOKEN`
+     (trimmed; under 32 characters stops the server), like `python3 app.py`, for launchers that start
+     the server as a separate program; `ChildEnv` never passes the variable on.
 
 ## Static files (GET)
 

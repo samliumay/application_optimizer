@@ -187,6 +187,13 @@ pub fn find_root(given: Option<PathBuf>) -> anyhow::Result<Root> {
     )
 }
 
+/// The secret from `APPLICATION_OPTIMIZER_TOKEN`, trimmed; `None` when it is unset or blank
+/// (`environ.pop(ENV_VAR, "").strip()`). A secret that is too short is refused when the server starts.
+pub fn desktop_token_from_env(value: Option<std::ffi::OsString>) -> Option<String> {
+    let token = value?.to_string_lossy().trim().to_string();
+    (!token.is_empty()).then_some(token)
+}
+
 /// Runs one subcommand of the real command line.
 pub fn run(cli: Cli) -> anyhow::Result<ExitCode> {
     let root = find_root(cli.root)?;
@@ -195,6 +202,10 @@ pub fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         config.host = host;
         config.port = port;
         config.static_dir = static_dir;
+        // `DesktopAuth.from_env()`: a launcher that starts the server with a secret in
+        // APPLICATION_OPTIMIZER_TOKEN gets it checked, as with `python3 app.py`. Children never see
+        // the variable (ChildEnv drops it).
+        config.desktop_token = desktop_token_from_env(std::env::var_os(giga_core::childenv::TOKEN_ENV));
         giga_server::run_until_signal(config)?;
         return Ok(ExitCode::SUCCESS);
     }

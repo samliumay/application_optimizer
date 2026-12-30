@@ -568,6 +568,81 @@ fn screenshots_only_from_their_folder() {
     assert_eq!(s.get("/api/auto/screenshot?path=/etc/passwd"), (404, outside));
 }
 
+/// A symbolic link inside an allowed folder that points outside it is followed before the check,
+/// also when a missing folder and `..` come before it (`missing/../link/x`), as Python's `resolve()`
+/// does; percent-encoded `..` is no different.
+#[test]
+fn links_out_of_the_allowed_folders_are_refused() {
+    let s = server();
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::write(outside.path().join("secret.pdf"), PDF).unwrap();
+    std::fs::write(outside.path().join("secret.png"), b"png").unwrap();
+    std::os::unix::fs::symlink(outside.path(), s.root.join("data/cvs/link")).unwrap();
+    std::fs::create_dir_all(s.root.join("data/screenshots/run_1")).unwrap();
+    std::os::unix::fs::symlink(outside.path(), s.root.join("data/screenshots/run_1/link")).unwrap();
+    let cv_refused = json!({"error": "CV file not found or outside allowed CV paths"});
+    let cvs = s.root.join("data/cvs");
+    for path in [
+        format!("{}/link/secret.pdf", cvs.display()),
+        format!("{}/missing/../link/secret.pdf", cvs.display()),
+        format!("{}/missing/%2e%2e/link/secret.pdf", cvs.display()),
+    ] {
+        assert_eq!(s.get(&format!("/api/cv/view?path={path}")), (404, cv_refused.clone()), "{path}");
+    }
+    let shot_refused = json!({"error": "Screenshot not found or outside screenshots directory"});
+    for path in ["run_1/link/secret.png", "run_1/missing/../link/secret.png", "run_1/missing/%2E%2E/link/secret.png"] {
+        assert_eq!(s.get(&format!("/api/auto/screenshot?path={path}")), (404, shot_refused.clone()), "{path}");
+    }
+}
+
+/// Host and Origin tricks: a rebinding name, a user-info prefix, a second host in the port, an
+/// Origin that only starts like this server's, and a client that is not this computer.
+#[test]
+fn host_and_origin_tricks_are_refused() {
+    let s = server();
+    let ask = |host: Option<&str>, origin: Option<&str>, peer: &str| -> u16 {
+        let mut req = request("GET", "/api/stats", None);
+        req.headers.retain(|(k, _)| !k.eq_ignore_ascii_case("host") && !k.eq_ignore_ascii_case("origin"));
+        if let Some(h) = host {
+            req.headers.push(("Host".into(), h.into()));
+        }
+        if let Some(o) = origin {
+            req.headers.push(("Origin".into(), o.into()));
+        }
+        req.peer = peer.parse().unwrap();
+        s.raw(&req).status
+    };
+    assert_eq!(ask(Some("127.0.0.1:8787"), None, "127.0.0.1"), 200);
+    for host in [
+        "evil.test",
+        "evil.test:8787",
+        "127.0.0.1.evil.test",
+        "localhost.evil.test",
+        "127.0.0.1@evil.test",
+        "evil.test#@127.0.0.1",
+        "[::2]:8787",
+        "0.0.0.0:8787",
+        "",
+    ] {
+        assert_eq!(ask(Some(host), None, "127.0.0.1"), 403, "Host {host:?}");
+    }
+    assert_eq!(ask(None, None, "127.0.0.1"), 403);
+    for origin in [
+        "http://127.0.0.1:8787.evil.test",
+        "http://127.0.0.1:8787@evil.test",
+        "https://127.0.0.1:8787",
+        "http://127.0.0.1",
+        "null",
+        "",
+    ] {
+        assert_eq!(ask(Some("127.0.0.1:8787"), Some(origin), "127.0.0.1"), 403, "Origin {origin:?}");
+    }
+    assert_eq!(ask(Some("127.0.0.1:8787"), Some("http://127.0.0.1:8787"), "127.0.0.1"), 200);
+    for peer in ["192.168.1.5", "::ffff:192.168.1.5", "10.0.0.1"] {
+        assert_eq!(ask(Some("127.0.0.1:8787"), None, peer), 403, "peer {peer}");
+    }
+}
+
 /// TestServerSecurity.test_bad_input_is_a_400, TestRequestBodyMustBeAnObject.test_400
 #[test]
 fn bad_input_is_a_400() {

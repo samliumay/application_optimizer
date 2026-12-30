@@ -338,49 +338,107 @@ pub fn parse_agy_output(stdout: &str, browser: bool) -> AgyResult {
     res
 }
 
-/// Python's `json.loads(line)`: like serde_json, but also accepts the bare `NaN`, `Infinity` and
-/// `-Infinity` Python allows (read as `null` here, which no check looks at). Without this an event
-/// carrying such a number would be skipped by the tripwire, while the Python app would read it.
+/// Python's `json.loads(line)`: like serde_json, but also accepts what Python's reader accepts and
+/// serde_json does not: the bare `NaN`, `Infinity` and `-Infinity`, numbers too large for a float
+/// (Python reads them as infinity), both read as `null` here, which no check looks at; and lone UTF-16
+/// surrogates in strings (`"\ud800"`), read as U+FFFD. Without this an event carrying such a value
+/// would be skipped by the tripwire, while the Python app would read it.
 pub(crate) fn py_json_loads(line: &str) -> Option<Value> {
     if let Ok(value) = serde_json::from_str::<Value>(line) {
         return Some(value);
     }
-    if !(line.contains("NaN") || line.contains("Infinity")) {
+    serde_json::from_str::<Value>(&python_json_to_strict(line)?).ok()
+}
+
+/// The 4 hex digits after `\u` at the start of `s`, as a number.
+fn hex4(s: &str) -> Option<u32> {
+    let digits = s.get(..4)?;
+    if !digits.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;
     }
+    u32::from_str_radix(digits, 16).ok()
+}
+
+/// Rewrites what only Python's JSON reader accepts (see [`py_json_loads`]) into strict JSON; `None`
+/// when there is nothing to rewrite.
+fn python_json_to_strict(line: &str) -> Option<String> {
     let mut out = String::with_capacity(line.len());
-    let (mut in_string, mut escaped) = (false, false);
+    let mut changed = false;
     let mut rest = line;
+    let mut in_string = false;
     while let Some(c) = rest.chars().next() {
         if in_string {
-            out.push(c);
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == '"' {
+            if c == '"' {
                 in_string = false;
+            } else if c == '\\' {
+                let after = &rest[1..];
+                if let Some(unit) = after.strip_prefix('u').and_then(hex4) {
+                    let len = 6;
+                    let is_high = (0xD800..0xDC00).contains(&unit);
+                    let is_low = (0xDC00..0xE000).contains(&unit);
+                    let pair_low =
+                        rest[len..].strip_prefix("\\u").and_then(hex4).filter(|u| (0xDC00..0xE000).contains(u));
+                    if is_high && pair_low.is_some() {
+                        out.push_str(&rest[..2 * len]);
+                        rest = &rest[2 * len..];
+                    } else if is_high || is_low {
+                        out.push_str("\\ufffd");
+                        changed = true;
+                        rest = &rest[len..];
+                    } else {
+                        out.push_str(&rest[..len]);
+                        rest = &rest[len..];
+                    }
+                    continue;
+                }
+                // Any other escape: copy the backslash and the character after it.
+                let next = after.chars().next().map_or(0, char::len_utf8);
+                out.push_str(&rest[..1 + next]);
+                rest = &rest[1 + next..];
+                continue;
             }
+            out.push(c);
             rest = &rest[c.len_utf8()..];
             continue;
         }
         if c == '"' {
             in_string = true;
+            out.push(c);
+            rest = &rest[1..];
+            continue;
         }
-        let token = ["-Infinity", "Infinity", "NaN"].into_iter().find(|t| rest.starts_with(t));
-        match token {
-            Some(t) => {
+        if let Some(t) = ["-Infinity", "Infinity", "NaN"].into_iter().find(|t| rest.starts_with(t)) {
+            out.push_str("null");
+            changed = true;
+            rest = &rest[t.len()..];
+            continue;
+        }
+        if c == '-' || c.is_ascii_digit() {
+            let len = rest.find(|ch: char| !(ch.is_ascii_digit() || "+-.eE".contains(ch))).unwrap_or(rest.len());
+            let number = &rest[..len];
+            if number.parse::<f64>().is_ok_and(|n| n.is_infinite()) {
                 out.push_str("null");
-                rest = &rest[t.len()..];
+                changed = true;
+            } else {
+                out.push_str(number);
             }
-            None => {
-                out.push(c);
-                rest = &rest[c.len_utf8()..];
-            }
+            rest = &rest[len..];
+            continue;
         }
+        out.push(c);
+        rest = &rest[c.len_utf8()..];
     }
-    serde_json::from_str::<Value>(&out).ok()
+    changed.then_some(out)
 }
+
+/// A line that could not be read but carries a step of the event stream: it may be a forbidden tool
+/// that completed (nested deeper than the reader allows, say), so the tripwire stops the run.
+fn unreadable_step(line: &str) -> bool {
+    line.contains("\"step_update\"")
+}
+
+/// What the tripwire records for such a line.
+pub const UNREADABLE_EVENT: &str = "an event the app could not read";
 
 /// `tripwire(violations, browser)`: the third layer. Fed every stdout line; returns true (stop now)
 /// when a forbidden tool completed, and records it.
@@ -398,6 +456,11 @@ impl Tripwire {
     /// One stdout line. True: kill the process group now.
     pub fn watch(&mut self, line: &str) -> bool {
         let Some(event) = py_json_loads(line) else {
+            // Fail closed: Python reads some events serde_json cannot (nesting deeper than 128).
+            if unreadable_step(line) {
+                self.violations.push(UNREADABLE_EVENT.to_string());
+                return true;
+            }
             return false;
         };
         if !event.is_object() {
@@ -444,6 +507,42 @@ mod tests {
         assert_eq!(parse_agy_output(line, true).violations, ["run_command"]);
         assert_eq!(py_json_loads(r#"{"s": "NaN"}"#), Some(json!({"s": "NaN"})));
         assert_eq!(py_json_loads("NaNx"), None);
+    }
+
+    fn done_tool(params: &str) -> String {
+        format!(
+            r#"{{"event": "step_update", "step_update": {{"step_type": "tool", "state": "DONE", "tool_name": "run_command", "tool_info": {{"parameters": {params}}}}}}}"#
+        )
+    }
+
+    /// Values Python's JSON reader takes and serde_json does not (a lone surrogate, a number too
+    /// large for a float) cannot hide a forbidden tool from the tripwire.
+    #[test]
+    fn python_only_json_values_do_not_hide_a_tool() {
+        for params in [r#"{"x": "\ud800"}"#, r#"{"x": "a\udc00b"}"#, r#"{"x": 1e400}"#, r#"{"x": -1E+999}"#] {
+            let line = done_tool(params);
+            let mut wire = Tripwire::new(true);
+            assert!(wire.watch(&line), "{line}");
+            assert_eq!(wire.violations, ["run_command"], "{line}");
+        }
+        // Valid pairs, escaped backslashes and ordinary numbers are left alone.
+        assert_eq!(py_json_loads(r#"{"s": "\ud83d\ude00", "n": 1.5e3}"#), Some(json!({"s": "😀", "n": 1500.0})));
+        assert_eq!(py_json_loads(r#"{"s": "\\ud800", "x": NaN}"#), Some(json!({"s": "\\ud800", "x": null})));
+        assert_eq!(py_json_loads(r#"{"s": "\ud800"}"#), Some(json!({"s": "\u{fffd}"})));
+    }
+
+    /// An event that cannot be read at all (deeper than serde_json's 128 levels, which Python reads)
+    /// stops the run instead of passing unseen; other unreadable lines do not.
+    #[test]
+    fn an_unreadable_step_stops_the_run() {
+        let deep = format!("{}1{}", "[".repeat(200), "]".repeat(200));
+        let mut wire = Tripwire::new(true);
+        assert!(wire.watch(&done_tool(&format!(r#"{{"x": {deep}}}"#))));
+        assert_eq!(wire.violations, [UNREADABLE_EVENT]);
+        let mut wire = Tripwire::new(true);
+        assert!(!wire.watch("not json"));
+        assert!(!wire.watch(r#"{"event": "init", "x": [}"#));
+        assert!(wire.violations.is_empty());
     }
 
     /// golden/prompts.json "agy_browser_preamble" (generated from core/engine.py).
