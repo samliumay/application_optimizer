@@ -1,0 +1,50 @@
+[
+  {
+    "profile": {
+      "automation": {
+        "browser_executable": "/opt/brave",
+        "cooldown_min_sec": 1,
+        "claude_timeout_sec": 3,
+        "model": "haiku"
+      }
+    },
+    "automation_json": "{\"model\": \"opus\", \"ai_engine\": \"claude\"}",
+    "result": {
+      "browser_executable": "/opt/brave",
+      "cooldown_min_sec": 1,
+      "claude_timeout_sec": 3,
+      "model": "opus",
+      "preferred_browser": "/opt/brave",
+      "cooldown_min": 1,
+      "apply_timeout_seconds": 3,
+      "ai_engine": "claude"
+    }
+  },
+  {
+    "profile": {
+      "automation": {
+        "preferred_browser": "/a",
+        "browser_executable": "/b"
+      }
+    },
+    "automation_json": "not json",
+    "result": {
+      "preferred_browser": "/a",
+      "browser_executable": "/b"
+    }
+  },
+  {
+    "profile": {
+      "automation": "x"
+    },
+    "automation_json": "[1]",
+    "result": {}
+  },
+  {
+    "profile": {},
+    "automation_json": "{\"agy_model\": \"gemini-x\"}",
+    "result": {
+      "agy_model": "gemini-x"
+    }
+  }
+]

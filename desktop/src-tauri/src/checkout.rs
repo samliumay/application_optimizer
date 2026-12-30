@@ -1,17 +1,20 @@
-//! Which Application Optimizer folder (a clone of the repository) the app runs.
+//! Which folder the app runs on: the *root*, with `config/` and `data/` (`giga_core::paths::Root`).
 //!
-//! The Python code is not built into the app. It runs the checkout found, in this order:
-//! 1. `APPLICATION_OPTIMIZER_HOME`, if set (an error if it is not a checkout: no silent fallback);
+//! For the owner that is the clone of the repository, exactly as with `python3 app.py`. The server is
+//! built into the app, so the folder only holds your settings and data. It is found in this order:
+//! 1. `APPLICATION_OPTIMIZER_HOME`, if set (an error if it is not a root: no silent fallback);
 //! 2. the folder the app sits in, or one above it: a build inside the clone
 //!    (`desktop/src-tauri/target/release/`) or an AppImage saved inside the clone. Only a folder
 //!    that is yours (or root's) and that other accounts cannot write to counts: an AppImage started
-//!    from `/tmp/x/` must not run an `app.py` someone else put in `/tmp`;
+//!    from `/tmp/x/` must not run on a `config/` someone else put in `/tmp`;
 //! 3. the folder chosen before, remembered in the app's settings;
 //! 4. otherwise the launcher asks for it ("Choose folder…") and remembers the answer.
 
 use std::path::{Path, PathBuf};
 
-pub const HOME_ENV: &str = "APPLICATION_OPTIMIZER_HOME";
+use giga_core::paths::Root;
+
+pub use giga_core::paths::HOME_ENV;
 
 /// How many folders above the app are searched (target/release → desktop/src-tauri → clone).
 const MAX_LEVELS_UP: usize = 6;
@@ -32,12 +35,22 @@ pub enum NotFound {
     Ask,
 }
 
-/// True if `dir` holds the server and its page (`app.py`, `core/`, `static/index.html`).
+/// True if `dir` is a root: `config/profile.json`, `config/profile.example.json` or `app.py`
+/// (`Root::looks_like_root`, shared with the `giga` command line).
 pub fn is_checkout(dir: &Path) -> bool {
-    dir.join("app.py").is_file()
-        && dir.join("core").is_dir()
-        && dir.join("static/index.html").is_file()
+    Root::looks_like_root(dir)
 }
+
+/// What a folder found next to the app must own: the folder, and whatever made it look like a root
+/// or holds the settings the app acts on (only the ones that exist).
+const OWNED_ENTRIES: &[&str] = &[
+    "app.py",
+    "config",
+    "config/profile.json",
+    "config/profile.example.json",
+    "config/automation.json",
+    "data",
+];
 
 /// Where to look "next to the app": the AppImage file's folder (`$APPIMAGE`) and the binary's.
 pub fn app_locations() -> Vec<PathBuf> {
@@ -79,16 +92,23 @@ pub fn find(
     }
 }
 
-/// True if `dir` and its `app.py` belong to this user or root and others cannot write to them.
+/// True if `dir` and its root markers (`OWNED_ENTRIES` that exist) belong to this user or root and
+/// others cannot write to them. A symlink counts as what it points to.
 #[cfg(unix)]
 fn only_mine(dir: &Path) -> bool {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
     // SAFETY: getuid has no preconditions and cannot fail.
     let me = unsafe { libc::getuid() };
-    [dir.to_path_buf(), dir.join("app.py")].iter().all(|p| {
+    let trusted = |p: &Path| {
         p.metadata()
             .is_ok_and(|m| (m.uid() == me || m.uid() == 0) && m.permissions().mode() & 0o002 == 0)
-    })
+    };
+    trusted(dir)
+        && OWNED_ENTRIES
+            .iter()
+            .map(|rel| dir.join(rel))
+            .filter(|p| p.symlink_metadata().is_ok())
+            .all(|p| trusted(&p))
 }
 
 #[cfg(not(unix))]
@@ -105,16 +125,28 @@ pub(crate) mod tests {
     use super::*;
     use std::fs;
 
-    /// Makes a minimal fake checkout under a fresh scratch folder.
+    /// Makes a minimal fake clone under a fresh scratch folder: `app.py` and
+    /// `config/profile.example.json`, like a clone of the repository.
     pub(crate) fn fake_checkout(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("ao-checkout-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(root.join("core")).unwrap();
-        fs::create_dir_all(root.join("static")).unwrap();
+        fs::create_dir_all(root.join("config")).unwrap();
         fs::create_dir_all(root.join("desktop/src-tauri/target/release")).unwrap();
         fs::write(root.join("app.py"), "").unwrap();
-        fs::write(root.join("static/index.html"), "").unwrap();
+        fs::write(root.join("config/profile.example.json"), "{}").unwrap();
         root.canonicalize().unwrap()
+    }
+
+    #[test]
+    fn a_root_needs_no_python_code() {
+        let dir = std::env::temp_dir().join(format!("ao-checkout-{}-nopy", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("config")).unwrap();
+        assert!(!is_checkout(&dir));
+        fs::write(dir.join("config/profile.json"), "{}").unwrap();
+        assert!(is_checkout(&dir));
+        let dir = dir.canonicalize().unwrap();
+        assert_eq!(find(Some(dir.clone()), &[], None), Ok((dir, Source::Env)));
     }
 
     #[test]
@@ -157,6 +189,13 @@ pub(crate) mod tests {
             Err(NotFound::Ask)
         );
         fs::set_permissions(repo.join("app.py"), fs::Permissions::from_mode(0o644)).unwrap();
+        // A config/ others can write to (they could change the profile or the engine settings).
+        fs::set_permissions(repo.join("config"), fs::Permissions::from_mode(0o777)).unwrap();
+        assert_eq!(
+            find(None, std::slice::from_ref(&exe_dir), None),
+            Err(NotFound::Ask)
+        );
+        fs::set_permissions(repo.join("config"), fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(find(None, &[exe_dir], None), Ok((repo, Source::NextToApp)));
     }
 

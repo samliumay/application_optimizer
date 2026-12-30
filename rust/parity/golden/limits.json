@@ -1,0 +1,215 @@
+{
+  "now": "2026-12-30T10:00:00+03:00",
+  "now_timestamp": 1798614000.0,
+  "claude": [
+    {
+      "text": "You've hit your limit · resets 2am (Europe/Istanbul)",
+      "reset": 1798671660.0
+    },
+    {
+      "text": "You've hit your limit · resets 11am",
+      "reset": 1798617660.0
+    },
+    {
+      "text": "You've hit your limit · resets 9:58am",
+      "reset": 1798614060.0
+    },
+    {
+      "text": "You've hit your weekly limit · resets Jan 3, 9pm (Europe/Istanbul)",
+      "reset": 1798999260.0
+    },
+    {
+      "text": "Claude usage limit reached. Your limit will reset at 5pm (UTC).",
+      "reset": 1798650060.0
+    },
+    {
+      "text": "You've hit your limit",
+      "reset": 1798615800.0
+    },
+    {
+      "text": "everything is fine",
+      "reset": null
+    },
+    {
+      "text": "You've hit your limit · resets 10am (Mars/Olympus)",
+      "reset": 1798615800.0
+    }
+  ],
+  "agy": [
+    {
+      "text": "You've reached your quota limit. Resets 2027-01-02T11:30:40Z.",
+      "model": "gemini-4-neon-medium",
+      "reset": 1798889500.0
+    },
+    {
+      "text": "You've reached your quota limit. Resets 2027-01-02T11:30:40Z.",
+      "model": "claude-opus",
+      "reset": 1798889500.0
+    },
+    {
+      "text": "You've reached your quota limit. Resets 2027-01-02T11:30:40Z.",
+      "model": "",
+      "reset": 1798889500.0
+    },
+    {
+      "text": "You've reached your gemini-4 quota limit. Resets in 2h 5m",
+      "model": "gemini-4-neon-medium",
+      "reset": 1798621560.0
+    },
+    {
+      "text": "You've reached your gemini-4 quota limit. Resets in 2h 5m",
+      "model": "claude-opus",
+      "reset": 1798621560.0
+    },
+    {
+      "text": "You've reached your gemini-4 quota limit. Resets in 2h 5m",
+      "model": "",
+      "reset": 1798621560.0
+    },
+    {
+      "text": "Model quota exhausted. Try again in 3 days",
+      "model": "gemini-4-neon-medium",
+      "reset": 1798873260.0
+    },
+    {
+      "text": "Model quota exhausted. Try again in 3 days",
+      "model": "claude-opus",
+      "reset": 1798873260.0
+    },
+    {
+      "text": "Model quota exhausted. Try again in 3 days",
+      "model": "",
+      "reset": 1798873260.0
+    },
+    {
+      "text": "model gemini-x is out of quota until 2026-12-30 18:00",
+      "model": "gemini-4-neon-medium",
+      "reset": 1798642860.0
+    },
+    {
+      "text": "model gemini-x is out of quota until 2026-12-30 18:00",
+      "model": "claude-opus",
+      "reset": 1798642860.0
+    },
+    {
+      "text": "model gemini-x is out of quota until 2026-12-30 18:00",
+      "model": "",
+      "reset": 1798642860.0
+    },
+    {
+      "text": "5-hour usage limit reached",
+      "model": "gemini-4-neon-medium",
+      "reset": 1798642860.0
+    },
+    {
+      "text": "5-hour usage limit reached",
+      "model": "claude-opus",
+      "reset": 1798761660.0
+    },
+    {
+      "text": "5-hour usage limit reached",
+      "model": "",
+      "reset": 1798761660.0
+    },
+    {
+      "text": "RESOURCE_EXHAUSTED",
+      "model": "gemini-4-neon-medium",
+      "reset": 1798642860.0
+    },
+    {
+      "text": "RESOURCE_EXHAUSTED",
+      "model": "claude-opus",
+      "reset": 1798761660.0
+    },
+    {
+      "text": "RESOURCE_EXHAUSTED",
+      "model": "",
+      "reset": 1798761660.0
+    },
+    {
+      "text": "You have exhausted your quota on this model. resets at 4pm",
+      "model": "gemini-4-neon-medium",
+      "reset": 1798635660.0
+    },
+    {
+      "text": "You have exhausted your quota on this model. resets at 4pm",
+      "model": "claude-opus",
+      "reset": 1798635660.0
+    },
+    {
+      "text": "You have exhausted your quota on this model. resets at 4pm",
+      "model": "",
+      "reset": 1798635660.0
+    },
+    {
+      "text": "nothing about quotas",
+      "model": "gemini-4-neon-medium",
+      "reset": null
+    },
+    {
+      "text": "nothing about quotas",
+      "model": "claude-opus",
+      "reset": null
+    },
+    {
+      "text": "nothing about quotas",
+      "model": "",
+      "reset": null
+    }
+  ],
+  "agy_no_usage": [
+    {
+      "text": "You've reached your quota limit. Resets 2027-01-02T11:30:40Z.",
+      "reset": 1798889500.0
+    },
+    {
+      "text": "You've reached your gemini-4 quota limit. Resets in 2h 5m",
+      "reset": 1798621560.0
+    },
+    {
+      "text": "Model quota exhausted. Try again in 3 days",
+      "reset": 1798873260.0
+    },
+    {
+      "text": "model gemini-x is out of quota until 2026-12-30 18:00",
+      "reset": 1798642860.0
+    },
+    {
+      "text": "5-hour usage limit reached",
+      "reset": 1798615800.0
+    },
+    {
+      "text": "RESOURCE_EXHAUSTED",
+      "reset": 1798615800.0
+    },
+    {
+      "text": "You have exhausted your quota on this model. resets at 4pm",
+      "reset": 1798635660.0
+    },
+    {
+      "text": "nothing about quotas",
+      "reset": null
+    }
+  ],
+  "usage_text": "Group\tWindow\tRemaining\tReset\ngemini\t5h\t0%\t2026-12-30T15:00:00Z\nclaude and gpt\tweekly\t0%\t2027-01-01T00:00:00+00:00\ngemini\tweekly\t40%\t\nbad line\n",
+  "usage_rows": [
+    {
+      "group": "gemini",
+      "window": "5h",
+      "remaining": 0,
+      "reset": 1798642800.0
+    },
+    {
+      "group": "claude and gpt",
+      "window": "weekly",
+      "remaining": 0,
+      "reset": 1798761600.0
+    },
+    {
+      "group": "gemini",
+      "window": "weekly",
+      "remaining": 40,
+      "reset": null
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+[package]
+name = "giga-engine"
+description = "The AI engines (Claude Code, Antigravity): browser worker, text calls, lock-down, guard hook, limits"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+giga-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+indexmap.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+regex.workspace = true
+jiff.workspace = true
+glob.workspace = true
+tempfile.workspace = true
+ureq.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[features]
+# Test builds only: every program the engines would start must be a fake script in a temporary
+# folder or a harmless system tool (process::refuse_real_program). Other crates enable it in their
+# [dev-dependencies]; never enable it in [dependencies].
+test-guard = []
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

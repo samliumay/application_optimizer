@@ -1,0 +1,6 @@
+{
+  "quick_fields": [{"label": "Full Name", "value": "Deniz Fixture"}, {"label": "Favourite editor", "value": "Helix"}],
+  "standard_answers": [{"label": "Short Bio", "value": "Security engineer who writes Rust."}],
+  "auto_answers": {"english_proficiency": "Professional", "turkish_proficiency": "Native", "eeo_policy": "Decline"},
+  "learned_answers": [{"question": "Notice period?", "answer": "One month", "portal": "generic", "added_at": "2026-01-01T00:00:00+00:00"}]
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "args": [
+      "linkedin",
+      "https://www.linkedin.com/jobs/view/4100000001/",
+      "C",
+      "T"
+    ],
+    "id": "linkedin:4100000001"
+  },
+  {
+    "args": [
+      "LinkedIn",
+      "https://www.linkedin.com/jobs/view/123/",
+      "C",
+      "T"
+    ],
+    "id": "linkedin:b9d4e4554309299f"
+  },
+  {
+    "args": [
+      "kariyer",
+      "https://www.kariyer.net/is-ilani/x-1234567",
+      "C",
+      "T"
+    ],
+    "id": "kariyer:1234567"
+  },
+  {
+    "args": [
+      "kariyer",
+      "https://www.kariyer.net/is-ilani/x-1234567?x=1",
+      "C",
+      "T"
+    ],
+    "id": "kariyer:1234567"
+  },
+  {
+    "args": [
+      "kariyer",
+      "https://www.kariyer.net/is-ilani/x",
+      "C",
+      "T"
+    ],
+    "id": "kariyer:a6b0db3af91d4db6"
+  },
+  {
+    "args": [
+      "career_page",
+      "https://firm.example/jobs/1",
+      "Firm",
+      "Engineer"
+    ],
+    "id": "career_page:0f6d6b07c3a8bfb7"
+  },
+  {
+    "args": [
+      "career_page",
+      "",
+      "Firm",
+      "Engineer"
+    ],
+    "id": "career_page:b492fd0048b14a96"
+  },
+  {
+    "args": [
+      "",
+      "",
+      "Çağrı",
+      "İş"
+    ],
+    "id": "portal:e3f250f74bfb3a4a"
+  }
+]

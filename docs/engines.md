@@ -12,7 +12,7 @@ The app can use either of two command-line agents. They do the same jobs: text c
 ## Choosing the engine
 
 - **Web page:** *Auto-Apply > Settings > AI engine*. *Automatic* uses Claude Code when it is installed, else Antigravity. The line under the picker shows the engine in use, its model, whether `agy` is signed in and how much quota is left.
-- **Command line:** `python3 cli.py engine antigravity`, `python3 cli.py engine claude` or `python3 cli.py engine auto`. Add `--model gemini-4-carbon-medium` to change the Antigravity model (`agy models` lists them; `--model ""` goes back to the default). `python3 cli.py engine` alone shows the current state.
+- **Command line:** `giga engine antigravity`, `giga engine claude` or `giga engine auto`. Add `--model gemini-4-carbon-medium` to change the Antigravity model (`agy models` lists them; `--model ""` goes back to the default). `giga engine` alone shows the current state. (It replaces the Python version's `python3 cli.py engine ...`.)
 - **File:** `config/automation.json` holds the choice:
 
   ```json
@@ -32,7 +32,7 @@ The browser worker may use the Playwright MCP tools and nothing else: no termina
 **Antigravity** has no switch that removes its built-in tools, so each run is locked down in three layers. All of it is per session; the app never changes your global `agy` settings or MCP servers.
 
 1. **Session settings** (`agy --settings`, never saved): default execution mode (not `auto`), and deny rules for `command(*)`, `read_file(*)`, `write_file(*)`, `read_url(*)`, every MCP server in your global `~/.gemini/config/mcp_config.json`, and Playwright's `browser_run_code_unsafe`. The only allow rules are `mcp(playwright/*)` and `execute_url(*)`, because Antigravity checks Playwright's page navigation against `execute_url`. Deny rules win over every allow rule, including your own global ones. `--sandbox` keeps the terminal sandbox on as well.
-2. **A PreToolUse hook** (`core/agy_guard.py`) in the run folder's `.agents/hooks.json`. It denies every tool call except `call_mcp_tool` on the `playwright` server, which covers Antigravity's own browser, web search, subagents, scheduling and anything added in later versions. Anything it cannot parse is denied.
+2. **A PreToolUse hook** in the run folder's `.agents/hooks.json`: the app's own binary, run as `<exe> agy-guard browser` (or `<exe> agy-guard none` for text calls), where `<exe>` is the running `giga` binary or the desktop app's binary (for the desktop AppImage, the AppImage file itself, so its own start-up sets up its libraries). Both answer `agy-guard` first thing in `main()`, before any config, log or window, and print the decision on stdout. (The Python version ran `python3 -I core/agy_guard.py browser`.) It denies every tool call except `call_mcp_tool` on the `playwright` server, which covers Antigravity's own browser, web search, subagents, scheduling and anything added in later versions. Anything it cannot parse is denied.
 3. **A tripwire:** the app reads `agy`'s event stream and kills the whole process group if a tool other than those ever completes. The run then fails with `SECURITY STOP`.
 
 Headless `agy` also turns every approval prompt into a denial, so nothing waits for a click.
@@ -45,7 +45,7 @@ The prompt goes to `agy` on stdin (`--input-format stream-json`), never on the c
 
 The Chrome extension worker (`--chrome`, Claude Code only) also runs with `--strict-mcp-config`, which keeps the built-in Claude in Chrome server and leaves out your own MCP servers.
 
-In the code, the browser worker for each engine is a runner class in `core/browser_worker.py`; the Antigravity session files, the guard hook setup and the tripwire are in `core/engine.py`.
+In the code (`rust/crates/giga-engine/src/`): the browser worker's runner for each engine is in `browser.rs`; the Antigravity session files, the guard hook setup and the tripwire are in `agy.rs`; the hook itself is `guard.rs`; starting each engine in its own process group, Stop and timeouts are in `process.rs`; usage limits are in `limits.rs`. The Python version had them in `core/browser_worker.py`, `core/engine.py` and `core/agy_guard.py`.
 
 ## Usage limits
 

@@ -1,0 +1,172 @@
+[
+  {
+    "raw": {
+      "min_score": 70
+    },
+    "result": {
+      "ok": {
+        "min_score": 70
+      }
+    }
+  },
+  {
+    "raw": {
+      "min_score": "70"
+    },
+    "result": {
+      "ok": {
+        "min_score": 70
+      }
+    }
+  },
+  {
+    "raw": {
+      "min_score": 70.9
+    },
+    "result": {
+      "ok": {
+        "min_score": 70
+      }
+    }
+  },
+  {
+    "raw": {
+      "min_score": true
+    },
+    "result": {
+      "ok": {
+        "min_score": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "min_score": "x"
+    },
+    "result": {
+      "error": [
+        "ValueError",
+        "min_score must be a whole number."
+      ]
+    }
+  },
+  {
+    "raw": {
+      "min_score": 101
+    },
+    "result": {
+      "error": [
+        "ValueError",
+        "min_score must be between 0 and 100."
+      ]
+    }
+  },
+  {
+    "raw": {
+      "interval_hours": 0
+    },
+    "result": {
+      "error": [
+        "ValueError",
+        "interval_hours must be between 1 and 48."
+      ]
+    }
+  },
+  {
+    "raw": {
+      "discover": "yes"
+    },
+    "result": {
+      "error": [
+        "ValueError",
+        "discover must be true or false."
+      ]
+    }
+  },
+  {
+    "raw": {
+      "discover": false,
+      "region": "turkey"
+    },
+    "result": {
+      "ok": {
+        "discover": false,
+        "region": "turkey"
+      }
+    }
+  },
+  {
+    "raw": {
+      "region": "mars"
+    },
+    "result": {
+      "error": [
+        "ValueError",
+        "region must be all, turkey_first or turkey."
+      ]
+    }
+  },
+  {
+    "raw": {
+      "sources": [
+        " LinkedIn ",
+        "",
+        "ats"
+      ]
+    },
+    "result": {
+      "ok": {
+        "sources": [
+          "linkedin",
+          "ats"
+        ]
+      }
+    }
+  },
+  {
+    "raw": {
+      "sources": "linkedin"
+    },
+    "result": {
+      "error": [
+        "ValueError",
+        "sources must be a list of names."
+      ]
+    }
+  },
+  {
+    "raw": {
+      "sources": [
+        1
+      ]
+    },
+    "result": {
+      "error": [
+        "ValueError",
+        "sources must be a list of names."
+      ]
+    }
+  },
+  {
+    "raw": {
+      "unknown": 1,
+      "max_per_company": 50
+    },
+    "result": {
+      "ok": {
+        "max_per_company": 50
+      }
+    }
+  },
+  {
+    "raw": {
+      "max_per_day": null
+    },
+    "result": {
+      "error": [
+        "ValueError",
+        "max_per_day must be a whole number."
+      ]
+    }
+  }
+]

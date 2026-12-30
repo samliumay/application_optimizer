@@ -1,7 +1,13 @@
-//! The tray icon: Open, the Auto-Apply status (read from the server's `/api/auto/status`), Quit.
+//! The tray icon: Open, the Auto-Apply status, Quit.
 //!
 //! Auto-Apply keeps applying to jobs while the window is closed, so the tray always says whether
 //! it is on, and "Quit" says that it stops Auto-Apply. The menu is rebuilt only when that changes.
+//!
+//! The status of the built-in server is read in-process (`AppState::auto.get_status()`, the same
+//! data `/api/auto/status` sends), without HTTP. Only a server someone else started ("Use the running
+//! server") is asked over HTTP.
+
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use std::sync::atomic::Ordering;
 use std::thread;
@@ -15,7 +21,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use crate::state::{Shared, lock};
 use crate::{http, windows};
 
-pub const TRAY_ID: &str = "application-optimizer-tray";
+pub const TRAY_ID: &str = "unemployment-solver-giga-tray";
 /// How often the status is read (the page itself reads it every few seconds too).
 const POLL: Duration = Duration::from_secs(5);
 
@@ -44,7 +50,7 @@ impl AutoApply {
     }
 }
 
-/// Reads `/api/auto/status`: `autopilot.enabled` and `running`.
+/// Reads `get_status()` / `/api/auto/status`: `autopilot.enabled` and `running`.
 pub fn parse_status(json: &Value) -> Option<AutoApply> {
     let autopilot_on = json.get("autopilot")?.get("enabled")?.as_bool()?;
     let busy = json
@@ -54,9 +60,15 @@ pub fn parse_status(json: &Value) -> Option<AutoApply> {
     Some(AutoApply { autopilot_on, busy })
 }
 
-/// Asks the server now (short timeout). `None` if it does not answer.
+/// Reads the status now. `None` if there is no server or it does not answer.
 pub fn fetch_status(shared: &Shared) -> Option<AutoApply> {
     let session = shared.session()?;
+    if session.owned {
+        let state = shared.server_state()?;
+        // The manager's status must never take the tray thread (or the close dialog) down.
+        let status = catch_unwind(AssertUnwindSafe(|| state.auto.get_status())).ok()?;
+        return parse_status(&Value::Object(status));
+    }
     let port = session.origin.port()?;
     let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
     let answer = http::get(
@@ -89,7 +101,7 @@ fn menu<R: Runtime>(
             &MenuItem::with_id(
                 app,
                 "open",
-                "Open Application Optimizer",
+                "Open Unemployment Solver Giga",
                 true,
                 None::<&str>,
             )?,
@@ -105,7 +117,7 @@ fn menu<R: Runtime>(
 pub fn build(app: &tauri::App) -> tauri::Result<()> {
     let handle = app.handle();
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Application Optimizer")
+        .tooltip(windows::TITLE)
         .menu(&menu(handle, None, false)?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -139,8 +151,8 @@ pub fn show<R: Runtime>(app: &AppHandle<R>, status: Option<&AutoApply>, owned: b
         let _ = tray.set_menu(Some(m));
     }
     let tip = match status {
-        Some(s) => format!("Application Optimizer · {}", s.label()),
-        None => "Application Optimizer".into(),
+        Some(s) => format!("{} · {}", windows::TITLE, s.label()),
+        None => windows::TITLE.into(),
     };
     let _ = tray.set_tooltip(Some(tip));
 }
@@ -159,8 +171,16 @@ pub fn watch<R: Runtime>(app: AppHandle<R>) {
             } else if let Some(session) = shared.session() {
                 let status = fetch_status(&shared);
                 *lock(&shared.auto_apply) = status.clone();
-                if shown.as_ref() != Some(&status) && shared.tray_ok.load(Ordering::SeqCst) {
-                    show(&app, status.as_ref(), session.owned);
+                if shown.as_ref() != Some(&status) {
+                    tracing::info!(
+                        "{}",
+                        status
+                            .as_ref()
+                            .map_or("Auto-Apply: unknown", AutoApply::label)
+                    );
+                    if shared.tray_ok.load(Ordering::SeqCst) {
+                        show(&app, status.as_ref(), session.owned);
+                    }
                     shown = Some(status);
                 }
             }

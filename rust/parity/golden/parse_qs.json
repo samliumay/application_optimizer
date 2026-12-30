@@ -1,0 +1,62 @@
+[
+  {
+    "query": "status=new&limit=5",
+    "parsed": {
+      "status": [
+        "new"
+      ],
+      "limit": [
+        "5"
+      ]
+    }
+  },
+  {
+    "query": "status=&limit=",
+    "parsed": {}
+  },
+  {
+    "query": "a=1&a=2",
+    "parsed": {
+      "a": [
+        "1",
+        "2"
+      ]
+    }
+  },
+  {
+    "query": "path=%2Ftmp%2Fx+y.pdf",
+    "parsed": {
+      "path": [
+        "/tmp/x y.pdf"
+      ]
+    }
+  },
+  {
+    "query": "token=abc%ZZ",
+    "parsed": {
+      "token": [
+        "abc%ZZ"
+      ]
+    }
+  },
+  {
+    "query": "x",
+    "parsed": {}
+  },
+  {
+    "query": "=1",
+    "parsed": {
+      "": [
+        "1"
+      ]
+    }
+  },
+  {
+    "query": "q=%C3%96zge%C3%A7mi%C5%9F",
+    "parsed": {
+      "q": [
+        "Özgeçmiş"
+      ]
+    }
+  }
+]

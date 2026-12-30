@@ -1,30 +1,28 @@
-//! Application Optimizer Desktop: a window around the app's local Python server.
+//! Unemployment Solver Giga Desktop: a window around the app's server, which runs inside this
+//! process (`giga_server::serve`, the Rust port in `rust/`). No Python is needed.
 //!
 //! The Tauri layer is thin on purpose; each module does one thing:
-//! * `checkout`, `settings`: which repository folder to run (and remembering a chosen one);
-//! * `python`, `child_env`: which Python, and a clean environment for it (outside the AppImage);
-//! * `server`, `secret`, `http`: start the server on a free port with a per-launch secret, wait
-//!   until it answers, stop its whole process group;
-//! * `running`: notice a `python3 app.py` someone already started on the same folder;
-//! * `listener`: check that the process listening on a port is the expected one, before the secret
-//!   is sent there;
+//! * `checkout`, `settings`: which root folder (`config/`, `data/`) to run (and remembering a chosen one);
+//! * `startup`, `secret`: bind `127.0.0.1:0`, make a per-launch secret, start the built-in server on
+//!   that socket, open the window;
+//! * `running`: notice a server someone already started on the same folder (`python3 app.py`,
+//!   `giga serve`), and check that it really holds its port before talking to it;
+//! * `http`: a tiny loopback client (opening a CV PDF, a hand-started server's status);
+//! * `logs`: `server.log` (the shell's and the server's `tracing` output);
 //! * `web_guard`: keep the main window on the server's origin, send other links to the browser;
-//! * `windows`, `tray`, `launcher`, `startup`: the windows, the tray, the launcher page's buttons
-//!   and the start-up sequence.
+//! * `windows`, `tray`, `launcher`: the windows, the tray and the launcher page's buttons.
 //!
+//! `main.rs` answers `agy-guard` (Antigravity's tool hook) before any of this runs.
 //! The server's page gets no Tauri IPC at all; see `desktop/README.md` ("Security").
 
 mod checkout;
-mod child_env;
 mod http;
 mod launcher;
-mod listener;
+mod logs;
 #[cfg(debug_assertions)]
 mod probe;
-mod python;
 mod running;
 mod secret;
-mod server;
 mod settings;
 mod startup;
 mod state;
@@ -52,6 +50,11 @@ pub fn run() {
             let paths = app.path();
             let settings_path = settings::path_in(&paths.app_config_dir()?);
             let log_path = paths.app_log_dir()?.join("server.log");
+            logs::init(&log_path);
+            tracing::info!(
+                "Unemployment Solver Giga {} starting",
+                env!("CARGO_PKG_VERSION")
+            );
             let opened = web_guard::opened_files_dir(paths.app_cache_dir().ok());
             let downloads = paths.download_dir().ok();
             app.manage(Shared::new(settings_path, log_path, opened, downloads));
@@ -59,7 +62,7 @@ pub fn run() {
             match tray::build(app) {
                 Ok(()) => app.state::<Shared>().tray_ok.store(true, Ordering::SeqCst),
                 Err(e) => {
-                    eprintln!("application-optimizer: no tray icon ({e}); closing the window quits")
+                    tracing::warn!("no tray icon ({e}); closing the window quits")
                 }
             }
             quit_on_signals(app.handle().clone());
@@ -76,11 +79,11 @@ pub fn run() {
             launcher::launcher_quit,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Application Optimizer");
+        .expect("error while building Unemployment Solver Giga");
 
     app.run(|app, event| {
         if let RunEvent::Exit = event {
-            // However the app ends (Quit, last window, a signal), the server it started stops.
+            // However the app ends (Quit, last window, a signal), the server and its work stop.
             let shared = app.state::<Shared>();
             shared.quitting.store(true, Ordering::SeqCst);
             shared.stop_server();
@@ -96,12 +99,12 @@ fn quit_on_signals<R: tauri::Runtime>(app: tauri::AppHandle<R>) {
         Ok(mut signals) => {
             std::thread::spawn(move || {
                 if let Some(sig) = signals.forever().next() {
-                    eprintln!("application-optimizer: signal {sig}, quitting");
+                    tracing::info!("signal {sig}, quitting");
                     app.exit(0);
                 }
             });
         }
-        Err(e) => eprintln!("application-optimizer: cannot watch signals: {e}"),
+        Err(e) => tracing::warn!("cannot watch signals: {e}"),
     }
 }
 

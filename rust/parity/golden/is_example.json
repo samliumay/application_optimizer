@@ -1,0 +1,36 @@
+[
+  {
+    "profile": {},
+    "is_example": true
+  },
+  {
+    "profile": {
+      "identity": {
+        "email": "ada@example.com"
+      }
+    },
+    "is_example": true
+  },
+  {
+    "profile": {
+      "identity": {
+        "email": " ADA@EXAMPLE.COM "
+      }
+    },
+    "is_example": true
+  },
+  {
+    "profile": {
+      "identity": {
+        "email": "a@b.co"
+      }
+    },
+    "is_example": false
+  },
+  {
+    "profile": {
+      "identity": null
+    },
+    "is_example": true
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "text": "Siber Güvenlik",
+    "quote": "Siber%20G%C3%BCvenlik",
+    "quote_plus": "Siber+G%C3%BCvenlik"
+  },
+  {
+    "text": "a/b c&d=e",
+    "quote": "a/b%20c%26d%3De",
+    "quote_plus": "a%2Fb+c%26d%3De"
+  },
+  {
+    "text": "C++ ~_.-",
+    "quote": "C%2B%2B%20~_.-",
+    "quote_plus": "C%2B%2B+~_.-"
+  },
+  {
+    "text": "İstanbul, Türkiye",
+    "quote": "%C4%B0stanbul%2C%20T%C3%BCrkiye",
+    "quote_plus": "%C4%B0stanbul%2C+T%C3%BCrkiye"
+  },
+  {
+    "text": "",
+    "quote": "",
+    "quote_plus": ""
+  }
+]

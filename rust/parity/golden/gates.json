@@ -1,0 +1,347 @@
+{
+  "login_on_linkedin": {
+    "records": [
+      [
+        "linkedin",
+        {
+          "status": "paused_login"
+        }
+      ]
+    ],
+    "gates": {
+      "linkedin": 1
+    },
+    "blocked": {
+      "linkedin": "paused_login"
+    },
+    "dead_ends": {
+      "linkedin": 0
+    },
+    "unsent": {
+      "linkedin": 1
+    },
+    "failures": 0,
+    "last_error": "",
+    "limit": "",
+    "broken": false
+  },
+  "employer_login_from_linkedin": {
+    "records": [
+      [
+        "linkedin",
+        {
+          "status": "skipped",
+          "gate": "paused_login",
+          "gate_site": "jobs.firm.com"
+        }
+      ]
+    ],
+    "gates": {},
+    "blocked": {},
+    "dead_ends": {
+      "linkedin": 0
+    },
+    "unsent": {
+      "linkedin": 1
+    },
+    "failures": 0,
+    "last_error": "",
+    "limit": "",
+    "broken": false
+  },
+  "two_captchas_elsewhere": {
+    "records": [
+      [
+        "firm.com",
+        {
+          "status": "paused_captcha"
+        }
+      ],
+      [
+        "firm.com",
+        {
+          "status": "paused_captcha"
+        }
+      ]
+    ],
+    "gates": {
+      "firm.com": 2
+    },
+    "blocked": {
+      "firm.com": "paused_captcha"
+    },
+    "dead_ends": {
+      "firm.com": 0
+    },
+    "unsent": {
+      "firm.com": 2
+    },
+    "failures": 0,
+    "last_error": "",
+    "limit": "",
+    "broken": false
+  },
+  "dead_ends": {
+    "records": [
+      [
+        "kariyer",
+        {
+          "status": "already_applied",
+          "steps": []
+        }
+      ],
+      [
+        "kariyer",
+        {
+          "status": "already_applied",
+          "steps": []
+        }
+      ],
+      [
+        "kariyer",
+        {
+          "status": "already_applied",
+          "steps": []
+        }
+      ]
+    ],
+    "gates": {},
+    "blocked": {
+      "kariyer": "no_progress"
+    },
+    "dead_ends": {
+      "kariyer": 3
+    },
+    "unsent": {
+      "kariyer": 3
+    },
+    "failures": 0,
+    "last_error": "",
+    "limit": "",
+    "broken": false
+  },
+  "unsent": {
+    "records": [
+      [
+        "lever",
+        {
+          "status": "skipped",
+          "gate": "paused_question",
+          "steps": []
+        }
+      ],
+      [
+        "lever",
+        {
+          "status": "skipped",
+          "gate": "paused_question",
+          "steps": []
+        }
+      ],
+      [
+        "lever",
+        {
+          "status": "skipped",
+          "gate": "paused_question",
+          "steps": []
+        }
+      ],
+      [
+        "lever",
+        {
+          "status": "skipped",
+          "gate": "paused_question",
+          "steps": []
+        }
+      ],
+      [
+        "lever",
+        {
+          "status": "skipped",
+          "gate": "paused_question",
+          "steps": []
+        }
+      ]
+    ],
+    "gates": {},
+    "blocked": {
+      "lever": "no_progress"
+    },
+    "dead_ends": {
+      "lever": 0
+    },
+    "unsent": {
+      "lever": 5
+    },
+    "failures": 0,
+    "last_error": "",
+    "limit": "",
+    "broken": false
+  },
+  "applied_resets": {
+    "records": [
+      [
+        "lever",
+        {
+          "status": "skipped"
+        }
+      ],
+      [
+        "lever",
+        {
+          "status": "applied",
+          "steps": []
+        }
+      ],
+      [
+        "lever",
+        {
+          "status": "skipped"
+        }
+      ]
+    ],
+    "gates": {},
+    "blocked": {},
+    "dead_ends": {
+      "lever": 0
+    },
+    "unsent": {
+      "lever": 1
+    },
+    "failures": 0,
+    "last_error": "",
+    "limit": "",
+    "broken": false
+  },
+  "not_wanted": {
+    "records": [
+      [
+        "linkedin",
+        {
+          "status": "skipped",
+          "gate": "not_wanted"
+        }
+      ]
+    ],
+    "gates": {},
+    "blocked": {},
+    "dead_ends": {},
+    "unsent": {},
+    "failures": 0,
+    "last_error": "",
+    "limit": "",
+    "broken": false
+  },
+  "dying_workers": {
+    "records": [
+      [
+        "a",
+        {
+          "status": "failed",
+          "error_message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      [
+        "b",
+        {
+          "status": "paused_unverified"
+        }
+      ],
+      [
+        "c",
+        {
+          "status": "failed"
+        }
+      ]
+    ],
+    "gates": {},
+    "blocked": {},
+    "dead_ends": {
+      "a": 1,
+      "b": 0,
+      "c": 1
+    },
+    "unsent": {
+      "a": 1,
+      "b": 1,
+      "c": 1
+    },
+    "failures": 3,
+    "last_error": "unknown error",
+    "limit": "",
+    "broken": true
+  },
+  "answered_failures_do_not_count": {
+    "records": [
+      [
+        "a",
+        {
+          "status": "failed",
+          "steps": [
+            "x"
+          ]
+        }
+      ],
+      [
+        "a",
+        {
+          "status": "failed",
+          "steps": [
+            "x"
+          ]
+        }
+      ],
+      [
+        "a",
+        {
+          "status": "failed",
+          "steps": [
+            "x"
+          ]
+        }
+      ],
+      [
+        "a",
+        {
+          "status": "failed",
+          "steps": [
+            "x"
+          ]
+        }
+      ]
+    ],
+    "gates": {},
+    "blocked": {
+      "a": "no_progress"
+    },
+    "dead_ends": {
+      "a": 4
+    },
+    "unsent": {
+      "a": 4
+    },
+    "failures": 0,
+    "last_error": "",
+    "limit": "",
+    "broken": false
+  },
+  "limit": {
+    "records": [
+      [
+        "a",
+        {
+          "status": "cancelled",
+          "limit": "The Claude limit is used up."
+        }
+      ]
+    ],
+    "gates": {},
+    "blocked": {},
+    "dead_ends": {},
+    "unsent": {},
+    "failures": 0,
+    "last_error": "The Claude limit is used up.",
+    "limit": "The Claude limit is used up.",
+    "broken": true
+  }
+}

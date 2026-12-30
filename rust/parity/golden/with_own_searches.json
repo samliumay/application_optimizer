@@ -1,0 +1,385 @@
+[
+  {
+    "profile": {
+      "identity": {
+        "full_name": "Deniz Fixture",
+        "ascii_name": "Deniz Fixture",
+        "first_name": "Deniz",
+        "last_name": "Fixture",
+        "email": "deniz@giga-fixture.invalid",
+        "phone": "+900000000001",
+        "location": "İstanbul, Türkiye",
+        "city": "İstanbul",
+        "country": "Türkiye",
+        "github": "https://github.com/fixture",
+        "website": "",
+        "availability": "One month",
+        "linkedin": "https://www.linkedin.com/in/fixture/"
+      },
+      "education": [
+        {
+          "degree": "M.Sc.",
+          "institution": "Fixture University",
+          "dates": "2022 - 2024",
+          "gpa": "4.00"
+        }
+      ],
+      "experience_summary": [
+        "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+      ],
+      "embedded_and_systems": [
+        "STM32 board."
+      ],
+      "certifications": [
+        "Fixture Cert"
+      ],
+      "master_cv": "/cv/master.pdf",
+      "cvs": {
+        "general": {
+          "ai": "/cv/general_ai.pdf",
+          "cyber": "/cv/general_cyber.pdf",
+          "devsecops": "/cv/general_devsecops.pdf",
+          "software": "/cv/general_software.pdf",
+          "embedded": "/cv/general_embedded.pdf"
+        },
+        "global": {
+          "ai": "/cv/global_ai.pdf",
+          "cyber": "/cv/global_cyber.pdf",
+          "devsecops": "/cv/global_devsecops.pdf",
+          "software": "/cv/global_software.pdf",
+          "embedded": "/cv/global_embedded.pdf"
+        },
+        "nato": {
+          "ai": "/cv/nato_ai.pdf",
+          "cyber": "/cv/nato_cyber.pdf",
+          "devsecops": "/cv/nato_devsecops.pdf",
+          "software": "/cv/nato_software.pdf",
+          "embedded": "/cv/nato_embedded.pdf"
+        }
+      },
+      "guidance": {
+        "text": "Prefer security roles; no relocation.",
+        "search_titles": [
+          "Rust Developer",
+          "Siber Güvenlik Uzmanı"
+        ],
+        "want_companies": [
+          "Wanted Co",
+          "Çağrı Teknoloji"
+        ],
+        "avoid_companies": [
+          "Avoid Corp"
+        ],
+        "avoid_words": [
+          "sales",
+          "intern"
+        ]
+      }
+    },
+    "result": {
+      "linkedin_queries": [
+        {
+          "name": "LinkedIn · Rust Developer",
+          "keywords": "Rust Developer",
+          "location": "Türkiye",
+          "own": true,
+          "region": "TR",
+          "tier": "general"
+        },
+        {
+          "name": "LinkedIn · Siber Güvenlik Uzmanı",
+          "keywords": "Siber Güvenlik Uzmanı",
+          "location": "Türkiye",
+          "own": true,
+          "region": "TR",
+          "tier": "general"
+        },
+        {
+          "name": "LI",
+          "keywords": "k"
+        }
+      ],
+      "kariyer_queries": [
+        {
+          "name": "K"
+        },
+        {
+          "name": "Kariyer.net · Rust Developer",
+          "url": "https://www.kariyer.net/is-ilanlari?kw=Rust+Developer",
+          "region": "TR",
+          "tier": "general"
+        },
+        {
+          "name": "Kariyer.net · Siber Güvenlik Uzmanı",
+          "url": "https://www.kariyer.net/is-ilanlari?kw=Siber+G%C3%BCvenlik+Uzman%C4%B1",
+          "region": "TR",
+          "tier": "general"
+        }
+      ],
+      "ats_boards": [],
+      "linkedin_easy_apply_queries": [
+        {
+          "name": "LinkedIn Easy Apply · Rust Developer",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=Rust%20Developer&location=T%C3%BCrkiye&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        },
+        {
+          "name": "LinkedIn Easy Apply · Siber Güvenlik Uzmanı",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=Siber%20G%C3%BCvenlik%20Uzman%C4%B1&location=T%C3%BCrkiye&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        }
+      ]
+    }
+  },
+  {
+    "profile": {
+      "identity": {
+        "full_name": "Deniz Fixture",
+        "ascii_name": "Deniz Fixture",
+        "first_name": "Deniz",
+        "last_name": "Fixture",
+        "email": "deniz@giga-fixture.invalid",
+        "phone": "+900000000001",
+        "location": "İstanbul, Türkiye",
+        "city": "İstanbul",
+        "country": "Türkiye",
+        "github": "https://github.com/fixture",
+        "website": "",
+        "availability": "One month",
+        "linkedin": "https://www.linkedin.com/in/fixture/"
+      },
+      "education": [
+        {
+          "degree": "M.Sc.",
+          "institution": "Fixture University",
+          "dates": "2022 - 2024",
+          "gpa": "4.00"
+        }
+      ],
+      "experience_summary": [
+        "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+      ],
+      "embedded_and_systems": [
+        "STM32 board."
+      ],
+      "certifications": [
+        "Fixture Cert"
+      ],
+      "master_cv": "/cv/master.pdf",
+      "cvs": {
+        "general": {
+          "ai": "/cv/general_ai.pdf",
+          "cyber": "/cv/general_cyber.pdf",
+          "devsecops": "/cv/general_devsecops.pdf",
+          "software": "/cv/general_software.pdf",
+          "embedded": "/cv/general_embedded.pdf"
+        },
+        "global": {
+          "ai": "/cv/global_ai.pdf",
+          "cyber": "/cv/global_cyber.pdf",
+          "devsecops": "/cv/global_devsecops.pdf",
+          "software": "/cv/global_software.pdf",
+          "embedded": "/cv/global_embedded.pdf"
+        },
+        "nato": {
+          "ai": "/cv/nato_ai.pdf",
+          "cyber": "/cv/nato_cyber.pdf",
+          "devsecops": "/cv/nato_devsecops.pdf",
+          "software": "/cv/nato_software.pdf",
+          "embedded": "/cv/nato_embedded.pdf"
+        }
+      }
+    },
+    "result": {
+      "linkedin_queries": [
+        {
+          "name": "LI",
+          "keywords": "k"
+        }
+      ],
+      "kariyer_queries": [
+        {
+          "name": "K"
+        }
+      ],
+      "ats_boards": []
+    }
+  },
+  {
+    "profile": {
+      "guidance": {
+        "search_titles": [
+          "T0 & Co",
+          "T1 & Co",
+          "T2 & Co",
+          "T3 & Co",
+          "T4 & Co",
+          "T5 & Co",
+          "T6 & Co",
+          "T7 & Co",
+          "T8 & Co",
+          "T9 & Co"
+        ]
+      },
+      "identity": {
+        "country": "Germany"
+      }
+    },
+    "result": {
+      "linkedin_queries": [
+        {
+          "name": "LinkedIn · T0 & Co",
+          "keywords": "T0 & Co",
+          "location": "Germany",
+          "own": true,
+          "region": "Global",
+          "tier": "global"
+        },
+        {
+          "name": "LinkedIn · T1 & Co",
+          "keywords": "T1 & Co",
+          "location": "Germany",
+          "own": true,
+          "region": "Global",
+          "tier": "global"
+        },
+        {
+          "name": "LinkedIn · T2 & Co",
+          "keywords": "T2 & Co",
+          "location": "Germany",
+          "own": true,
+          "region": "Global",
+          "tier": "global"
+        },
+        {
+          "name": "LinkedIn · T3 & Co",
+          "keywords": "T3 & Co",
+          "location": "Germany",
+          "own": true,
+          "region": "Global",
+          "tier": "global"
+        },
+        {
+          "name": "LinkedIn · T4 & Co",
+          "keywords": "T4 & Co",
+          "location": "Germany",
+          "own": true,
+          "region": "Global",
+          "tier": "global"
+        },
+        {
+          "name": "LinkedIn · T5 & Co",
+          "keywords": "T5 & Co",
+          "location": "Germany",
+          "own": true,
+          "region": "Global",
+          "tier": "global"
+        },
+        {
+          "name": "LinkedIn · T6 & Co",
+          "keywords": "T6 & Co",
+          "location": "Germany",
+          "own": true,
+          "region": "Global",
+          "tier": "global"
+        },
+        {
+          "name": "LinkedIn · T7 & Co",
+          "keywords": "T7 & Co",
+          "location": "Germany",
+          "own": true,
+          "region": "Global",
+          "tier": "global"
+        },
+        {
+          "name": "LI",
+          "keywords": "k"
+        }
+      ],
+      "kariyer_queries": [
+        {
+          "name": "K"
+        }
+      ],
+      "ats_boards": [],
+      "linkedin_easy_apply_queries": [
+        {
+          "name": "LinkedIn Easy Apply · T0 & Co",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=T0%20%26%20Co&location=Germany&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        },
+        {
+          "name": "LinkedIn Easy Apply · T1 & Co",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=T1%20%26%20Co&location=Germany&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        },
+        {
+          "name": "LinkedIn Easy Apply · T2 & Co",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=T2%20%26%20Co&location=Germany&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        },
+        {
+          "name": "LinkedIn Easy Apply · T3 & Co",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=T3%20%26%20Co&location=Germany&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        },
+        {
+          "name": "LinkedIn Easy Apply · T4 & Co",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=T4%20%26%20Co&location=Germany&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        },
+        {
+          "name": "LinkedIn Easy Apply · T5 & Co",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=T5%20%26%20Co&location=Germany&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        },
+        {
+          "name": "LinkedIn Easy Apply · T6 & Co",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=T6%20%26%20Co&location=Germany&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        },
+        {
+          "name": "LinkedIn Easy Apply · T7 & Co",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=T7%20%26%20Co&location=Germany&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        }
+      ]
+    }
+  },
+  {
+    "profile": {
+      "guidance": {
+        "search_titles": [
+          "Siber Güvenlik"
+        ]
+      },
+      "identity": {
+        "country": "Türkiye"
+      }
+    },
+    "result": {
+      "linkedin_queries": [
+        {
+          "name": "LinkedIn · Siber Güvenlik",
+          "keywords": "Siber Güvenlik",
+          "location": "Türkiye",
+          "own": true,
+          "region": "TR",
+          "tier": "general"
+        },
+        {
+          "name": "LI",
+          "keywords": "k"
+        }
+      ],
+      "kariyer_queries": [
+        {
+          "name": "K"
+        },
+        {
+          "name": "Kariyer.net · Siber Güvenlik",
+          "url": "https://www.kariyer.net/is-ilanlari?kw=Siber+G%C3%BCvenlik",
+          "region": "TR",
+          "tier": "general"
+        }
+      ],
+      "ats_boards": [],
+      "linkedin_easy_apply_queries": [
+        {
+          "name": "LinkedIn Easy Apply · Siber Güvenlik",
+          "url": "https://www.linkedin.com/jobs/search/?keywords=Siber%20G%C3%BCvenlik&location=T%C3%BCrkiye&f_AL=true&f_TPR=r1209600&sortBy=DD"
+        }
+      ]
+    }
+  }
+]

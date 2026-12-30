@@ -1,0 +1,122 @@
+[
+  {
+    "base": "https://firm.example/careers/",
+    "url": "/jobs/1",
+    "joined": "https://firm.example/jobs/1"
+  },
+  {
+    "base": "https://firm.example/careers/",
+    "url": "jobs/1",
+    "joined": "https://firm.example/careers/jobs/1"
+  },
+  {
+    "base": "https://firm.example/careers/",
+    "url": "../x",
+    "joined": "https://firm.example/x"
+  },
+  {
+    "base": "https://firm.example/careers/",
+    "url": "https://other.example/y",
+    "joined": "https://other.example/y"
+  },
+  {
+    "base": "https://firm.example/careers/",
+    "url": "",
+    "joined": "https://firm.example/careers/"
+  },
+  {
+    "base": "https://firm.example/careers/",
+    "url": "#/jobs/2",
+    "joined": "https://firm.example/careers/#/jobs/2"
+  },
+  {
+    "base": "https://firm.example/careers/",
+    "url": "?page=2",
+    "joined": "https://firm.example/careers/?page=2"
+  },
+  {
+    "base": "https://firm.example/careers/",
+    "url": "//cdn.example/z",
+    "joined": "https://cdn.example/z"
+  },
+  {
+    "base": "https://firm.example/careers#/jobs",
+    "url": "/jobs/1",
+    "joined": "https://firm.example/jobs/1"
+  },
+  {
+    "base": "https://firm.example/careers#/jobs",
+    "url": "jobs/1",
+    "joined": "https://firm.example/jobs/1"
+  },
+  {
+    "base": "https://firm.example/careers#/jobs",
+    "url": "../x",
+    "joined": "https://firm.example/x"
+  },
+  {
+    "base": "https://firm.example/careers#/jobs",
+    "url": "https://other.example/y",
+    "joined": "https://other.example/y"
+  },
+  {
+    "base": "https://firm.example/careers#/jobs",
+    "url": "",
+    "joined": "https://firm.example/careers#/jobs"
+  },
+  {
+    "base": "https://firm.example/careers#/jobs",
+    "url": "#/jobs/2",
+    "joined": "https://firm.example/careers#/jobs/2"
+  },
+  {
+    "base": "https://firm.example/careers#/jobs",
+    "url": "?page=2",
+    "joined": "https://firm.example/careers?page=2"
+  },
+  {
+    "base": "https://firm.example/careers#/jobs",
+    "url": "//cdn.example/z",
+    "joined": "https://cdn.example/z"
+  },
+  {
+    "base": "https://www.kariyer.net",
+    "url": "/jobs/1",
+    "joined": "https://www.kariyer.net/jobs/1"
+  },
+  {
+    "base": "https://www.kariyer.net",
+    "url": "jobs/1",
+    "joined": "https://www.kariyer.net/jobs/1"
+  },
+  {
+    "base": "https://www.kariyer.net",
+    "url": "../x",
+    "joined": "https://www.kariyer.net/x"
+  },
+  {
+    "base": "https://www.kariyer.net",
+    "url": "https://other.example/y",
+    "joined": "https://other.example/y"
+  },
+  {
+    "base": "https://www.kariyer.net",
+    "url": "",
+    "joined": "https://www.kariyer.net"
+  },
+  {
+    "base": "https://www.kariyer.net",
+    "url": "#/jobs/2",
+    "joined": "https://www.kariyer.net#/jobs/2"
+  },
+  {
+    "base": "https://www.kariyer.net",
+    "url": "?page=2",
+    "joined": "https://www.kariyer.net?page=2"
+  },
+  {
+    "base": "https://www.kariyer.net",
+    "url": "//cdn.example/z",
+    "joined": "https://cdn.example/z"
+  }
+]

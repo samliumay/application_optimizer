@@ -14,7 +14,12 @@ use std::time::Duration;
 
 use tauri::Url;
 
-use crate::{child_env, http};
+use giga_core::childenv::ChildEnv;
+
+use crate::http;
+
+/// The folder name for opened files (unlike the Python-based app's `application-optimizer`).
+const OPENED_DIR_NAME: &str = "unemployment-solver-giga";
 
 /// What to do with a URL the main window wants to go to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,18 +50,18 @@ pub fn classify(url: &Url, server: &Url) -> LinkAction {
 }
 
 /// Opens `target` (a URL or a file) with the desktop's default program, outside the AppImage's
-/// environment. Returns immediately.
+/// environment. Returns immediately. Only called with an `http(s)`/`mailto` URL (`classify`) or a
+/// file this app wrote itself (an opened PDF, a finished download).
 pub fn open_with_system(target: &str) {
-    let env = child_env::clean_env(std::env::vars_os());
     let opener = if cfg!(target_os = "macos") {
         "open"
     } else {
         "xdg-open"
     };
-    let spawned = Command::new(opener)
+    let mut cmd = Command::new(opener);
+    ChildEnv::from_process().apply(&mut cmd);
+    let spawned = cmd
         .arg(target)
-        .env_clear()
-        .envs(env.iter().map(|(k, v)| (k, v)))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -68,7 +73,7 @@ pub fn open_with_system(target: &str) {
                 let _ = child.wait();
             });
         }
-        Err(e) => eprintln!("application-optimizer: could not run {opener}: {e}"),
+        Err(e) => tracing::warn!("could not run {opener}: {e}"),
     }
 }
 
@@ -76,16 +81,13 @@ pub fn open_with_system(target: &str) {
 pub fn open_new_window_request(url: &Url, server: &Url, token: Option<String>, files_dir: PathBuf) {
     match classify(url, server) {
         LinkAction::OpenInBrowser => open_with_system(url.as_str()),
-        LinkAction::Block => eprintln!(
-            "application-optimizer: blocked a new window ({})",
-            url.scheme()
-        ),
+        LinkAction::Block => tracing::warn!("blocked a new window ({})", url.scheme()),
         LinkAction::Stay => {
             // e.g. /api/cv/view?path=…: fetch it with the secret and open it in the PDF viewer.
             let url = url.clone();
             std::thread::spawn(move || {
                 if let Err(e) = fetch_and_open(&url, token.as_deref(), &files_dir) {
-                    eprintln!("application-optimizer: could not open {}: {e}", url.path());
+                    tracing::warn!("could not open {}: {e}", url.path());
                 }
             });
         }
@@ -188,15 +190,15 @@ fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Where opened files go: `$XDG_RUNTIME_DIR/application-optimizer` (memory only, private, emptied
+/// Where opened files go: `$XDG_RUNTIME_DIR/unemployment-solver-giga` (memory only, private, emptied
 /// at logout), else the app's cache folder.
 pub fn opened_files_dir(cache_dir: Option<PathBuf>) -> PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .filter(|d| d.is_dir())
-        .map(|d| d.join("application-optimizer"))
+        .map(|d| d.join(OPENED_DIR_NAME))
         .or_else(|| cache_dir.map(|d| d.join("opened")))
-        .unwrap_or_else(|| std::env::temp_dir().join("application-optimizer"))
+        .unwrap_or_else(|| std::env::temp_dir().join(OPENED_DIR_NAME))
 }
 
 /// Where a download goes: the Downloads folder (else home), under the name WebKit suggests (the

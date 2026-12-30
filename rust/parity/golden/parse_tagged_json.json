@@ -1,0 +1,93 @@
+[
+  {
+    "name": "clean",
+    "text": "done\n<<<APPLY_RESULT_JSON>>>\n{\"status\": \"applied\", \"steps\": [\"a\"]}\n<<<END_APPLY_RESULT_JSON>>>\n",
+    "parsed": {
+      "status": "applied",
+      "steps": [
+        "a"
+      ]
+    }
+  },
+  {
+    "name": "fenced_inside",
+    "text": "<<<APPLY_RESULT_JSON>>>\n```json\n{\"status\": \"paused_review\"}\n```\n<<<END_APPLY_RESULT_JSON>>>",
+    "parsed": {
+      "status": "paused_review"
+    }
+  },
+  {
+    "name": "echoed_prompt_then_answer",
+    "text": "<<<APPLY_RESULT_JSON>>>\n{\"status\": \"applied|already_applied\", ...}\n<<<END_APPLY_RESULT_JSON>>>\nreal:\n<<<APPLY_RESULT_JSON>>>\n{\"status\": \"failed\", \"error_message\": \"x\"}\n<<<END_APPLY_RESULT_JSON>>>",
+    "parsed": {
+      "status": "failed",
+      "error_message": "x"
+    }
+  },
+  {
+    "name": "no_end_tag",
+    "text": "<<<APPLY_RESULT_JSON>>> {\"status\": \"closed\"} trailing words",
+    "parsed": {
+      "status": "closed"
+    }
+  },
+  {
+    "name": "garbage_after_start",
+    "text": "<<<APPLY_RESULT_JSON>>> not json {\"a\": 1} {\"b\": {\"c\": 2}} end",
+    "parsed": {
+      "b": {
+        "c": 2
+      }
+    }
+  },
+  {
+    "name": "fenced_without_tags",
+    "text": "Result:\n```json\n{\"status\": \"applied\", \"x\": [1, 2]}\n```\nbye",
+    "parsed": {
+      "status": "applied",
+      "x": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "name": "bare_tail_object",
+    "text": "blah {\"status\": \"paused_login\", \"gate_site\": \"linkedin.com\"} more",
+    "parsed": {
+      "status": "paused_login",
+      "gate_site": "linkedin.com"
+    }
+  },
+  {
+    "name": "bare_without_status",
+    "text": "blah {\"x\": 1}",
+    "parsed": null
+  },
+  {
+    "name": "empty",
+    "text": "",
+    "parsed": null
+  },
+  {
+    "name": "nothing",
+    "text": "no json here at all",
+    "parsed": null
+  },
+  {
+    "name": "unicode",
+    "text": "<<<APPLY_RESULT_JSON>>>\n{\"status\": \"applied\", \"confirmation_text\": \"Başvurunuz alındı ✓\"}\n<<<END_APPLY_RESULT_JSON>>>",
+    "parsed": {
+      "status": "applied",
+      "confirmation_text": "Başvurunuz alındı ✓"
+    }
+  },
+  {
+    "name": "nested_braces_in_strings",
+    "text": "<<<APPLY_RESULT_JSON>>>{\"status\": \"failed\", \"error_message\": \"{not a brace}\"}<<<END_APPLY_RESULT_JSON>>>",
+    "parsed": {
+      "status": "failed",
+      "error_message": "{not a brace}"
+    }
+  }
+]

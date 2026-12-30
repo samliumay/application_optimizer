@@ -1,0 +1,112 @@
+[
+  {
+    "url": "https://Firm.Example:8443/a/b?q=1#frag",
+    "scheme": "https",
+    "netloc": "Firm.Example:8443",
+    "path": "/a/b",
+    "query": "q=1",
+    "fragment": "frag",
+    "hostname": "firm.example",
+    "username": null
+  },
+  {
+    "url": "//127.0.0.1:8787",
+    "scheme": "",
+    "netloc": "127.0.0.1:8787",
+    "path": "",
+    "query": "",
+    "fragment": "",
+    "hostname": "127.0.0.1",
+    "username": null
+  },
+  {
+    "url": "//[::1]:8787",
+    "scheme": "",
+    "netloc": "[::1]:8787",
+    "path": "",
+    "query": "",
+    "fragment": "",
+    "hostname": "::1",
+    "username": null
+  },
+  {
+    "url": "//user:pw@Host.com",
+    "scheme": "",
+    "netloc": "user:pw@Host.com",
+    "path": "",
+    "query": "",
+    "fragment": "",
+    "hostname": "host.com",
+    "username": "user"
+  },
+  {
+    "url": "mailto:x@y.z",
+    "scheme": "mailto",
+    "netloc": "",
+    "path": "x@y.z",
+    "query": "",
+    "fragment": "",
+    "hostname": null,
+    "username": null
+  },
+  {
+    "url": "firm.example/jobs",
+    "scheme": "",
+    "netloc": "",
+    "path": "firm.example/jobs",
+    "query": "",
+    "fragment": "",
+    "hostname": null,
+    "username": null
+  },
+  {
+    "url": "https://firm.example",
+    "scheme": "https",
+    "netloc": "firm.example",
+    "path": "",
+    "query": "",
+    "fragment": "",
+    "hostname": "firm.example",
+    "username": null
+  },
+  {
+    "url": "HTTP://X.COM/",
+    "scheme": "http",
+    "netloc": "X.COM",
+    "path": "/",
+    "query": "",
+    "fragment": "",
+    "hostname": "x.com",
+    "username": null
+  },
+  {
+    "url": "//evil.test",
+    "scheme": "",
+    "netloc": "evil.test",
+    "path": "",
+    "query": "",
+    "fragment": "",
+    "hostname": "evil.test",
+    "username": null
+  },
+  {
+    "url": "//",
+    "scheme": "",
+    "netloc": "",
+    "path": "",
+    "query": "",
+    "fragment": "",
+    "hostname": null,
+    "username": null
+  },
+  {
+    "url": "https://şirket.com.tr/",
+    "scheme": "https",
+    "netloc": "şirket.com.tr",
+    "path": "/",
+    "query": "",
+    "fragment": "",
+    "hostname": "şirket.com.tr",
+    "username": null
+  }
+]

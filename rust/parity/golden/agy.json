@@ -1,0 +1,1014 @@
+{
+  "settings_with_global_servers_planning_and_a.b-c_d": {
+    "browser": {
+      "agentMode": "",
+      "toolPermission": "request-review",
+      "enableTerminalSandbox": true,
+      "allowNonWorkspaceAccess": false,
+      "permissions": {
+        "allow": [
+          "mcp(playwright/*)",
+          "execute_url(*)"
+        ],
+        "ask": [],
+        "deny": [
+          "command(*)",
+          "read_file(*)",
+          "write_file(*)",
+          "read_url(*)",
+          "mcp(playwright/browser_run_code_unsafe)",
+          "mcp(a.b-c_d/*)",
+          "mcp(planning/*)"
+        ]
+      }
+    },
+    "none": {
+      "agentMode": "",
+      "toolPermission": "request-review",
+      "enableTerminalSandbox": true,
+      "allowNonWorkspaceAccess": false,
+      "permissions": {
+        "allow": [],
+        "ask": [],
+        "deny": [
+          "command(*)",
+          "read_file(*)",
+          "write_file(*)",
+          "read_url(*)",
+          "execute_url(*)",
+          "mcp(*)"
+        ]
+      }
+    }
+  },
+  "command": [
+    "/usr/bin/agy",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--model",
+    "gemini-4-neon-medium",
+    "--sandbox",
+    "--disable-slash-commands",
+    "--settings",
+    "/w/.agents/agy_settings.json",
+    "--print-timeout",
+    "1s"
+  ],
+  "command_420": [
+    "/usr/bin/agy",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--model",
+    "m",
+    "--sandbox",
+    "--disable-slash-commands",
+    "--settings",
+    "/s.json",
+    "--print-timeout",
+    "420s"
+  ],
+  "stdin": "{\"event\": \"user\", \"message\": {\"content\": \"Hello \\\"world\\\" ğ\\nline\"}}\n",
+  "parse": {
+    "full/browser": {
+      "text": "Final answer",
+      "status": "SUCCESS",
+      "error": "",
+      "conversation_id": "0a1b2c3d-0000-4000-8000-000000000002",
+      "violations": [
+        "run_command",
+        "call_mcp_tool planning/get_today"
+      ]
+    },
+    "full/text": {
+      "text": "Final answer",
+      "status": "SUCCESS",
+      "error": "",
+      "conversation_id": "0a1b2c3d-0000-4000-8000-000000000002",
+      "violations": [
+        "call_mcp_tool playwright/browser_navigate",
+        "run_command",
+        "call_mcp_tool planning/get_today"
+      ]
+    },
+    "deltas": {
+      "text": "Hello",
+      "status": "",
+      "error": "",
+      "conversation_id": "0a1b2c3d-0000-4000-8000-000000000001",
+      "violations": []
+    },
+    "json_envelope": {
+      "text": "",
+      "status": "ERROR",
+      "error": "quota",
+      "conversation_id": "",
+      "violations": []
+    },
+    "empty": {
+      "text": "",
+      "status": "",
+      "error": "",
+      "conversation_id": "",
+      "violations": []
+    }
+  },
+  "violations": [
+    {
+      "event": {
+        "event": "init",
+        "conversation_id": "0a1b2c3d-0000-4000-8000-000000000001"
+      },
+      "browser": true,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "init",
+        "conversation_id": "0a1b2c3d-0000-4000-8000-000000000001"
+      },
+      "browser": false,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "agent_response",
+          "text_delta": "Hel"
+        }
+      },
+      "browser": true,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "agent_response",
+          "text_delta": "Hel"
+        }
+      },
+      "browser": false,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "agent_response",
+          "text_delta": "lo"
+        }
+      },
+      "browser": true,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "agent_response",
+          "text_delta": "lo"
+        }
+      },
+      "browser": false,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "DONE",
+          "tool_name": "call_mcp_tool",
+          "tool_info": {
+            "parameters": {
+              "ServerName": "playwright",
+              "ToolName": "browser_navigate"
+            }
+          }
+        }
+      },
+      "browser": true,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "DONE",
+          "tool_name": "call_mcp_tool",
+          "tool_info": {
+            "parameters": {
+              "ServerName": "playwright",
+              "ToolName": "browser_navigate"
+            }
+          }
+        }
+      },
+      "browser": false,
+      "violation": "call_mcp_tool playwright/browser_navigate"
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "DONE",
+          "tool_name": "run_command",
+          "tool_info": {
+            "parameters": {
+              "CommandLine": "id"
+            }
+          }
+        }
+      },
+      "browser": true,
+      "violation": "run_command"
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "DONE",
+          "tool_name": "run_command",
+          "tool_info": {
+            "parameters": {
+              "CommandLine": "id"
+            }
+          }
+        }
+      },
+      "browser": false,
+      "violation": "run_command"
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "DONE",
+          "tool_info": {
+            "name": "call_mcp_tool",
+            "parameters": {
+              "ServerName": "planning",
+              "ToolName": "get_today"
+            }
+          }
+        }
+      },
+      "browser": true,
+      "violation": "call_mcp_tool planning/get_today"
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "DONE",
+          "tool_info": {
+            "name": "call_mcp_tool",
+            "parameters": {
+              "ServerName": "planning",
+              "ToolName": "get_today"
+            }
+          }
+        }
+      },
+      "browser": false,
+      "violation": "call_mcp_tool planning/get_today"
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "DONE",
+          "tool_name": "read_file",
+          "tool_info": {
+            "error": "denied",
+            "parameters": {}
+          }
+        }
+      },
+      "browser": true,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "DONE",
+          "tool_name": "read_file",
+          "tool_info": {
+            "error": "denied",
+            "parameters": {}
+          }
+        }
+      },
+      "browser": false,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "RUNNING",
+          "tool_name": "run_command"
+        }
+      },
+      "browser": true,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": {
+          "step_type": "tool",
+          "state": "RUNNING",
+          "tool_name": "run_command"
+        }
+      },
+      "browser": false,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": "odd"
+      },
+      "browser": true,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "step_update",
+        "step_update": "odd"
+      },
+      "browser": false,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "result",
+        "result": {
+          "status": "SUCCESS",
+          "response": "Final answer",
+          "conversation_id": "0a1b2c3d-0000-4000-8000-000000000002"
+        }
+      },
+      "browser": true,
+      "violation": ""
+    },
+    {
+      "event": {
+        "event": "result",
+        "result": {
+          "status": "SUCCESS",
+          "response": "Final answer",
+          "conversation_id": "0a1b2c3d-0000-4000-8000-000000000002"
+        }
+      },
+      "browser": false,
+      "violation": ""
+    }
+  ],
+  "guard": [
+    {
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "playwright",
+            "ToolName": "browser_click"
+          }
+        }
+      },
+      "mode": "browser",
+      "decision": {
+        "decision": "allow"
+      }
+    },
+    {
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "playwright",
+            "ToolName": "browser_click"
+          }
+        }
+      },
+      "mode": "none",
+      "decision": {
+        "decision": "deny",
+        "reason": "No tools are allowed in this session. Answer with text only."
+      }
+    },
+    {
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "playwright",
+            "ToolName": 5
+          }
+        }
+      },
+      "mode": "browser",
+      "decision": {
+        "decision": "allow"
+      }
+    },
+    {
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "playwright",
+            "ToolName": 5
+          }
+        }
+      },
+      "mode": "none",
+      "decision": {
+        "decision": "deny",
+        "reason": "No tools are allowed in this session. Answer with text only."
+      }
+    },
+    {
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "playwright",
+            "ToolName": "browser_run_code_unsafe"
+          }
+        }
+      },
+      "mode": "browser",
+      "decision": {
+        "decision": "deny",
+        "reason": "Only the Playwright MCP browser tools (call_mcp_tool on the playwright server) are allowed in this session."
+      }
+    },
+    {
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "playwright",
+            "ToolName": "browser_run_code_unsafe"
+          }
+        }
+      },
+      "mode": "none",
+      "decision": {
+        "decision": "deny",
+        "reason": "No tools are allowed in this session. Answer with text only."
+      }
+    },
+    {
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": "x"
+        }
+      },
+      "mode": "browser",
+      "decision": {
+        "decision": "deny",
+        "reason": "Only the Playwright MCP browser tools (call_mcp_tool on the playwright server) are allowed in this session."
+      }
+    },
+    {
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": "x"
+        }
+      },
+      "mode": "none",
+      "decision": {
+        "decision": "deny",
+        "reason": "No tools are allowed in this session. Answer with text only."
+      }
+    },
+    {
+      "payload": {
+        "toolCall": [
+          1
+        ]
+      },
+      "mode": "browser",
+      "decision": {
+        "decision": "deny",
+        "reason": "Only the Playwright MCP browser tools (call_mcp_tool on the playwright server) are allowed in this session."
+      }
+    },
+    {
+      "payload": {
+        "toolCall": [
+          1
+        ]
+      },
+      "mode": "none",
+      "decision": {
+        "decision": "deny",
+        "reason": "No tools are allowed in this session. Answer with text only."
+      }
+    },
+    {
+      "payload": [
+        1,
+        2
+      ],
+      "mode": "browser",
+      "decision": {
+        "decision": "deny",
+        "reason": "Only the Playwright MCP browser tools (call_mcp_tool on the playwright server) are allowed in this session."
+      }
+    },
+    {
+      "payload": [
+        1,
+        2
+      ],
+      "mode": "none",
+      "decision": {
+        "decision": "deny",
+        "reason": "No tools are allowed in this session. Answer with text only."
+      }
+    },
+    {
+      "payload": null,
+      "mode": "browser",
+      "decision": {
+        "decision": "deny",
+        "reason": "Only the Playwright MCP browser tools (call_mcp_tool on the playwright server) are allowed in this session."
+      }
+    },
+    {
+      "payload": null,
+      "mode": "none",
+      "decision": {
+        "decision": "deny",
+        "reason": "No tools are allowed in this session. Answer with text only."
+      }
+    }
+  ],
+  "agy_model": [
+    {
+      "cfg": {},
+      "claude_model": "sonnet",
+      "text": false,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {},
+      "claude_model": "sonnet",
+      "text": true,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {},
+      "claude_model": "OPUS",
+      "text": false,
+      "model": "gemini-4-neon-high"
+    },
+    {
+      "cfg": {},
+      "claude_model": "OPUS",
+      "text": true,
+      "model": "gemini-4-neon-high"
+    },
+    {
+      "cfg": {},
+      "claude_model": "haiku",
+      "text": false,
+      "model": "gemini-helium-medium"
+    },
+    {
+      "cfg": {},
+      "claude_model": "haiku",
+      "text": true,
+      "model": "gemini-helium-medium"
+    },
+    {
+      "cfg": {},
+      "claude_model": "gemini-4-carbon-medium",
+      "text": false,
+      "model": "gemini-4-carbon-medium"
+    },
+    {
+      "cfg": {},
+      "claude_model": "gemini-4-carbon-medium",
+      "text": true,
+      "model": "gemini-4-carbon-medium"
+    },
+    {
+      "cfg": {},
+      "claude_model": "gemini-BAD",
+      "text": false,
+      "model": "gemini-bad"
+    },
+    {
+      "cfg": {},
+      "claude_model": "gemini-BAD",
+      "text": true,
+      "model": "gemini-bad"
+    },
+    {
+      "cfg": {},
+      "claude_model": "",
+      "text": false,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {},
+      "claude_model": "",
+      "text": true,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {},
+      "claude_model": "claude-3",
+      "text": false,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {},
+      "claude_model": "claude-3",
+      "text": true,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "sonnet",
+      "text": false,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "sonnet",
+      "text": true,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "OPUS",
+      "text": false,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "OPUS",
+      "text": true,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "haiku",
+      "text": false,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "haiku",
+      "text": true,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "gemini-4-carbon-medium",
+      "text": false,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "gemini-4-carbon-medium",
+      "text": true,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "gemini-BAD",
+      "text": false,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "gemini-BAD",
+      "text": true,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "",
+      "text": false,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "",
+      "text": true,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "claude-3",
+      "text": false,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_model": "gemini-x-1"
+      },
+      "claude_model": "claude-3",
+      "text": true,
+      "model": "gemini-x-1"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "sonnet",
+      "text": false,
+      "model": "gemini-x"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "sonnet",
+      "text": true,
+      "model": "gemini-t"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "OPUS",
+      "text": false,
+      "model": "gemini-x"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "OPUS",
+      "text": true,
+      "model": "gemini-t"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "haiku",
+      "text": false,
+      "model": "gemini-x"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "haiku",
+      "text": true,
+      "model": "gemini-t"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "gemini-4-carbon-medium",
+      "text": false,
+      "model": "gemini-x"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "gemini-4-carbon-medium",
+      "text": true,
+      "model": "gemini-t"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "gemini-BAD",
+      "text": false,
+      "model": "gemini-x"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "gemini-BAD",
+      "text": true,
+      "model": "gemini-t"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "",
+      "text": false,
+      "model": "gemini-x"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "",
+      "text": true,
+      "model": "gemini-t"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "claude-3",
+      "text": false,
+      "model": "gemini-x"
+    },
+    {
+      "cfg": {
+        "agy_text_model": "gemini-t",
+        "agy_model": "gemini-x"
+      },
+      "claude_model": "claude-3",
+      "text": true,
+      "model": "gemini-t"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "sonnet",
+      "text": false,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "sonnet",
+      "text": true,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "OPUS",
+      "text": false,
+      "model": "gemini-4-neon-high"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "OPUS",
+      "text": true,
+      "model": "gemini-4-neon-high"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "haiku",
+      "text": false,
+      "model": "gemini-helium-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "haiku",
+      "text": true,
+      "model": "gemini-helium-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "gemini-4-carbon-medium",
+      "text": false,
+      "model": "gemini-4-carbon-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "gemini-4-carbon-medium",
+      "text": true,
+      "model": "gemini-4-carbon-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "gemini-BAD",
+      "text": false,
+      "model": "gemini-bad"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "gemini-BAD",
+      "text": true,
+      "model": "gemini-bad"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "",
+      "text": false,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "",
+      "text": true,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "claude-3",
+      "text": false,
+      "model": "gemini-4-neon-medium"
+    },
+    {
+      "cfg": {
+        "agy_model": "  "
+      },
+      "claude_model": "claude-3",
+      "text": true,
+      "model": "gemini-4-neon-medium"
+    }
+  ],
+  "normalize": {
+    "claude": "claude",
+    " Claude ": "claude",
+    "agy": "antigravity",
+    "gemini": "antigravity",
+    "claude-code": "claude",
+    "claude_code": "claude",
+    "auto": "",
+    "": "",
+    "x": ""
+  }
+}
