@@ -705,7 +705,8 @@ pub fn fetch_nato_posting(fetch: &dyn Fetch, url: &str) -> Result<String> {
 /// A raw job and its score as the row `upsert_jobs` takes; keys other than the row's columns
 /// (`company_tier`, `nato_grade`, `is_temp`) go to `extra`.
 fn to_new_job(mut raw: RawJob, score: Score) -> NewJob {
-    let mut take = |k: &str| raw.remove(k).map(|v| py_str(&v)).unwrap_or_default();
+    // `shift_remove` keeps the order of the keys left in `extra`.
+    let mut take = |k: &str| raw.shift_remove(k).map(|v| py_str(&v)).unwrap_or_default();
     let (external_id, company, ats, title) = (take("external_id"), take("company"), take("ats"), take("title"));
     let (location, region, url, description) = (take("location"), take("region"), take("url"), take("description"));
     NewJob {

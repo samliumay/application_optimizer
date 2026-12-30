@@ -1,0 +1,3446 @@
+{
+  "files": [
+    "cvs/a.pdf",
+    "cvs/sub/b.pdf",
+    "cvs/x.PDF",
+    "cvs/dir.pdf/c.pdf",
+    "cvs/.hidden.pdf",
+    "cvroot/r.pdf",
+    "cvs/a-b.pdf",
+    "cvs/a/z.pdf"
+  ],
+  "cases": [
+    {
+      "name": "example_page",
+      "profile": {
+        "identity": {
+          "full_name": "Ada Example",
+          "ascii_name": "Ada Example",
+          "first_name": "Ada",
+          "last_name": "Example",
+          "email": "ada@example.com",
+          "phone": "+900000000000",
+          "phone_digits": "900000000000",
+          "location": "Ankara, Turkey",
+          "city": "Ankara",
+          "country": "Turkey",
+          "nationality": "Turkish",
+          "availability": "Two weeks after an offer",
+          "website": "https://example.com",
+          "linkedin": "https://www.linkedin.com/in/example/",
+          "github": "https://github.com/example",
+          "huggingface": "",
+          "google_scholar": "",
+          "orcid": ""
+        },
+        "education": [
+          {
+            "degree": "B.Sc. in Software Engineering",
+            "institution": "Example University, Ankara, Turkey",
+            "dates": "Sep 2018 - Jun 2022",
+            "gpa": "3.50 / 4.00"
+          }
+        ],
+        "experience_summary": [
+          "Software Engineer, Example Ltd, Ankara (Aug 2022 - Present): Built the billing API in Python and PostgreSQL; cut nightly job time from 40 to 6 minutes."
+        ],
+        "embedded_and_systems": [
+          "Weather station on STM32F401: C drivers for I2C and UART."
+        ],
+        "certifications": [
+          "Example Cloud Certificate"
+        ],
+        "cv_root": "/home/you/cvs",
+        "master_cv": "/home/you/cvs/master.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/home/you/cvs/general_ai.pdf",
+            "cyber": "/home/you/cvs/general_cyber.pdf",
+            "devsecops": "/home/you/cvs/general_devsecops.pdf",
+            "software": "/home/you/cvs/general_software.pdf",
+            "embedded": "/home/you/cvs/general_embedded.pdf"
+          },
+          "global": {
+            "ai": "/home/you/cvs/global_ai.pdf",
+            "cyber": "/home/you/cvs/global_cyber.pdf",
+            "devsecops": "/home/you/cvs/global_devsecops.pdf",
+            "software": "/home/you/cvs/global_software.pdf",
+            "embedded": "/home/you/cvs/global_embedded.pdf"
+          },
+          "nato": {
+            "ai": "/home/you/cvs/nato_ai.pdf",
+            "cyber": "/home/you/cvs/nato_cyber.pdf",
+            "devsecops": "/home/you/cvs/nato_devsecops.pdf",
+            "software": "/home/you/cvs/nato_software.pdf",
+            "embedded": "/home/you/cvs/nato_embedded.pdf"
+          }
+        },
+        "automation": {
+          "default_mode": "draft_and_pause",
+          "default_engine": "playwright_mcp",
+          "model": "sonnet",
+          "browser_executable": "/usr/bin/brave",
+          "max_per_run": 50,
+          "max_per_day": 50,
+          "cooldown_min_sec": 35,
+          "cooldown_max_sec": 65,
+          "claude_timeout_sec": 360
+        }
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Ada Example"
+          },
+          {
+            "label": "Email",
+            "value": "ada@example.com"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000000"
+          },
+          {
+            "label": "Location",
+            "value": "Ankara, Turkey"
+          },
+          {
+            "label": "LinkedIn",
+            "value": "https://www.linkedin.com/in/example/"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Short Bio (2 sentences)",
+            "value": "Software engineer with three years of backend work in Python and PostgreSQL. I currently build billing systems at Example Ltd."
+          },
+          {
+            "label": "Work Authorization (Turkey / Remote)",
+            "value": "Turkish citizen, authorized to work in Turkey without sponsorship."
+          }
+        ],
+        "auto_answers": {
+          "years_of_experience": "3",
+          "education_level": "Bachelor's degree, completed Jun 2022",
+          "english_proficiency": "Professional working proficiency",
+          "turkish_proficiency": "Native",
+          "work_auth_turkey": "Yes, no sponsorship required",
+          "work_auth_eu_uk_us": "Requires visa sponsorship",
+          "willing_to_relocate": "Yes",
+          "work_mode_preference": "Hybrid, Remote, or On-site",
+          "notice_period_en": "Two weeks",
+          "notice_period_tr": "İki hafta",
+          "eeo_policy": "Decline to self-identify on all voluntary demographic fields",
+          "salary_policy": "Enter Negotiable / Görüşülür where allowed; never invent a number. If only a number is accepted, treat it as an unknown fact."
+        },
+        "learned_answers": []
+      },
+      "about": true,
+      "result": {
+        "ok": {
+          "identity": {
+            "full_name": "",
+            "ascii_name": "",
+            "first_name": "",
+            "last_name": "",
+            "email": "",
+            "phone": "",
+            "phone_digits": "",
+            "location": "",
+            "city": "",
+            "country": "",
+            "nationality": "",
+            "availability": "",
+            "website": "",
+            "linkedin": "",
+            "github": "",
+            "huggingface": "",
+            "google_scholar": "",
+            "orcid": ""
+          },
+          "education": [],
+          "experience_summary": [],
+          "embedded_and_systems": [],
+          "certifications": [],
+          "guidance": {},
+          "answers": {
+            "quick_fields": [],
+            "standard_answers": [],
+            "auto_answers": {
+              "eeo_policy": "Decline to self-identify on all voluntary demographic fields",
+              "salary_policy": "Enter Negotiable / Görüşülür where allowed; never invent a number. If only a number is accepted, treat it as an unknown fact."
+            },
+            "learned_answers": []
+          },
+          "master_cv": "",
+          "cvs": {
+            "general": {
+              "ai": "",
+              "cyber": "",
+              "devsecops": "",
+              "software": "",
+              "embedded": ""
+            },
+            "global": {
+              "ai": "",
+              "cyber": "",
+              "devsecops": "",
+              "software": "",
+              "embedded": ""
+            },
+            "nato": {
+              "ai": "",
+              "cyber": "",
+              "devsecops": "",
+              "software": "",
+              "embedded": ""
+            }
+          },
+          "cv_files": [
+            "{HOME}/cvs/.hidden.pdf",
+            "{HOME}/cvs/a/z.pdf",
+            "{HOME}/cvs/a-b.pdf",
+            "{HOME}/cvs/a.pdf",
+            "{HOME}/cvs/dir.pdf",
+            "{HOME}/cvs/dir.pdf/c.pdf",
+            "{HOME}/cvs/sub/b.pdf"
+          ],
+          "problem": "Fill in About you first. Applications are sent with those details."
+        }
+      },
+      "list_cvs": [
+        "{HOME}/cvs/.hidden.pdf",
+        "{HOME}/cvs/a/z.pdf",
+        "{HOME}/cvs/a-b.pdf",
+        "{HOME}/cvs/a.pdf",
+        "{HOME}/cvs/dir.pdf",
+        "{HOME}/cvs/dir.pdf/c.pdf",
+        "{HOME}/cvs/sub/b.pdf"
+      ],
+      "problem": "Fill in About you first. Applications are sent with those details."
+    },
+    {
+      "name": "real_page",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "about": true,
+      "result": {
+        "ok": {
+          "identity": {
+            "full_name": "Deniz Fixture",
+            "ascii_name": "Deniz Fixture",
+            "first_name": "Deniz",
+            "last_name": "Fixture",
+            "email": "deniz@giga-fixture.invalid",
+            "phone": "+900000000001",
+            "location": "İstanbul, Türkiye",
+            "city": "İstanbul",
+            "country": "Türkiye",
+            "github": "https://github.com/fixture",
+            "website": "",
+            "availability": "One month",
+            "linkedin": "https://www.linkedin.com/in/fixture/"
+          },
+          "education": [
+            {
+              "degree": "M.Sc.",
+              "institution": "Fixture University",
+              "dates": "2022 - 2024",
+              "gpa": "4.00"
+            }
+          ],
+          "experience_summary": [
+            "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+          ],
+          "embedded_and_systems": [
+            "STM32 board."
+          ],
+          "certifications": [
+            "Fixture Cert"
+          ],
+          "guidance": {
+            "text": "Prefer security roles; no relocation.",
+            "search_titles": [
+              "Rust Developer",
+              "Siber Güvenlik Uzmanı"
+            ],
+            "want_companies": [
+              "Wanted Co",
+              "Çağrı Teknoloji"
+            ],
+            "avoid_companies": [
+              "Avoid Corp"
+            ],
+            "avoid_words": [
+              "sales",
+              "intern"
+            ]
+          },
+          "answers": {
+            "quick_fields": [
+              {
+                "label": "Address",
+                "value": "Street 1"
+              }
+            ],
+            "standard_answers": [
+              {
+                "label": "Bio",
+                "value": "Engineer."
+              }
+            ],
+            "auto_answers": {
+              "english_proficiency": "Professional",
+              "eeo_policy": "Decline",
+              "salary_policy": "Negotiable"
+            },
+            "learned_answers": [
+              {
+                "question": "Notice?",
+                "answer": "One month",
+                "portal": "lever",
+                "added_at": "2026-01-01T00:00:00+00:00"
+              },
+              {
+                "question": "Visa?",
+                "answer": "No",
+                "portal": "generic",
+                "added_at": "2026-01-02T00:00:00+00:00"
+              }
+            ]
+          },
+          "master_cv": "{HOME}/cvs/a.pdf",
+          "cvs": {
+            "general": {
+              "ai": "/missing.pdf",
+              "cyber": "{HOME}/cvs/sub/b.pdf",
+              "devsecops": "",
+              "software": "",
+              "embedded": ""
+            },
+            "global": {
+              "ai": "",
+              "cyber": "",
+              "devsecops": "",
+              "software": "",
+              "embedded": ""
+            },
+            "nato": {
+              "ai": "",
+              "cyber": "",
+              "devsecops": "",
+              "software": "",
+              "embedded": ""
+            }
+          },
+          "cv_files": [
+            "{HOME}/cvs/a.pdf",
+            "{HOME}/cvs/sub/b.pdf",
+            "{HOME}/cvroot/r.pdf",
+            "{HOME}/cvs/.hidden.pdf",
+            "{HOME}/cvs/a/z.pdf",
+            "{HOME}/cvs/a-b.pdf",
+            "{HOME}/cvs/dir.pdf",
+            "{HOME}/cvs/dir.pdf/c.pdf"
+          ],
+          "problem": ""
+        }
+      },
+      "list_cvs": [
+        "{HOME}/cvs/a.pdf",
+        "{HOME}/cvs/sub/b.pdf",
+        "{HOME}/cvroot/r.pdf",
+        "{HOME}/cvs/.hidden.pdf",
+        "{HOME}/cvs/a/z.pdf",
+        "{HOME}/cvs/a-b.pdf",
+        "{HOME}/cvs/dir.pdf",
+        "{HOME}/cvs/dir.pdf/c.pdf"
+      ],
+      "problem": ""
+    },
+    {
+      "name": "example_saved",
+      "profile": {
+        "identity": {
+          "full_name": "Ada Example",
+          "ascii_name": "Ada Example",
+          "first_name": "Ada",
+          "last_name": "Example",
+          "email": "ada@example.com",
+          "phone": "+900000000000",
+          "phone_digits": "900000000000",
+          "location": "Ankara, Turkey",
+          "city": "Ankara",
+          "country": "Turkey",
+          "nationality": "Turkish",
+          "availability": "Two weeks after an offer",
+          "website": "https://example.com",
+          "linkedin": "https://www.linkedin.com/in/example/",
+          "github": "https://github.com/example",
+          "huggingface": "",
+          "google_scholar": "",
+          "orcid": ""
+        },
+        "education": [
+          {
+            "degree": "B.Sc. in Software Engineering",
+            "institution": "Example University, Ankara, Turkey",
+            "dates": "Sep 2018 - Jun 2022",
+            "gpa": "3.50 / 4.00"
+          }
+        ],
+        "experience_summary": [
+          "Software Engineer, Example Ltd, Ankara (Aug 2022 - Present): Built the billing API in Python and PostgreSQL; cut nightly job time from 40 to 6 minutes."
+        ],
+        "embedded_and_systems": [
+          "Weather station on STM32F401: C drivers for I2C and UART."
+        ],
+        "certifications": [
+          "Example Cloud Certificate"
+        ],
+        "cv_root": "/home/you/cvs",
+        "master_cv": "/home/you/cvs/master.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/home/you/cvs/general_ai.pdf",
+            "cyber": "/home/you/cvs/general_cyber.pdf",
+            "devsecops": "/home/you/cvs/general_devsecops.pdf",
+            "software": "/home/you/cvs/general_software.pdf",
+            "embedded": "/home/you/cvs/general_embedded.pdf"
+          },
+          "global": {
+            "ai": "/home/you/cvs/global_ai.pdf",
+            "cyber": "/home/you/cvs/global_cyber.pdf",
+            "devsecops": "/home/you/cvs/global_devsecops.pdf",
+            "software": "/home/you/cvs/global_software.pdf",
+            "embedded": "/home/you/cvs/global_embedded.pdf"
+          },
+          "nato": {
+            "ai": "/home/you/cvs/nato_ai.pdf",
+            "cyber": "/home/you/cvs/nato_cyber.pdf",
+            "devsecops": "/home/you/cvs/nato_devsecops.pdf",
+            "software": "/home/you/cvs/nato_software.pdf",
+            "embedded": "/home/you/cvs/nato_embedded.pdf"
+          }
+        },
+        "automation": {
+          "default_mode": "draft_and_pause",
+          "default_engine": "playwright_mcp",
+          "model": "sonnet",
+          "browser_executable": "/usr/bin/brave",
+          "max_per_run": 50,
+          "max_per_day": 50,
+          "cooldown_min_sec": 35,
+          "cooldown_max_sec": 65,
+          "claude_timeout_sec": 360
+        }
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Ada Example"
+          },
+          {
+            "label": "Email",
+            "value": "ada@example.com"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000000"
+          },
+          {
+            "label": "Location",
+            "value": "Ankara, Turkey"
+          },
+          {
+            "label": "LinkedIn",
+            "value": "https://www.linkedin.com/in/example/"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Short Bio (2 sentences)",
+            "value": "Software engineer with three years of backend work in Python and PostgreSQL. I currently build billing systems at Example Ltd."
+          },
+          {
+            "label": "Work Authorization (Turkey / Remote)",
+            "value": "Turkish citizen, authorized to work in Turkey without sponsorship."
+          }
+        ],
+        "auto_answers": {
+          "years_of_experience": "3",
+          "education_level": "Bachelor's degree, completed Jun 2022",
+          "english_proficiency": "Professional working proficiency",
+          "turkish_proficiency": "Native",
+          "work_auth_turkey": "Yes, no sponsorship required",
+          "work_auth_eu_uk_us": "Requires visa sponsorship",
+          "willing_to_relocate": "Yes",
+          "work_mode_preference": "Hybrid, Remote, or On-site",
+          "notice_period_en": "Two weeks",
+          "notice_period_tr": "İki hafta",
+          "eeo_policy": "Decline to self-identify on all voluntary demographic fields",
+          "salary_policy": "Enter Negotiable / Görüşülür where allowed; never invent a number. If only a number is accepted, treat it as an unknown fact."
+        },
+        "learned_answers": []
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Işıl Güneş Öz",
+          "email": "isil@mail.test",
+          "phone": "+90 555 000",
+          "location": "İzmir, Turkey",
+          "linkedin": 5
+        },
+        "education": [],
+        "experience_summary": [],
+        "embedded_and_systems": [],
+        "certifications": [],
+        "guidance": {},
+        "answers": {
+          "quick_fields": [],
+          "standard_answers": [],
+          "auto_answers": {
+            "eeo_policy": "Decline to self-identify on all voluntary demographic fields",
+            "salary_policy": "Enter Negotiable / Görüşülür where allowed; never invent a number. If only a number is accepted, treat it as an unknown fact."
+          },
+          "learned_answers": []
+        },
+        "master_cv": "",
+        "cvs": {
+          "general": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf",
+          "{HOME}/cvs/sub/b.pdf"
+        ],
+        "problem": "Fill in About you first. Applications are sent with those details."
+      },
+      "result": {
+        "ok": [
+          {
+            "identity": {
+              "full_name": "Işıl Güneş Öz",
+              "email": "isil@mail.test",
+              "phone": "+90 555 000",
+              "location": "İzmir, Turkey",
+              "linkedin": "5",
+              "ascii_name": "Isil Gunes Oz",
+              "first_name": "Isil Gunes",
+              "last_name": "Oz",
+              "phone_digits": "90555000",
+              "city": "İzmir",
+              "country": "Turkey"
+            },
+            "education": [],
+            "experience_summary": [],
+            "embedded_and_systems": [],
+            "certifications": [],
+            "cv_root": "{HOME}/cvs",
+            "master_cv": "",
+            "cvs": {
+              "general": {
+                "ai": "",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              },
+              "global": {
+                "ai": "",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              },
+              "nato": {
+                "ai": "",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              }
+            },
+            "automation": {
+              "default_mode": "draft_and_pause",
+              "default_engine": "playwright_mcp",
+              "model": "sonnet",
+              "browser_executable": "/usr/bin/brave",
+              "max_per_run": 50,
+              "max_per_day": 50,
+              "cooldown_min_sec": 35,
+              "cooldown_max_sec": 65,
+              "claude_timeout_sec": 360
+            },
+            "guidance": {
+              "text": "",
+              "want_companies": [],
+              "avoid_companies": [],
+              "avoid_words": [],
+              "search_titles": []
+            }
+          },
+          {
+            "quick_fields": [
+              {
+                "label": "Full Name",
+                "value": "Işıl Güneş Öz"
+              },
+              {
+                "label": "Full Name (ASCII)",
+                "value": "Isil Gunes Oz"
+              },
+              {
+                "label": "Email",
+                "value": "isil@mail.test"
+              },
+              {
+                "label": "Phone",
+                "value": "+90 555 000"
+              },
+              {
+                "label": "Location",
+                "value": "İzmir, Turkey"
+              },
+              {
+                "label": "LinkedIn",
+                "value": "5"
+              }
+            ],
+            "standard_answers": [],
+            "auto_answers": {
+              "eeo_policy": "Decline to self-identify on all voluntary demographic fields",
+              "salary_policy": "Enter Negotiable / Görüşülür where allowed; never invent a number. If only a number is accepted, treat it as an unknown fact."
+            },
+            "learned_answers": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "real_unchanged",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 1"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "Engineer."
+            }
+          ],
+          "auto_answers": {
+            "english_proficiency": "Professional",
+            "eeo_policy": "Decline",
+            "salary_policy": "Negotiable"
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "One month",
+              "portal": "lever",
+              "added_at": "2026-01-01T00:00:00+00:00"
+            },
+            {
+              "question": "Visa?",
+              "answer": "No",
+              "portal": "generic",
+              "added_at": "2026-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "master_cv": "{HOME}/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/missing.pdf",
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "ok": [
+          {
+            "identity": {
+              "full_name": "Deniz Fixture",
+              "ascii_name": "Deniz Fixture",
+              "first_name": "Deniz",
+              "last_name": "Fixture",
+              "email": "deniz@giga-fixture.invalid",
+              "phone": "+900000000001",
+              "location": "İstanbul, Türkiye",
+              "city": "İstanbul",
+              "country": "Türkiye",
+              "github": "https://github.com/fixture",
+              "website": "",
+              "availability": "One month",
+              "linkedin": "https://www.linkedin.com/in/fixture/"
+            },
+            "education": [
+              {
+                "degree": "M.Sc.",
+                "institution": "Fixture University",
+                "dates": "2022 - 2024",
+                "gpa": "4.00"
+              }
+            ],
+            "experience_summary": [
+              "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+            ],
+            "embedded_and_systems": [
+              "STM32 board."
+            ],
+            "certifications": [
+              "Fixture Cert"
+            ],
+            "master_cv": "{HOME}/cvs/a.pdf",
+            "cvs": {
+              "general": {
+                "ai": "/missing.pdf",
+                "cyber": "{HOME}/cvs/sub/b.pdf",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              },
+              "global": {
+                "ai": "",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              },
+              "nato": {
+                "ai": "",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              }
+            },
+            "guidance": {
+              "text": "Prefer security roles; no relocation.",
+              "want_companies": [
+                "Wanted Co",
+                "Çağrı Teknoloji"
+              ],
+              "avoid_companies": [
+                "Avoid Corp"
+              ],
+              "avoid_words": [
+                "sales",
+                "intern"
+              ],
+              "search_titles": [
+                "Rust Developer",
+                "Siber Güvenlik Uzmanı"
+              ]
+            },
+            "cv_root": "~/cvroot"
+          },
+          {
+            "quick_fields": [
+              {
+                "label": "Full Name",
+                "value": "Deniz Fixture"
+              },
+              {
+                "label": "Full Name (ASCII)",
+                "value": "Deniz Fixture"
+              },
+              {
+                "label": "Phone",
+                "value": "+900000000001"
+              },
+              {
+                "label": "Address",
+                "value": "Street 1"
+              }
+            ],
+            "standard_answers": [
+              {
+                "label": "Bio",
+                "value": "Engineer."
+              }
+            ],
+            "auto_answers": {
+              "english_proficiency": "Professional",
+              "eeo_policy": "Decline",
+              "salary_policy": "Negotiable"
+            },
+            "learned_answers": [
+              {
+                "portal": "lever",
+                "added_at": "2026-01-01T00:00:00+00:00",
+                "question": "Notice?",
+                "answer": "One month"
+              },
+              {
+                "portal": "generic",
+                "added_at": "2026-01-02T00:00:00+00:00",
+                "question": "Visa?",
+                "answer": "No"
+              }
+            ],
+            "other": {
+              "kept": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "real_changed",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Deniz Yeni Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+90 (555) 1",
+          "location": " Ankara , , Türkiye ",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "BSc",
+            "gpa": 3.5,
+            "x": null
+          },
+          {
+            "degree": "",
+            "notes": ""
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "  A ",
+          "",
+          7
+        ],
+        "guidance": {
+          "text": "  short  ",
+          "avoid_words": [
+            "sales",
+            ""
+          ],
+          "search_titles": [
+            "Rust"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 2"
+            },
+            {
+              "label": "",
+              "value": "x"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          ],
+          "auto_answers": {
+            "a": " 1 ",
+            "b": "",
+            "c": 2
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "Two months"
+            },
+            {
+              "question": "New?",
+              "answer": "Yes"
+            }
+          ],
+          "learned_loaded": [
+            "Notice?"
+          ]
+        },
+        "master_cv": "{HOME}/cvs/a.pdf",
+        "cvs": {
+          "nato": {
+            "ai": "{HOME}/cvs/sub/b.pdf"
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "ok": [
+          {
+            "identity": {
+              "full_name": "Deniz Yeni Fixture",
+              "ascii_name": "Deniz Yeni Fixture",
+              "first_name": "Deniz Yeni",
+              "last_name": "Fixture",
+              "email": "deniz@giga-fixture.invalid",
+              "phone": "+90 (555) 1",
+              "location": "Ankara , , Türkiye",
+              "city": "Ankara",
+              "country": "Türkiye",
+              "github": "https://github.com/fixture",
+              "website": "",
+              "availability": "One month",
+              "linkedin": "https://www.linkedin.com/in/fixture/",
+              "phone_digits": "905551"
+            },
+            "education": [
+              {
+                "degree": "BSc",
+                "gpa": "3.5"
+              }
+            ],
+            "experience_summary": [
+              "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+            ],
+            "embedded_and_systems": [
+              "STM32 board."
+            ],
+            "certifications": [
+              "A",
+              "7"
+            ],
+            "master_cv": "{HOME}/cvs/a.pdf",
+            "cvs": {
+              "general": {
+                "ai": "",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              },
+              "global": {
+                "ai": "",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              },
+              "nato": {
+                "ai": "{HOME}/cvs/sub/b.pdf",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              }
+            },
+            "guidance": {
+              "text": "short",
+              "want_companies": [],
+              "avoid_companies": [],
+              "avoid_words": [
+                "sales"
+              ],
+              "search_titles": [
+                "Rust"
+              ]
+            },
+            "cv_root": "~/cvroot"
+          },
+          {
+            "quick_fields": [
+              {
+                "label": "Full Name",
+                "value": "Deniz Yeni Fixture"
+              },
+              {
+                "label": "Full Name (ASCII)",
+                "value": "Deniz Yeni Fixture"
+              },
+              {
+                "label": "Phone",
+                "value": "+90 (555) 1"
+              },
+              {
+                "label": "Address",
+                "value": "Street 2"
+              }
+            ],
+            "standard_answers": [
+              {
+                "label": "Bio",
+                "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            ],
+            "auto_answers": {
+              "a": "1",
+              "c": "2"
+            },
+            "learned_answers": [
+              {
+                "portal": "lever",
+                "added_at": "2026-01-01T00:00:00+00:00",
+                "question": "Notice?",
+                "answer": "Two months"
+              },
+              {
+                "portal": "generic",
+                "added_at": "{NOW}",
+                "question": "New?",
+                "answer": "Yes"
+              },
+              {
+                "portal": "generic",
+                "added_at": "2026-01-02T00:00:00+00:00",
+                "question": "Visa?",
+                "answer": "No"
+              }
+            ],
+            "other": {
+              "kept": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "real_no_name",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 1"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "Engineer."
+            }
+          ],
+          "auto_answers": {
+            "english_proficiency": "Professional",
+            "eeo_policy": "Decline",
+            "salary_policy": "Negotiable"
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "One month",
+              "portal": "lever",
+              "added_at": "2026-01-01T00:00:00+00:00"
+            },
+            {
+              "question": "Visa?",
+              "answer": "No",
+              "portal": "generic",
+              "added_at": "2026-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "master_cv": "{HOME}/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/missing.pdf",
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "error": "Enter your full name."
+      }
+    },
+    {
+      "name": "real_bad_email",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "a@b",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 1"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "Engineer."
+            }
+          ],
+          "auto_answers": {
+            "english_proficiency": "Professional",
+            "eeo_policy": "Decline",
+            "salary_policy": "Negotiable"
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "One month",
+              "portal": "lever",
+              "added_at": "2026-01-01T00:00:00+00:00"
+            },
+            {
+              "question": "Visa?",
+              "answer": "No",
+              "portal": "generic",
+              "added_at": "2026-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "master_cv": "{HOME}/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/missing.pdf",
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "error": "Enter your email address."
+      }
+    },
+    {
+      "name": "real_one_place",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "Berlin",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 1"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "Engineer."
+            }
+          ],
+          "auto_answers": {
+            "english_proficiency": "Professional",
+            "eeo_policy": "Decline",
+            "salary_policy": "Negotiable"
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "One month",
+              "portal": "lever",
+              "added_at": "2026-01-01T00:00:00+00:00"
+            },
+            {
+              "question": "Visa?",
+              "answer": "No",
+              "portal": "generic",
+              "added_at": "2026-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "master_cv": "{HOME}/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/missing.pdf",
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "error": "Enter your city and country, for example: Ankara, Turkey."
+      }
+    },
+    {
+      "name": "real_bad_text",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": [
+            "x"
+          ],
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 1"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "Engineer."
+            }
+          ],
+          "auto_answers": {
+            "english_proficiency": "Professional",
+            "eeo_policy": "Decline",
+            "salary_policy": "Negotiable"
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "One month",
+              "portal": "lever",
+              "added_at": "2026-01-01T00:00:00+00:00"
+            },
+            {
+              "question": "Visa?",
+              "answer": "No",
+              "portal": "generic",
+              "added_at": "2026-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "master_cv": "{HOME}/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/missing.pdf",
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "error": "Text was expected."
+      }
+    },
+    {
+      "name": "real_bad_cv",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 1"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "Engineer."
+            }
+          ],
+          "auto_answers": {
+            "english_proficiency": "Professional",
+            "eeo_policy": "Decline",
+            "salary_policy": "Negotiable"
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "One month",
+              "portal": "lever",
+              "added_at": "2026-01-01T00:00:00+00:00"
+            },
+            {
+              "question": "Visa?",
+              "answer": "No",
+              "portal": "generic",
+              "added_at": "2026-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "master_cv": "/etc/passwd",
+        "cvs": {
+          "general": {
+            "ai": "/missing.pdf",
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "error": "Choose a CV from the list."
+      }
+    },
+    {
+      "name": "real_bad_education",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          1
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 1"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "Engineer."
+            }
+          ],
+          "auto_answers": {
+            "english_proficiency": "Professional",
+            "eeo_policy": "Decline",
+            "salary_policy": "Negotiable"
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "One month",
+              "portal": "lever",
+              "added_at": "2026-01-01T00:00:00+00:00"
+            },
+            {
+              "question": "Visa?",
+              "answer": "No",
+              "portal": "generic",
+              "added_at": "2026-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "master_cv": "{HOME}/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/missing.pdf",
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "error": "Education has the wrong format."
+      }
+    },
+    {
+      "name": "real_bad_list",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": "x",
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 1"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "Engineer."
+            }
+          ],
+          "auto_answers": {
+            "english_proficiency": "Professional",
+            "eeo_policy": "Decline",
+            "salary_policy": "Negotiable"
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "One month",
+              "portal": "lever",
+              "added_at": "2026-01-01T00:00:00+00:00"
+            },
+            {
+              "question": "Visa?",
+              "answer": "No",
+              "portal": "generic",
+              "added_at": "2026-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "master_cv": "{HOME}/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/missing.pdf",
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "error": "A list was expected."
+      }
+    },
+    {
+      "name": "real_missing_cv_kept",
+      "profile": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "master_cv": "~/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "ai": "/missing.pdf"
+          }
+        },
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "cv_root": "~/cvroot"
+      },
+      "qa": {
+        "quick_fields": [
+          {
+            "label": "Full Name",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Full Name (ASCII)",
+            "value": "Deniz Fixture"
+          },
+          {
+            "label": "Phone",
+            "value": "+900000000001"
+          },
+          {
+            "label": "Address",
+            "value": "Street 1"
+          }
+        ],
+        "standard_answers": [
+          {
+            "label": "Bio",
+            "value": "Engineer."
+          }
+        ],
+        "auto_answers": {
+          "english_proficiency": "Professional",
+          "eeo_policy": "Decline",
+          "salary_policy": "Negotiable"
+        },
+        "learned_answers": [
+          {
+            "question": "Notice?",
+            "answer": "One month",
+            "portal": "lever",
+            "added_at": "2026-01-01T00:00:00+00:00"
+          },
+          {
+            "question": "Visa?",
+            "answer": "No",
+            "portal": "generic",
+            "added_at": "2026-01-02T00:00:00+00:00"
+          }
+        ],
+        "other": {
+          "kept": true
+        }
+      },
+      "sent": {
+        "identity": {
+          "full_name": "Deniz Fixture",
+          "ascii_name": "Deniz Fixture",
+          "first_name": "Deniz",
+          "last_name": "Fixture",
+          "email": "deniz@giga-fixture.invalid",
+          "phone": "+900000000001",
+          "location": "İstanbul, Türkiye",
+          "city": "İstanbul",
+          "country": "Türkiye",
+          "github": "https://github.com/fixture",
+          "website": "",
+          "availability": "One month",
+          "linkedin": "https://www.linkedin.com/in/fixture/"
+        },
+        "education": [
+          {
+            "degree": "M.Sc.",
+            "institution": "Fixture University",
+            "dates": "2022 - 2024",
+            "gpa": "4.00"
+          }
+        ],
+        "experience_summary": [
+          "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+        ],
+        "embedded_and_systems": [
+          "STM32 board."
+        ],
+        "certifications": [
+          "Fixture Cert"
+        ],
+        "guidance": {
+          "text": "Prefer security roles; no relocation.",
+          "search_titles": [
+            "Rust Developer",
+            "Siber Güvenlik Uzmanı"
+          ],
+          "want_companies": [
+            "Wanted Co",
+            "Çağrı Teknoloji"
+          ],
+          "avoid_companies": [
+            "Avoid Corp"
+          ],
+          "avoid_words": [
+            "sales",
+            "intern"
+          ]
+        },
+        "answers": {
+          "quick_fields": [
+            {
+              "label": "Address",
+              "value": "Street 1"
+            }
+          ],
+          "standard_answers": [
+            {
+              "label": "Bio",
+              "value": "Engineer."
+            }
+          ],
+          "auto_answers": {
+            "english_proficiency": "Professional",
+            "eeo_policy": "Decline",
+            "salary_policy": "Negotiable"
+          },
+          "learned_answers": [
+            {
+              "question": "Notice?",
+              "answer": "One month",
+              "portal": "lever",
+              "added_at": "2026-01-01T00:00:00+00:00"
+            },
+            {
+              "question": "Visa?",
+              "answer": "No",
+              "portal": "generic",
+              "added_at": "2026-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "master_cv": "{HOME}/cvs/a.pdf",
+        "cvs": {
+          "general": {
+            "ai": "/missing.pdf",
+            "cyber": "{HOME}/cvs/sub/b.pdf",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "global": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          },
+          "nato": {
+            "ai": "",
+            "cyber": "",
+            "devsecops": "",
+            "software": "",
+            "embedded": ""
+          }
+        },
+        "cv_files": [
+          "{HOME}/cvs/a.pdf",
+          "{HOME}/cvs/sub/b.pdf",
+          "{HOME}/cvroot/r.pdf",
+          "{HOME}/cvs/.hidden.pdf",
+          "{HOME}/cvs/a/z.pdf",
+          "{HOME}/cvs/a-b.pdf",
+          "{HOME}/cvs/dir.pdf",
+          "{HOME}/cvs/dir.pdf/c.pdf"
+        ],
+        "problem": ""
+      },
+      "result": {
+        "ok": [
+          {
+            "identity": {
+              "full_name": "Deniz Fixture",
+              "ascii_name": "Deniz Fixture",
+              "first_name": "Deniz",
+              "last_name": "Fixture",
+              "email": "deniz@giga-fixture.invalid",
+              "phone": "+900000000001",
+              "location": "İstanbul, Türkiye",
+              "city": "İstanbul",
+              "country": "Türkiye",
+              "github": "https://github.com/fixture",
+              "website": "",
+              "availability": "One month",
+              "linkedin": "https://www.linkedin.com/in/fixture/"
+            },
+            "education": [
+              {
+                "degree": "M.Sc.",
+                "institution": "Fixture University",
+                "dates": "2022 - 2024",
+                "gpa": "4.00"
+              }
+            ],
+            "experience_summary": [
+              "Security Engineer, Fixture Ltd (2024 - Present): Rust detection rules."
+            ],
+            "embedded_and_systems": [
+              "STM32 board."
+            ],
+            "certifications": [
+              "Fixture Cert"
+            ],
+            "master_cv": "{HOME}/cvs/a.pdf",
+            "cvs": {
+              "general": {
+                "ai": "/missing.pdf",
+                "cyber": "{HOME}/cvs/sub/b.pdf",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              },
+              "global": {
+                "ai": "",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              },
+              "nato": {
+                "ai": "",
+                "cyber": "",
+                "devsecops": "",
+                "software": "",
+                "embedded": ""
+              }
+            },
+            "guidance": {
+              "text": "Prefer security roles; no relocation.",
+              "want_companies": [
+                "Wanted Co",
+                "Çağrı Teknoloji"
+              ],
+              "avoid_companies": [
+                "Avoid Corp"
+              ],
+              "avoid_words": [
+                "sales",
+                "intern"
+              ],
+              "search_titles": [
+                "Rust Developer",
+                "Siber Güvenlik Uzmanı"
+              ]
+            },
+            "cv_root": "~/cvroot"
+          },
+          {
+            "quick_fields": [
+              {
+                "label": "Full Name",
+                "value": "Deniz Fixture"
+              },
+              {
+                "label": "Full Name (ASCII)",
+                "value": "Deniz Fixture"
+              },
+              {
+                "label": "Phone",
+                "value": "+900000000001"
+              },
+              {
+                "label": "Address",
+                "value": "Street 1"
+              }
+            ],
+            "standard_answers": [
+              {
+                "label": "Bio",
+                "value": "Engineer."
+              }
+            ],
+            "auto_answers": {
+              "english_proficiency": "Professional",
+              "eeo_policy": "Decline",
+              "salary_policy": "Negotiable"
+            },
+            "learned_answers": [
+              {
+                "portal": "lever",
+                "added_at": "2026-01-01T00:00:00+00:00",
+                "question": "Notice?",
+                "answer": "One month"
+              },
+              {
+                "portal": "generic",
+                "added_at": "2026-01-02T00:00:00+00:00",
+                "question": "Visa?",
+                "answer": "No"
+              }
+            ],
+            "other": {
+              "kept": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

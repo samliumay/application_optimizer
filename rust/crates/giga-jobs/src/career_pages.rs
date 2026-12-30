@@ -86,7 +86,7 @@ fn is_scoped_ipv6(host: &str) -> bool {
 fn page_record(raw: &Map<String, Value>) -> CareerPage {
     let mut extra = raw.clone();
     for key in ["url", "read_at", "found", "new", "message", "apply_all"] {
-        extra.remove(key);
+        extra.shift_remove(key);
     }
     CareerPage {
         url: str_or_empty(raw.get("url")),

@@ -70,3 +70,88 @@ fn only_public_web_addresses_are_kept() {
         .is_empty()
     );
 }
+
+/// TestDiscoveredJobsToday.test_external_ids.
+#[test]
+fn external_id_rules() {
+    let make = make_discover_external_id;
+    assert_eq!(make("linkedin", "https://www.linkedin.com/jobs/view/4012345678/", "A", "B"), "linkedin:4012345678");
+    assert_eq!(make("kariyer", "https://www.kariyer.net/is-ilani/x-1234567", "A", "B"), "kariyer:1234567");
+    let id = make("Career_Page", "https://Firm.com/J", "A", "B");
+    assert!(
+        id.starts_with("career_page:")
+            && id.len() == "career_page:".len() + 16
+            && id[12..].chars().all(|c| c.is_ascii_hexdigit())
+    );
+    assert_eq!(
+        make("career_page", "https://Firm.com/J", "A", "B"),
+        make("career_page", "https://firm.com/j", "X", "Y")
+    );
+    assert_ne!(make("", "", "A", "B"), make("", "", "A", "C"));
+}
+
+/// TestDiscoveredJobsToday.test_linkedin_rows (the rows part; the manager is WP4's).
+#[test]
+fn linkedin_rows() {
+    let items = json!([
+        {"title": "Security Engineer", "company": "Firm", "location": "Berlin, Germany", "url": "/jobs/view/4012345678/", "description_snippet": "SIEM", "easy_apply": true},
+        {"title": "Sales Manager", "company": "Firm", "url": "/jobs/view/4012345679/"},
+        {"title": "Software Engineer", "location": "EMEA Remote", "url": "https://www.linkedin.com/jobs/view/4012345680/"},
+        {"title": "Software Engineer", "location": "EMEA Remote", "url": "https://www.linkedin.com/jobs/view/4012345680/"},
+        "junk",
+        {"title": "", "url": "/jobs/view/1"}
+    ]);
+    let rows = jobs_from_discovery(items.as_array().unwrap(), "linkedin", "", "Q", 15, &common::profile("plain"));
+    assert_eq!(rows.len(), 2);
+    let first = serde_json::to_value(&rows[0]).unwrap();
+    for (k, v) in [
+        ("external_id", json!("linkedin:4012345678")),
+        ("company", json!("Firm")),
+        ("ats", json!("linkedin")),
+        ("title", json!("Security Engineer")),
+        ("location", json!("Berlin, Germany")),
+        ("region", json!("Global")),
+        ("url", json!("https://www.linkedin.com/jobs/view/4012345678/")),
+        ("description", json!("[Easy Apply] SIEM")),
+        ("easy_apply", json!(true)),
+    ] {
+        assert_eq!(first[k], v, "{k}");
+    }
+    for k in ["score", "track", "tier", "cv_path", "reasons"] {
+        assert!(first.get(k).is_some(), "{k}");
+    }
+    assert_eq!(
+        (rows[1].company.as_str(), rows[1].region.as_str(), rows[1].description.as_str()),
+        ("Linkedin Employer", "EU", "Discovered via Q (linkedin).")
+    );
+}
+
+/// TestDiscoveredJobsToday.test_kariyer_rows_are_in_turkey.
+#[test]
+fn kariyer_rows_are_in_turkey() {
+    let items = json!([{"title": "Yazılım Mühendisi", "company": "Firm", "url": "/is-ilani/firm-yazilim-1234567"}]);
+    let rows = jobs_from_discovery(items.as_array().unwrap(), "kariyer", "", "Q", 15, &common::profile("plain"));
+    let j = &rows[0];
+    assert_eq!(
+        (j.location.as_str(), j.region.as_str(), j.tier.as_str(), j.url.as_str()),
+        ("Turkey", "TR", "general", "https://www.kariyer.net/is-ilani/firm-yazilim-1234567")
+    );
+}
+
+/// TestDiscoveredJobsToday.test_career_page_rows.
+#[test]
+fn career_page_rows() {
+    let url = "https://www.firm.com.tr/kariyer";
+    let items = json!([
+        {"title": "Destek Uzmanı", "location": "İstanbul", "url": "/kariyer/1", "easy_apply": true},
+        {"title": "A", "url": url}, {"title": "B", "url": ""},
+        {"title": "Trap", "url": "http://127.0.0.1/x"}
+    ]);
+    let rows = jobs_from_discovery(items.as_array().unwrap(), "career_page", url, "Q", 40, &common::profile("plain"));
+    let titles: Vec<&str> = rows.iter().map(|j| j.title.as_str()).collect();
+    assert_eq!(titles, ["Destek Uzmanı", "A", "B"]);
+    assert!(rows.iter().all(|j| j.company == "www.firm.com.tr" && j.extra["easy_apply"] == false));
+    assert_eq!((rows[0].url.as_str(), rows[0].region.as_str()), ("https://www.firm.com.tr/kariyer/1", "TR"));
+    let ids: std::collections::HashSet<&str> = rows.iter().map(|j| j.external_id.as_str()).collect();
+    assert_eq!(ids.len(), 3);
+}

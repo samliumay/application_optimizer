@@ -264,6 +264,8 @@ fn nato_posts_are_scored_by_grade() {
     assert!(first.reasons.contains(&"+16 Ideal NATO grade (G13)".to_string()));
     assert_eq!(first.extra["is_temp"], false);
     assert_eq!(first.extra["nato_grade"], "G13");
+    // Python's key order for the keys that are not columns.
+    assert_eq!(first.extra.keys().map(String::as_str).collect::<Vec<_>>(), ["company_tier", "nato_grade", "is_temp"]);
     assert_eq!(res.per_company["NATO (NATO)"], 1);
     // Page 3 is not asked for: page 2 had no posts.
     assert_eq!(fetch.asked().len(), 2);
