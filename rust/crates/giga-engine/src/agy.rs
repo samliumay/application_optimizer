@@ -284,7 +284,7 @@ pub fn parse_agy_output(stdout: &str, browser: bool) -> AgyResult {
         if !line.starts_with('{') {
             continue;
         }
-        let Ok(Value::Object(mut event)) = serde_json::from_str::<Value>(line) else {
+        let Some(Value::Object(mut event)) = py_json_loads(line) else {
             continue;
         };
         if !event.contains_key("event") && event.contains_key("status") {
@@ -338,6 +338,50 @@ pub fn parse_agy_output(stdout: &str, browser: bool) -> AgyResult {
     res
 }
 
+/// Python's `json.loads(line)`: like serde_json, but also accepts the bare `NaN`, `Infinity` and
+/// `-Infinity` Python allows (read as `null` here, which no check looks at). Without this an event
+/// carrying such a number would be skipped by the tripwire, while the Python app would read it.
+pub(crate) fn py_json_loads(line: &str) -> Option<Value> {
+    if let Ok(value) = serde_json::from_str::<Value>(line) {
+        return Some(value);
+    }
+    if !(line.contains("NaN") || line.contains("Infinity")) {
+        return None;
+    }
+    let mut out = String::with_capacity(line.len());
+    let (mut in_string, mut escaped) = (false, false);
+    let mut rest = line;
+    while let Some(c) = rest.chars().next() {
+        if in_string {
+            out.push(c);
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_string = false;
+            }
+            rest = &rest[c.len_utf8()..];
+            continue;
+        }
+        if c == '"' {
+            in_string = true;
+        }
+        let token = ["-Infinity", "Infinity", "NaN"].into_iter().find(|t| rest.starts_with(t));
+        match token {
+            Some(t) => {
+                out.push_str("null");
+                rest = &rest[t.len()..];
+            }
+            None => {
+                out.push(c);
+                rest = &rest[c.len_utf8()..];
+            }
+        }
+    }
+    serde_json::from_str::<Value>(&out).ok()
+}
+
 /// `tripwire(violations, browser)`: the third layer. Fed every stdout line; returns true (stop now)
 /// when a forbidden tool completed, and records it.
 #[derive(Debug, Default)]
@@ -353,7 +397,7 @@ impl Tripwire {
 
     /// One stdout line. True: kill the process group now.
     pub fn watch(&mut self, line: &str) -> bool {
-        let Ok(event) = serde_json::from_str::<Value>(line) else {
+        let Some(event) = py_json_loads(line) else {
             return false;
         };
         if !event.is_object() {
@@ -389,6 +433,18 @@ pub fn forget_conversation(tools: &Toolbox, agy_bin: &Path, conversation_id: &st
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A forbidden tool in an event that only Python's JSON reader accepts still trips the wire.
+    #[test]
+    fn python_json_numbers_do_not_hide_a_tool() {
+        let line = r#"{"event": "step_update", "step_update": {"step_type": "tool", "state": "DONE", "tool_name": "run_command", "tool_info": {"parameters": {"x": NaN, "y": -Infinity, "s": "NaN \" Infinity"}}}}"#;
+        let mut wire = Tripwire::new(true);
+        assert!(wire.watch(line));
+        assert_eq!(wire.violations, ["run_command"]);
+        assert_eq!(parse_agy_output(line, true).violations, ["run_command"]);
+        assert_eq!(py_json_loads(r#"{"s": "NaN"}"#), Some(json!({"s": "NaN"})));
+        assert_eq!(py_json_loads("NaNx"), None);
+    }
 
     /// golden/prompts.json "agy_browser_preamble" (generated from core/engine.py).
     #[test]
