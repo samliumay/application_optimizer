@@ -193,7 +193,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs WP2 (giga_jobs::playbooks::detect_portal)"]
     fn site_key_golden_with_detect_portal() {
         let golden: Value = serde_json::from_str(include_str!("../../../parity/golden/detect_portal.json")).unwrap();
         for case in golden.as_array().unwrap() {
