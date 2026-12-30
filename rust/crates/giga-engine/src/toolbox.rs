@@ -50,9 +50,6 @@ impl Toolbox {
             AiEngine::Claude => &self.claude_fallbacks,
             AiEngine::Antigravity => &self.agy_fallbacks,
         };
-        fallbacks
-            .iter()
-            .map(|cand| self.env.expand_user(cand))
-            .find(|path| giga_core::childenv::is_executable(path))
+        fallbacks.iter().map(|cand| self.env.expand_user(cand)).find(|path| giga_core::childenv::is_executable(path))
     }
 }

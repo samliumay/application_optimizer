@@ -100,12 +100,12 @@ fn exit_code(status: ExitStatus) -> i32 {
 /// or browser fails here instead.
 #[cfg(test)]
 fn refuse_real_program(program: &Path) {
-    const HARMLESS: [&str; 6] = ["/bin/sleep", "/usr/bin/sleep", "/bin/sh", "/usr/bin/sh", "/bin/true", "/usr/bin/true"];
+    const HARMLESS: [&str; 6] =
+        ["/bin/sleep", "/usr/bin/sleep", "/bin/sh", "/usr/bin/sh", "/bin/true", "/usr/bin/true"];
     let tmp = std::env::temp_dir();
     let tmp_real = tmp.canonicalize().unwrap_or_else(|_| tmp.clone());
-    let ok = program.starts_with(&tmp)
-        || program.starts_with(&tmp_real)
-        || HARMLESS.iter().any(|h| program == Path::new(h));
+    let ok =
+        program.starts_with(&tmp) || program.starts_with(&tmp_real) || HARMLESS.iter().any(|h| program == Path::new(h));
     assert!(ok, "a test tried to start a real program: {}", program.display());
 }
 
@@ -170,7 +170,8 @@ fn spawn_waiter(mut child: Child, exited: Arc<Event>, notify: Option<mpsc::Sende
 /// Starts an engine child (own session, parent-death signal) without pipes and waits for it on a
 /// helper thread. For [`ProcessSlot`] tests and anything that only needs the process to run.
 pub fn spawn_watched(spec: &CommandSpec, cwd: Option<&Path>) -> std::io::Result<RunningChild> {
-    let child = build_command(spec, cwd, true).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+    let child =
+        build_command(spec, cwd, true).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
     let exited = Arc::new(Event::new());
     let running = RunningChild { pid: child.id(), exited: exited.clone() };
     spawn_waiter(child, exited, None);
@@ -341,7 +342,10 @@ pub(crate) fn run_capture(spec: &CommandSpec, timeout: Duration) -> Result<(i32,
 /// Python's `str(TimeoutExpired)`: `Command '['/x/agy', 'usage']' timed out after 20 seconds`.
 pub(crate) fn timeout_message(spec: &CommandSpec, seconds: u64) -> String {
     let argv: Vec<serde_json::Value> = spec.argv_lossy().into_iter().map(serde_json::Value::String).collect();
-    format!("Command '{}' timed out after {seconds} seconds", giga_core::pyjson::py_repr(&serde_json::Value::Array(argv)))
+    format!(
+        "Command '{}' timed out after {seconds} seconds",
+        giga_core::pyjson::py_repr(&serde_json::Value::Array(argv))
+    )
 }
 
 /// `killpg(pid, sig)`; the error number on failure.

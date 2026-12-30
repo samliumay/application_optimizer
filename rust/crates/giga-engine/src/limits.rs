@@ -165,7 +165,11 @@ fn parse_time(t: &[u8]) -> Option<(i8, i8, i8, i32)> {
             i += 1;
         }
         let v = two(t, i)?;
-        if fields == 1 { minute = v } else { second = v }
+        if fields == 1 {
+            minute = v
+        } else {
+            second = v
+        }
         fields += 1;
         i += 2;
     }
@@ -288,9 +292,9 @@ fn usage_group(model: &str) -> &'static str {
 
 /// The first `AGY_RESET_IN_RE` match whose `in\s+` is followed by a digit (the look-ahead).
 fn reset_in<'t>(text: &'t str) -> Option<Captures<'t>> {
-    agy_reset_in_re().captures_iter(text).find(|caps| {
-        caps.name("at").is_some_and(|at| digit_re().is_match(&text[at.end()..]))
-    })
+    agy_reset_in_re()
+        .captures_iter(text)
+        .find(|caps| caps.name("at").is_some_and(|at| digit_re().is_match(&text[at.end()..])))
 }
 
 /// `agy_limit_reset(text, now, usage, model)`: the time from the message (ISO, "in 2h 5m", a clock
@@ -422,7 +426,10 @@ mod tests {
                          Claude and GPT models\tWeekly Limit Remaining\t100%\t\n";
 
     fn test_now() -> ZonedDateTime {
-        DateTime::new(2026, 12, 27, 20, 0, 0, 0).unwrap().to_zoned_datetime(TimeZone::get("Europe/Istanbul").unwrap()).unwrap()
+        DateTime::new(2026, 12, 27, 20, 0, 0, 0)
+            .unwrap()
+            .to_zoned_datetime(TimeZone::get("Europe/Istanbul").unwrap())
+            .unwrap()
     }
 
     fn agy_at(text: &str, usage: Option<&dyn Fn() -> String>, model: &str) -> String {
@@ -432,9 +439,18 @@ mod tests {
     /// tests/test_engine.py TestLimitParsing.test_reset_in_the_message
     #[test]
     fn reset_in_the_message() {
-        assert_eq!(agy_at("You've reached your quota limit. Resets 2027-01-02T11:30:40Z.", None, ""), "2027-01-02 11:31");
-        assert_eq!(agy_at("You've reached your Gemini Neon quota limit. Resets in 2h 5m.", None, ""), "2026-12-27 19:06");
-        assert_eq!(agy_at("Error: 5-hour usage limit reached, resets 11pm (Europe/Istanbul)", None, ""), "2026-12-27 20:01");
+        assert_eq!(
+            agy_at("You've reached your quota limit. Resets 2027-01-02T11:30:40Z.", None, ""),
+            "2027-01-02 11:31"
+        );
+        assert_eq!(
+            agy_at("You've reached your Gemini Neon quota limit. Resets in 2h 5m.", None, ""),
+            "2026-12-27 19:06"
+        );
+        assert_eq!(
+            agy_at("Error: 5-hour usage limit reached, resets 11pm (Europe/Istanbul)", None, ""),
+            "2026-12-27 20:01"
+        );
         assert_eq!(
             agy_at("model gemini-4-neon is out of quota until 2026-12-28T00:26:11Z; pick another", None, ""),
             "2026-12-28 00:27"
@@ -472,7 +488,10 @@ mod tests {
     const LIMIT: &str = "You've hit your limit · resets 6:10pm (Europe/Istanbul)";
 
     fn istanbul(d: i8, h: i8, m: i8) -> ZonedDateTime {
-        DateTime::new(2026, 12, d, h, m, 0, 0).unwrap().to_zoned_datetime(TimeZone::get("Europe/Istanbul").unwrap()).unwrap()
+        DateTime::new(2026, 12, d, h, m, 0, 0)
+            .unwrap()
+            .to_zoned_datetime(TimeZone::get("Europe/Istanbul").unwrap())
+            .unwrap()
     }
 
     /// tests/test_setup.py TestUsageLimit.test_reset_time
@@ -501,8 +520,14 @@ mod tests {
     fn reset_in_needs_a_digit() {
         let now = test_now();
         let base = seconds(now.timestamp());
-        assert_eq!(agy_limit_reset("RESOURCE_EXHAUSTED resets in soon; try again in 5m", &now, None, ""), Some(base + 360.0));
-        assert_eq!(agy_limit_reset("RESOURCE_EXHAUSTED resets in   x", &now, None, ""), Some(base + LIMIT_RETRY_SECONDS));
+        assert_eq!(
+            agy_limit_reset("RESOURCE_EXHAUSTED resets in soon; try again in 5m", &now, None, ""),
+            Some(base + 360.0)
+        );
+        assert_eq!(
+            agy_limit_reset("RESOURCE_EXHAUSTED resets in   x", &now, None, ""),
+            Some(base + LIMIT_RETRY_SECONDS)
+        );
     }
 
     #[test]

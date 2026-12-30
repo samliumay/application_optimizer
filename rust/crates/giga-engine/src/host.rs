@@ -4,7 +4,11 @@
 //! `shutil.which`, `find_browser_executable`, `_notify_desktop`, `engine_status`, `preflight_check`,
 //! `agy usage`); [`Host`] has one method for each, and [`SystemHost`] is the real one.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use giga_core::text::take_chars;
 
 use giga_core::automation_config::AutomationConfig;
 use giga_core::config::Profile;
@@ -13,6 +17,7 @@ use giga_core::paths::Root;
 use crate::agy::GuardCommand;
 use crate::choice::LoginCache;
 use crate::names::AiEngine;
+use crate::process::{CommandSpec, run_capture, spawn_detached};
 use crate::status::{EngineStatus, Preflight};
 use crate::toolbox::Toolbox;
 
@@ -69,11 +74,40 @@ impl Host for SystemHost {
         crate::mcp::preflight_check(&self.tools, engine, root, profile, preferred_browser, cfg)
     }
     fn notify(&self, title: &str, message: &str) {
-        let _ = (title, message);
-        todo!("WP3: AutoApplyManager._notify_desktop (notify-send, detached, never fails)")
+        let Some(notify_bin) = self.tools.which("notify-send") else {
+            return;
+        };
+        let argv: Vec<OsString> = vec![
+            notify_bin.into(),
+            "-a".into(),
+            "Application Optimizer".into(),
+            take_chars(title, 120).into(),
+            take_chars(message, 400).into(),
+        ];
+        let _ = spawn_detached(&CommandSpec::from_argv(argv, self.tools.env.clone()));
     }
     fn limit_reset(&self, text: &str, engine: AiEngine, model: &str) -> Option<f64> {
-        let _ = (text, engine, model);
-        todo!("WP3: engine.limit_reset with agy_usage_text")
+        let now = jiff::ZonedDateTime::now();
+        let usage = || agy_usage_text(&self.tools);
+        crate::limits::limit_reset(text, engine, model, &now, Some(&usage))
+    }
+}
+
+impl SystemHost {
+    /// The real computer, with this process's cleaned environment and a fresh sign-in cache.
+    pub fn new(tools: Toolbox, guard: GuardCommand) -> Self {
+        Self { tools, logins: LoginCache::default(), guard }
+    }
+}
+
+/// `agy_usage_text(agy_bin, timeout=20)`: the output of `agy usage`, or "" if it cannot be read.
+pub fn agy_usage_text(tools: &Toolbox) -> String {
+    let Some(agy_bin) = tools.find_engine(AiEngine::Antigravity) else {
+        return String::new();
+    };
+    let spec = CommandSpec::from_argv(vec![agy_bin.into(), "usage".into()], tools.env.clone());
+    match run_capture(&spec, Duration::from_secs(20)) {
+        Ok((0, stdout, _)) => stdout,
+        _ => String::new(),
     }
 }
