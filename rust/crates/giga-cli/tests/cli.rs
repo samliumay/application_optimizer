@@ -124,24 +124,60 @@ fn harvest_without_sources() {
 
 /// TestCliSmoke.test_cli_preflight_exit_zero needs the engine (WP3) and the manager (WP4).
 #[test]
-#[ignore = "needs WP3 (preflight_check) and WP4 (AutoApplyManager::daily_cap)"]
+#[ignore = "probes the CDP port 127.0.0.1:9333: run inside `unshare -rn` with GIGA_PARITY_SANDBOXED=1"]
 fn preflight_runs() {
+    if std::env::var_os("GIGA_PARITY_SANDBOXED").is_none() {
+        eprintln!("skipped outside a private network namespace");
+        return;
+    }
     let r = root();
     let o = giga(&r, &["preflight"]);
     let text = stdout(&o);
     assert!(text.starts_with("=== Application Optimizer · Auto-Applier Preflight ===\n"), "{o:?}");
     // TestPreflightShowsTheRealDailyLimit: the profile's max_per_day (7) is the cap shown.
-    assert!(text.contains("Daily Auto Cap    : 1 / 7 applied today") || text.contains(" / 7 applied today"), "{text}");
+    assert!(text.contains(" / 7 applied today"), "{text}");
     assert!(text.contains("\nOverall Status: "));
 }
 
 /// `engine` shows the engine (needs WP3).
 #[test]
-#[ignore = "needs WP3 (engine_status, save_engine_choice)"]
 fn engine_shows_and_chooses() {
     let r = root();
     let o = giga(&r, &["engine"]);
     assert!(stdout(&o).starts_with("AI engine : Claude Code ("), "{o:?}");
     let o = giga(&r, &["engine", "antigravity", "--model", "BAD MODEL"]);
     assert_eq!(o.status.code(), Some(1));
+}
+
+/// The hooks.json command (`GuardCommand::command_line`) run through `sh`, as agy runs it, with the
+/// real `giga` binary in a folder whose path needs quoting: the playwright tools pass, nothing else.
+#[test]
+fn agy_guard_answers_through_sh_from_a_quoted_path() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("app's folder (x86) $HOME");
+    std::fs::create_dir_all(&dir).unwrap();
+    let program = dir.join("giga");
+    std::fs::copy(env!("CARGO_BIN_EXE_giga"), &program).unwrap();
+    let guard = giga_engine::agy::GuardCommand { program, args: vec!["agy-guard".into()] };
+    let ask = |browser: bool, payload: &str| -> serde_json::Value {
+        let mut child = Command::new("sh")
+            .arg("-c")
+            .arg(guard.command_line(browser))
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        std::io::Write::write_all(child.stdin.as_mut().unwrap(), payload.as_bytes()).unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert_eq!(out.status.code(), Some(0), "{out:?}");
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    let navigate = r#"{"toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "playwright", "ToolName": "browser_navigate"}}}"#;
+    let shell = r#"{"toolCall": {"name": "run_command", "args": {"CommandLine": "id"}}}"#;
+    assert_eq!(ask(true, navigate)["decision"], "allow");
+    assert_eq!(ask(true, shell)["decision"], "deny");
+    assert_eq!(ask(false, navigate)["decision"], "deny");
+    assert_eq!(ask(true, "not json")["decision"], "deny");
 }

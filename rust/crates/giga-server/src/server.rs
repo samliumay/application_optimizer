@@ -25,7 +25,6 @@ use giga_core::paths::Root;
 use giga_core::sync::lock_or_recover_read;
 use giga_engine::Toolbox;
 use giga_engine::agy::GuardCommand;
-use giga_engine::choice::LoginCache;
 use giga_engine::host::{Host, SystemHost};
 use giga_engine::text::EngineTextModel;
 use giga_jobs::harvester::HttpFetch;
@@ -133,8 +132,7 @@ pub fn build_state(config: &ServerConfig, bind_host: &str) -> Result<AppState> {
     };
     let text = Arc::new(EngineTextModel { tools: tools.clone(), guard: guard.clone(), config: config_source.clone() });
     let core = Core { root: root.clone(), db: db.clone(), env, text, fetch: Arc::new(HttpFetch), loaded };
-    let host: Arc<dyn Host> =
-        Arc::new(SystemHost { tools: tools.clone(), logins: LoginCache::default(), guard: guard.clone() });
+    let host: Arc<dyn Host> = Arc::new(SystemHost::new(tools.clone(), guard.clone()));
     let deps = ManagerDeps {
         root: root.clone(),
         db,

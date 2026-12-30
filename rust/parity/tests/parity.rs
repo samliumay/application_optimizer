@@ -3,8 +3,12 @@
 //! `cargo test -p giga-parity -- --ignored`.
 
 #[test]
-#[ignore = "needs the full Rust server (WP5) and python3 >= 3.12; run rust/parity/run.sh"]
+#[ignore = "starts both servers; run rust/parity/run.sh (inside unshare -rn)"]
 fn python_and_rust_answer_the_same() {
+    if std::env::var_os("GIGA_PARITY_SANDBOXED").is_none() {
+        eprintln!("skipped: run inside `unshare -rn` with GIGA_PARITY_SANDBOXED=1 (rust/parity/run.sh does)");
+        return;
+    }
     let options = giga_parity::Options {
         python_only: false,
         record: None,

@@ -673,7 +673,10 @@ pub fn run(options: &Options) -> Result<Report> {
         }
     }
     if !options.sandboxed {
-        report.notes.push("not sandboxed: cases that probe the machine are skipped (use run.sh)".into());
+        // Even the plain routes ask the manager for its status, which probes the browser's CDP port
+        // (127.0.0.1:9333): outside a private network namespace that could reach a browser the user
+        // has open. So the harness only runs inside one.
+        bail!("not in a private network namespace: run rust/parity/run.sh (it uses `unshare -rn`)");
     }
 
     let py_root = tmp.path().join("py");

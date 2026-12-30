@@ -23,7 +23,7 @@ use giga_core::paths::{HOME_ENV, Root};
 use giga_core::pyjson::{py_repr, py_str, truthy};
 use giga_core::text::{py_strip, take_chars};
 use giga_engine::agy::GuardCommand;
-use giga_engine::choice::{LoginCache, save_engine_choice};
+use giga_engine::choice::save_engine_choice;
 use giga_engine::host::{Host, SystemHost};
 use giga_engine::{Toolbox, normalize};
 use giga_jobs::harvester::{Fetch, HttpFetch, harvest_all};
@@ -53,7 +53,7 @@ impl Ctx {
         let env = ChildEnv::from_process();
         let tools = Toolbox::new(env.clone());
         let guard = GuardCommand::current_exe()?;
-        let host = Arc::new(SystemHost { tools: tools.clone(), logins: LoginCache::default(), guard: guard.clone() });
+        let host = Arc::new(SystemHost::new(tools.clone(), guard.clone()));
         Ok(Self {
             root,
             env,

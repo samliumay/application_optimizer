@@ -14,5 +14,6 @@ BIN=target/debug/giga-parity
 if unshare -rn true 2>/dev/null; then
   exec unshare -rn sh -c 'ip link set lo up 2>/dev/null || true; GIGA_PARITY_SANDBOXED=1 exec "$0" "$@"' "$BIN" "$@"
 fi
-echo "giga-parity: no network namespace available; cases that probe the machine are skipped" >&2
-exec "$BIN" "$@"
+echo "giga-parity: no private network namespace (unshare -rn) available; refusing to run, because the" >&2
+echo "servers would probe this computer's browser port (127.0.0.1:9333)." >&2
+exit 2
