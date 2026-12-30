@@ -145,6 +145,23 @@ fn detect_portal_all_portals() {
         ("", "https://acme.wd5.myworkdayjobs.com/x", "workday"),
         ("", "https://acme.example/jobs", "generic"),
         ("", "", "generic"),
+        // TestPlaybooksAndSafetyContract.test_detect_portal_all_portals, verbatim.
+        ("linkedin", "https://example.com/1", "linkedin"),
+        ("manual", "https://www.linkedin.com/jobs/view/4123456789/", "linkedin"),
+        ("kariyer", "https://www.kariyer.net/is-ilani/test-12345", "kariyer"),
+        ("kariyer_net", "https://example.com/job", "kariyer"),
+        ("manual", "https://www.kariyer.net/is-ilanlari?kw=siber", "kariyer"),
+        ("greenhouse", "https://boards.greenhouse.io/cloudflare/jobs/123", "greenhouse"),
+        ("manual", "https://company.com/careers?gh_jid=98765", "greenhouse"),
+        ("lever", "https://jobs.lever.co/picus/abcd-1234", "lever"),
+        ("manual", "https://jobs.lever.co/trendyol/5555", "lever"),
+        ("ashby", "https://jobs.ashbyhq.com/snyk/1111", "ashby"),
+        ("manual", "https://jobs.ashbyhq.com/openai/2222", "ashby"),
+        ("baykar", "https://kariyer.baykartech.com/tr/ilan/123", "baykar"),
+        ("manual", "https://kariyer.baykartech.com/en/open-positions", "baykar"),
+        ("workday", "https://crowdstrike.wd5.myworkdayjobs.com/crowdstrikecareers/job/1", "workday"),
+        ("manual", "https://acme.wd1.myworkdayjobs.com/en-US/careers/job/42", "workday"),
+        ("manual", "https://careers.example-startup.io/roles/sec-eng", "generic"),
     ] {
         assert_eq!(detect_portal(ats, url), want, "{ats} {url}");
     }
