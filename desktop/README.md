@@ -10,7 +10,7 @@ The desktop app, built with [Tauri 2](https://tauri.app). The app's server (the 
 4. shows whether Auto-Apply is on in the tray;
 5. stops the server, and the browser worker it may be running, when you quit.
 
-v0.1.0 is for Linux. The window and the menu entry are called "Unemployment Solver Giga"; the command
+v0.1.1 is for Linux. The window and the menu entry are called "Unemployment Solver Giga"; the command
 is `unemployment-solver-giga`, and `unemployment-defeater-giga` / `appopt` once you switch them over
 (below).
 
@@ -20,7 +20,7 @@ Before the Rust port, the desktop app ("Application Optimizer", v0.1.0) started 
 (the Python code is no longer in this repository; its last commit is `47d1bc0`). The
 Rust build is a separate app, so both can be installed at once and nothing of the old one is changed:
 
-| | Python-based app ("Application Optimizer" 0.1.0, retired) | Rust build ("Unemployment Solver Giga" 0.1.0) |
+| | Python-based app ("Application Optimizer" 0.1.0, retired) | Rust build ("Unemployment Solver Giga" 0.1.1) |
 |---|---|---|
 | App id (settings, logs, single instance) | `io.github.samliumay.applicationoptimizer` | `io.github.samliumay.unemploymentsolvergiga` |
 | AppImage | `~/Applications/Application-Optimizer-*-x86_64.AppImage` | `~/Applications/Unemployment-Solver-Giga-*-x86_64.AppImage` |
@@ -39,8 +39,8 @@ notice the Rust build.
 ```bash
 cd desktop
 npm ci                       # the Tauri CLI, pinned
-npm run build:appimage       # → src-tauri/target/release/bundle/appimage/Unemployment-Solver-Giga_0.1.0_amd64.AppImage
-scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Unemployment-Solver-Giga_0.1.0_amd64.AppImage
+npm run build:appimage       # → src-tauri/target/release/bundle/appimage/Unemployment-Solver-Giga_0.1.1_amd64.AppImage
+scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Unemployment-Solver-Giga_0.1.1_amd64.AppImage
 unemployment-solver-giga     # or "Unemployment Solver Giga" in the app menu
 ```
 
@@ -220,7 +220,7 @@ Every crate and npm package is pinned to an exact version.
   ```bash
   B=src-tauri/target/release/bundle/appimage; T=$(mktemp -d); cp -r "$B/tools/." "$T"
   sed -i "s|find \"\$directory\" \\\\( -type l|find \"\$directory\" -path '*/vmware/*' -prune -o \\\\( -type l|" "$T/linuxdeploy-plugin-gtk.sh"
-  PATH="$T:$PATH" ARCH=x86_64 OUTPUT="$B/Unemployment-Solver-Giga_0.1.0_amd64.AppImage" \
+  PATH="$T:$PATH" ARCH=x86_64 OUTPUT="$B/Unemployment-Solver-Giga_0.1.1_amd64.AppImage" \
     "$T"/linuxdeploy-*-x86_64.AppImage --appimage-extract-and-run \
     --appdir "$B/Unemployment-Solver-Giga.AppDir" --plugin gtk --output appimage
   ```

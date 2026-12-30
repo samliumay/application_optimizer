@@ -107,7 +107,7 @@ fn the_desktop_binary_denies_every_tool_in_text_mode() {
 /// The hook inside a built AppImage, end to end (run by hand after `npm run build:appimage`):
 ///
 /// ```sh
-/// APPIMAGE_UNDER_TEST=$PWD/target/release/bundle/appimage/Unemployment-Solver-Giga_0.1.0_amd64.AppImage \
+/// APPIMAGE_UNDER_TEST=$PWD/target/release/bundle/appimage/Unemployment-Solver-Giga_0.1.1_amd64.AppImage \
 ///   unshare -rn cargo test --test agy_guard -- --ignored --nocapture
 /// ```
 ///

@@ -15,7 +15,7 @@
 # On first install it also remembers the clone this script sits in, so the app finds your config/
 # and data/ without asking (only if the app has no folder remembered yet).
 #
-#   desktop/scripts/install-linux.sh [--switch-command] path/to/Unemployment-Solver-Giga_0.1.0_amd64.AppImage [SHA256SUMS.txt]
+#   desktop/scripts/install-linux.sh [--switch-command] path/to/Unemployment-Solver-Giga_0.1.1_amd64.AppImage [SHA256SUMS.txt]
 #   desktop/scripts/install-linux.sh --uninstall
 #
 # Re-run it with a newer AppImage to update.
