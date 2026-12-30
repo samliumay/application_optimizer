@@ -19,12 +19,12 @@ It works for me, on Linux. No promises beyond that.
 - Your profile, CV and the job pages are sent to the AI engine you use (Anthropic for Claude Code, Google for Antigravity). Your data is stored in `config/` and `data/`, which Git ignores.
 
 ## Run it
-You need Python 3.12+, Node.js, Brave, Chromium or Chrome, and one AI engine, signed in: [Claude Code](https://claude.com/claude-code) (`claude`) or [Antigravity](https://antigravity.google) (`agy`).
+The app is written in Rust: one `giga` binary (the web app and the command line) and a desktop app with the server built in. **No Python is needed.** You need Node.js, Brave, Chromium or Chrome, and one AI engine, signed in: [Claude Code](https://claude.com/claude-code) (`claude`) or [Antigravity](https://antigravity.google) (`agy`). Building needs [Rust](https://rustup.rs) 1.90 or newer.
 
 ```bash
 git clone https://github.com/samliumay/unemployment_solver_giga.git
 cd unemployment_solver_giga
-python3 app.py
+cargo run --release --manifest-path rust/Cargo.toml -p giga-cli -- serve
 ```
 
 1. Open http://127.0.0.1:8787, go to **About you**, add your CV and check your details.
@@ -34,28 +34,28 @@ python3 app.py
 
 To cover one company, paste its career page under **Career pages**.
 
-Pick the engine in the app (the engine box at the bottom of the sidebar, or **Settings > AI engine**), or run `python3 cli.py engine antigravity` (or `claude`, or `auto`). How each engine is locked down: [docs/engines.md](docs/engines.md).
+Your settings and data stay in the clone's `config/` and `data/` (the same files as the Python version used, so nothing needs migrating). `giga` finds that folder by `--root DIR`, then `APPLICATION_OPTIMIZER_HOME`, then the current folder.
 
-There is also a command line: `python3 cli.py --help`.
+Pick the engine in the app (the engine box at the bottom of the sidebar, or **Settings > AI engine**), or run `giga engine antigravity` (or `claude`, or `auto`). How each engine is locked down: [docs/engines.md](docs/engines.md).
+
+The command line has the other jobs too (`giga harvest`, `giga top`, `giga apply`, `giga runs`, ...): `giga --help`. The binary is `rust/target/release/giga` after `cargo build --release --manifest-path rust/Cargo.toml`.
+
+Until the Python code is removed from this branch, `python3 app.py` and `python3 cli.py` still work the old way (Python 3.12+), on the same `config/` and `data/`. Do not run both on one folder at the same time.
 
 ### Desktop app (Linux)
-A window instead of a browser tab: it starts `app.py` on a private port with a one-time secret, shows Auto-Apply in the tray and stops the server when you quit. Building it needs Rust and the Tauri system packages ([desktop/README.md](desktop/README.md)). Build and install from your clone:
+A window instead of a browser tab: the server runs inside the app on a private port with a one-time secret, Auto-Apply shows in the tray, and quitting stops it. Building it needs Rust and the Tauri system packages ([desktop/README.md](desktop/README.md)). Build and install from your clone:
 
 ```bash
 cd desktop && npm ci && npm run build:appimage
-scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Application-Optimizer_0.1.0_amd64.AppImage
+scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Unemployment-Solver-Giga_0.2.0_amd64.AppImage
 ```
 
-Then start it with `unemployment-defeater-giga` (or `appopt`), or from the app menu.
+Then start it with `unemployment-solver-giga`, or "Unemployment Solver Giga" in the app menu.
 
-- It runs the Python code from the clone you installed it from, so your `config/` and `data/` stay where they are. Changes to the Python code or the UI apply the next time you start it; rebuild only when `desktop/` changes.
+- **It installs next to the older Python-based desktop app, never over it.** The Rust build has its own app id (`io.github.samliumay.unemploymentsolvergiga`), AppImage name, settings, log and menu entry. The familiar `unemployment-defeater-giga` command (and `appopt`) is set up only if it is free; if it still starts the Python-based app, the installer leaves it alone unless you ask: `scripts/install-linux.sh --switch-command <AppImage>`. Switching back is in [desktop/README.md](desktop/README.md#install).
+- It runs on the clone you installed it from, so your `config/` and `data/` stay where they are. Changes to the UI or the Rust code need a rebuild.
 - If the AppImage step fails with a `/usr/lib/vmware/...` library error, see the workaround in [desktop/README.md](desktop/README.md#building-the-appimage).
 
-Details and security notes: [desktop/README.md](desktop/README.md).
-
-### Rust port (branch `rust-port`, in progress)
-The app is being moved to Rust: one `giga` binary (`giga serve` replaces `python3 app.py`, the other
-subcommands replace `cli.py`) and the desktop app with the server built in, no Python. Same page, same
-API, same `config/` and `data/`. Plan and status: [docs/rust-port/](docs/rust-port/README.md).
+Details and security notes: [desktop/README.md](desktop/README.md). How the port was done and checked against the Python version (route by route): [docs/rust-port/](docs/rust-port/README.md).
 
 [MIT license](LICENSE)
