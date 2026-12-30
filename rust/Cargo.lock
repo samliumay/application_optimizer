@@ -450,7 +450,7 @@ dependencies = [
 
 [[package]]
 name = "giga-autopilot"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "getrandom 0.4.4",
  "giga-core",
@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "giga-cli"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -488,7 +488,7 @@ dependencies = [
 
 [[package]]
 name = "giga-core"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "form_urlencoded",
  "getrandom 0.4.4",
@@ -508,7 +508,7 @@ dependencies = [
 
 [[package]]
 name = "giga-engine"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "giga-core",
  "glob",
@@ -526,7 +526,7 @@ dependencies = [
 
 [[package]]
 name = "giga-jobs"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "base64",
  "fancy-regex",
@@ -545,7 +545,7 @@ dependencies = [
 
 [[package]]
 name = "giga-parity"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "giga-core",
@@ -557,7 +557,7 @@ dependencies = [
 
 [[package]]
 name = "giga-server"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "axum",
  "getrandom 0.4.4",
