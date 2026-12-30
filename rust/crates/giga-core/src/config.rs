@@ -39,8 +39,22 @@ pub mod examples {
 /// created as a copy of `config/<stem>.example.json` (or of the built-in example if that file is not
 /// there either). A file that is not valid JSON is an error, as in Python (the app does not start).
 pub fn load_config(config_dir: &Path, name: &str) -> Result<Value> {
-    let _ = (config_dir, name);
-    todo!("WP1: setup.load_config (copy the example on first use, then json.loads)")
+    let path = config_dir.join(name);
+    if !path.is_file() {
+        // `path.with_suffix(".example.json")`: the last extension replaced.
+        let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let example = path.with_file_name(format!("{stem}.example.json"));
+        // `shutil.copyfile`: the bytes only, the new file gets the default mode.
+        match std::fs::read(&example) {
+            Ok(bytes) => std::fs::write(&path, bytes)?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => match examples::for_name(name) {
+                Some(text) => std::fs::write(&path, text)?,
+                None => return Err(e.into()),
+            },
+            Err(e) => return Err(e.into()),
+        }
+    }
+    Ok(serde_json::from_str(&std::fs::read_to_string(&path)?)?)
 }
 
 /// `.get(key)` on an object, as an `Option`.

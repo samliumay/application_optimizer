@@ -9,7 +9,10 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::error::Result;
+use crate::error::{Error, Result};
+use crate::jsonfile::read_json_object;
+use crate::pyjson::{py_float, py_int, py_str, truthy};
+use crate::text::py_strip;
 
 pub const BOOKKEEPING_KEYS: [&str; 2] = ["last_harvest_at", "discover_index"];
 pub const REGIONS: [&str; 3] = ["all", "turkey_first", "turkey"];
@@ -73,8 +76,9 @@ impl Default for AutopilotSettings {
 /// `load_autopilot_settings(path)`: the saved settings on top of the defaults. Unknown keys are ignored.
 /// A known key whose value has the wrong type keeps its default (Python would keep the bad value).
 pub fn load_autopilot_settings(path: &Path) -> AutopilotSettings {
-    let _ = path;
-    todo!("WP1: autopilot_settings.load_autopilot_settings")
+    let mut settings = AutopilotSettings::default();
+    settings.apply(&read_json_object(path));
+    settings
 }
 
 /// The settings the user sent, checked (`clean_autopilot_settings`). Unknown keys are dropped. The
@@ -84,19 +88,94 @@ pub fn load_autopilot_settings(path: &Path) -> AutopilotSettings {
 /// `"<key> must be between <low> and <high>."`, `"<key> must be true or false."`,
 /// `"region must be all, turkey_first or turkey."`, `"sources must be a list of names."`.
 pub fn clean_autopilot_settings(raw: &Map<String, Value>) -> Result<Map<String, Value>> {
-    let _ = raw;
-    todo!("WP1: autopilot_settings.clean_autopilot_settings")
+    let mut clean = Map::new();
+    for (key, low, high) in NUMBER_LIMITS {
+        if let Some(value) = raw.get(key) {
+            // `int(raw[key])`; its TypeError and ValueError both become this message.
+            let value = py_int(value).map_err(|_| Error::Value(format!("{key} must be a whole number.")))?;
+            if !(low..=high).contains(&value) {
+                return Err(Error::Value(format!("{key} must be between {low} and {high}.")));
+            }
+            clean.insert(key.to_string(), Value::from(value));
+        }
+    }
+    for key in SWITCHES {
+        if let Some(value) = raw.get(key) {
+            if !value.is_boolean() {
+                return Err(Error::Value(format!("{key} must be true or false.")));
+            }
+            clean.insert(key.to_string(), value.clone());
+        }
+    }
+    if let Some(region) = raw.get("region") {
+        if !region.as_str().is_some_and(|r| REGIONS.contains(&r)) {
+            return Err(Error::value("region must be all, turkey_first or turkey."));
+        }
+        clean.insert("region".into(), region.clone());
+    }
+    if let Some(sources) = raw.get("sources") {
+        let names: Option<Vec<&str>> = sources.as_array().and_then(|items| items.iter().map(Value::as_str).collect());
+        let Some(names) = names else {
+            return Err(Error::value("sources must be a list of names."));
+        };
+        let cleaned: Vec<Value> = names
+            .into_iter()
+            .map(py_strip)
+            .filter(|name| !name.is_empty())
+            .map(|name| Value::from(name.to_lowercase()))
+            .collect();
+        clean.insert("sources".into(), Value::Array(cleaned));
+    }
+    Ok(clean)
 }
 
 impl AutopilotSettings {
-    /// Applies checked changes (from [`clean_autopilot_settings`] or bookkeeping) to these settings.
+    /// Applies changes (from [`clean_autopilot_settings`], bookkeeping, or the saved file) to these
+    /// settings, as `dict.update` does for the known keys; unknown keys are ignored.
+    ///
+    /// The values are read the way the Python code later uses them (`int(...)`, `bool(...)`,
+    /// `str(...)`, `float(...)`); a value that cannot be read so leaves the setting as it is.
     pub fn apply(&mut self, changes: &Map<String, Value>) {
-        let _ = changes;
-        todo!("WP1: dict.update for the typed settings")
+        for (key, value) in changes {
+            let int = || py_int(value).ok();
+            match key.as_str() {
+                "enabled" => self.enabled = truthy(value),
+                "only_shortlisted" => self.only_shortlisted = truthy(value),
+                "easy_apply_first" => self.easy_apply_first = truthy(value),
+                "discover" => self.discover = truthy(value),
+                "prepare_nato" => self.prepare_nato = truthy(value),
+                "min_score" => self.min_score = int().unwrap_or(self.min_score),
+                "kariyer_min_score" => self.kariyer_min_score = int().unwrap_or(self.kariyer_min_score),
+                "interval_hours" => self.interval_hours = int().unwrap_or(self.interval_hours),
+                "max_per_day" => self.max_per_day = int().unwrap_or(self.max_per_day),
+                "max_per_company" => self.max_per_company = int().unwrap_or(self.max_per_company),
+                "discover_index" => self.discover_index = int().unwrap_or(self.discover_index),
+                "last_harvest_at" => self.last_harvest_at = py_float(value).unwrap_or(self.last_harvest_at),
+                "region" => self.region = py_str(value),
+                "sources" => {
+                    if let Some(items) = value.as_array() {
+                        self.sources = items.iter().map(py_str).collect();
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// The whole settings as `data/autopilot.json` holds them, in `DEFAULT_AUTOPILOT`'s key order.
+    pub fn to_map(&self) -> Map<String, Value> {
+        match serde_json::to_value(self) {
+            Ok(Value::Object(map)) => map,
+            _ => Map::new(),
+        }
     }
 
     /// The settings without the bookkeeping keys, as the page sees them (`autopilot_state`).
     pub fn public_view(&self) -> Map<String, Value> {
-        todo!("WP1: the settings without BOOKKEEPING_KEYS")
+        let mut map = self.to_map();
+        for key in BOOKKEEPING_KEYS {
+            map.shift_remove(key);
+        }
+        map
     }
 }
