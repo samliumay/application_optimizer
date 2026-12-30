@@ -13,13 +13,27 @@ use std::thread::JoinHandle;
 use axum::extract::{ConnectInfo, Request, State};
 use axum::response::Response;
 
-use giga_core::Result;
-use giga_core::childenv::ChildEnv;
-use giga_core::paths::Root;
+use std::sync::RwLock;
 
+use giga_autopilot::manager::{AutoApplyManager, ManagerDeps};
+use giga_core::Result;
+use giga_core::automation_config::{AutomationConfig, read_automation_config};
+use giga_core::childenv::ChildEnv;
+use giga_core::db::JobDb;
+use giga_core::models::Job;
+use giga_core::paths::Root;
+use giga_core::sync::lock_or_recover_read;
+use giga_engine::Toolbox;
+use giga_engine::agy::GuardCommand;
+use giga_engine::host::{Host, SystemHost};
+use giga_engine::text::EngineTextModel;
+use giga_jobs::harvester::HttpFetch;
+
+use crate::api::AutoApi;
 use crate::auth::DesktopAuth;
 use crate::http::{HttpRequest, HttpResponse, MAX_BODY_BYTES};
-use crate::state::AppState;
+use crate::state::{AppState, Core, Loaded};
+use crate::static_files::StaticFiles;
 
 /// How to start the server.
 pub struct ServerConfig {
@@ -102,15 +116,82 @@ struct Shared {
     desktop: Option<DesktopAuth>,
 }
 
-/// Builds the services for a config: the database, the config files, the engines and the manager.
+/// Builds the services for a config: the database, the config files, the engines and the manager
+/// (`AppState()` + `ai.set_config_source(STATE.get_automation_cfg)`).
 pub fn build_state(config: &ServerConfig, bind_host: &str) -> Result<AppState> {
-    let _ = (config, bind_host);
-    todo!("WP5: AppState() + AutoApplyManager(...) wiring + ai.set_config_source equivalent")
+    let root = config.root.clone();
+    let env = config.env.clone();
+    let tools = Toolbox::new(env.clone());
+    let guard = GuardCommand::current_exe()?;
+    let db = JobDb::open(&root.db_path())?;
+    let loaded = Arc::new(RwLock::new(Loaded::read(&root, &env)?));
+    // The text helpers read the engine and models from the settings on every call.
+    let config_source: Arc<dyn Fn() -> AutomationConfig + Send + Sync> = {
+        let (loaded, dir) = (loaded.clone(), root.config_dir());
+        Arc::new(move || read_automation_config(&lock_or_recover_read(&loaded).profile, &dir))
+    };
+    let text = Arc::new(EngineTextModel { tools: tools.clone(), guard: guard.clone(), config: config_source.clone() });
+    let core = Core { root: root.clone(), db: db.clone(), env, text, fetch: Arc::new(HttpFetch), loaded };
+    let host: Arc<dyn Host> = Arc::new(SystemHost::new(tools.clone(), guard.clone()));
+    let deps = ManagerDeps {
+        root: root.clone(),
+        db,
+        profile: {
+            let c = core.clone();
+            Arc::new(move || c.profile())
+        },
+        qa_bank: {
+            let c = core.clone();
+            Arc::new(move || c.qa_bank())
+        },
+        automation_cfg: config_source,
+        qa_bank_path: root.config_file("qa_bank.json"),
+        harvester: Some({
+            let c = core.clone();
+            Arc::new(move || c.harvest("all", 38))
+        }),
+        discover_queries: Some({
+            let c = core.clone();
+            Arc::new(move || c.discover_queries())
+        }),
+        nato_preparer: Some({
+            let c = core.clone();
+            Arc::new(move |job: &Job| c.prepare_nato(job))
+        }),
+        setup_check: Some({
+            let c = core.clone();
+            Arc::new(move || giga_jobs::setup::setup_problem(&c.env, &c.profile()))
+        }),
+        host: host.clone(),
+        worker: None,
+        tools,
+        guard,
+        uniform: Arc::new(uniform),
+    };
+    let auto: Arc<dyn AutoApi> = Arc::new(AutoApplyManager::new(deps)?);
+    let static_files = StaticFiles { dir: config.static_dir.clone() };
+    Ok(AppState::new(core, host, auto, static_files, bind_host))
+}
+
+/// `random.uniform(a, b)` from the system's random source (the cool-downs between applications).
+fn uniform(a: f64, b: f64) -> f64 {
+    let mut bytes = [0u8; 8];
+    // Without randomness the middle of the range is as good a pause as any.
+    let fraction = match getrandom::fill(&mut bytes) {
+        Ok(()) => (u64::from_le_bytes(bytes) >> 11) as f64 / (1u64 << 53) as f64,
+        Err(_) => 0.5,
+    };
+    a + (b - a) * fraction
 }
 
 /// Starts the server in the background and returns once it listens. Like `app.main` it then settles
 /// crashed runs and resumes the autopilot if it was on (when `start_autopilot`).
-pub fn serve(mut config: ServerConfig) -> Result<ServerHandle> {
+pub fn serve(config: ServerConfig) -> Result<ServerHandle> {
+    start(config, false)
+}
+
+/// `serve`, and with `announce` the start lines of `app.main` on stdout (`giga serve`).
+fn start(mut config: ServerConfig, announce: bool) -> Result<ServerHandle> {
     let desktop = config.desktop_token.as_deref().map(DesktopAuth::new).transpose()?;
     let listener = match config.listener.take() {
         Some(l) => l,
@@ -118,11 +199,22 @@ pub fn serve(mut config: ServerConfig) -> Result<ServerHandle> {
     };
     listener.set_nonblocking(true)?;
     let addr = listener.local_addr()?;
-    let state = Arc::new(build_state(&config, &config.host)?);
+    // `server.server_address[0]`: the address the socket is bound to.
+    let state = Arc::new(build_state(&config, &addr.ip().to_string())?);
+    if announce {
+        println!("Application Optimizer running at http://{}:{}", config.host, addr.port());
+        let status = state.host.engine_status(&state.automation_cfg(), false);
+        let path = if status.path.is_empty() { "not found" } else { status.path.as_str() };
+        println!("AI engine: {} ({path}), model {}", status.label, status.model);
+    }
     if config.start_autopilot {
         state.auto.recover();
         if state.auto.resume_autopilot_if_enabled() {
-            tracing::info!("Autopilot is on and continuing.");
+            if announce {
+                println!("Autopilot is on and continuing.");
+            } else {
+                tracing::info!("Autopilot is on and continuing.");
+            }
         }
     }
     let shared = Arc::new(Shared { state: state.clone(), desktop });
@@ -155,8 +247,7 @@ pub fn serve(mut config: ServerConfig) -> Result<ServerHandle> {
 
 /// `python3 app.py` / `giga serve`: start, print where it runs, and stop on SIGTERM or Ctrl+C.
 pub fn run_until_signal(config: ServerConfig) -> Result<()> {
-    let handle = serve(config)?;
-    println!("Application Optimizer running at http://{}", handle.addr);
+    let handle = start(config, true)?;
     let waiter = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
     waiter.block_on(async {
         #[cfg(unix)]

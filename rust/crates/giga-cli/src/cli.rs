@@ -48,7 +48,7 @@ pub enum Command {
     Serve {
         #[arg(long, default_value = "127.0.0.1")]
         host: String,
-        #[arg(long, default_value_t = 8787)]
+        #[arg(long, default_value_t = 8787, allow_negative_numbers = true)]
         port: u16,
         /// Serve the page from this folder instead of the built-in copy.
         #[arg(long)]
@@ -56,7 +56,7 @@ pub enum Command {
     },
     /// Harvest open roles (all, TR, NATO, linkedin, ats, public)
     Harvest {
-        #[arg(long, default_value_t = 38)]
+        #[arg(long, default_value_t = 38, allow_negative_numbers = true)]
         min_score: i64,
         /// all, TR, NATO, linkedin, ats, public
         #[arg(long, default_value = "all")]
@@ -64,7 +64,7 @@ pub enum Command {
     },
     /// Show top scored jobs
     Top {
-        #[arg(long, default_value_t = 20)]
+        #[arg(long, default_value_t = 20, allow_negative_numbers = true)]
         limit: i64,
         #[arg(long, default_value = "all")]
         region: String,
@@ -101,14 +101,14 @@ pub enum Command {
         /// Custom label for the discovery query
         #[arg(long, default_value = "")]
         name: String,
-        #[arg(long, default_value_t = 15)]
+        #[arg(long, default_value_t = 15, allow_negative_numbers = true)]
         max_jobs: i64,
         #[arg(long, value_enum, default_value = "playwright_mcp")]
         engine: BrowserEngine,
     },
     /// Apply to a single job through the browser worker
     Apply {
-        #[arg(long)]
+        #[arg(long, allow_negative_numbers = true)]
         job_id: i64,
         #[arg(long, value_enum, default_value = "draft_and_pause")]
         mode: Mode,
@@ -125,16 +125,16 @@ pub enum Command {
         /// all or comma-separated: linkedin,kariyer,ats,baykar
         #[arg(long, default_value = "all")]
         sources: String,
-        #[arg(long, default_value_t = 65)]
+        #[arg(long, default_value_t = 65, allow_negative_numbers = true)]
         min_score: i64,
         /// Max jobs in this batch
-        #[arg(long = "max", default_value_t = 10)]
+        #[arg(long = "max", default_value_t = 10, allow_negative_numbers = true)]
         max_count: i64,
         #[arg(long)]
         shortlisted_only: bool,
-        #[arg(long, default_value_t = 35)]
+        #[arg(long, default_value_t = 35, allow_negative_numbers = true)]
         cooldown_min: i64,
-        #[arg(long, default_value_t = 65)]
+        #[arg(long, default_value_t = 65, allow_negative_numbers = true)]
         cooldown_max: i64,
         #[arg(long, value_enum, default_value = "playwright_mcp")]
         engine: BrowserEngine,
@@ -147,7 +147,7 @@ pub enum Command {
         /// all, paused, or a specific run status
         #[arg(long, default_value = "all")]
         status: String,
-        #[arg(long, default_value_t = 20)]
+        #[arg(long, default_value_t = 20, allow_negative_numbers = true)]
         limit: i64,
     },
     /// Delete finished run records and their screenshots
@@ -179,6 +179,11 @@ mod tests {
             vec!["giga", "export"],
             vec!["giga", "preflight"],
             vec!["giga", "--root", "/tmp/x", "serve", "--port", "0"],
+            // argparse takes negative numbers for `type=int` options.
+            vec!["giga", "runs", "--limit", "-1"],
+            vec!["giga", "top", "--limit", "-2"],
+            vec!["giga", "auto-apply", "--min-score", "-5", "--max", "-1"],
+            vec!["giga", "apply", "--job-id", "-3"],
         ] {
             Cli::try_parse_from(&args).unwrap_or_else(|e| panic!("{args:?}: {e}"));
         }
