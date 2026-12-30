@@ -743,6 +743,11 @@ impl AutoApplyManager {
             return Ok(5.0);
         }
         let _release = Release(self);
+        // Stop may have landed after the loop checked that the autopilot is on: the claim then
+        // cleared it (the autopilot was off), so check again before anything starts.
+        if !self.autopilot_on() {
+            return Ok(0.0);
+        }
 
         let mut problem = self.deps.setup_check.as_ref().map(|check| check()).unwrap_or_default();
         if problem.is_empty() {

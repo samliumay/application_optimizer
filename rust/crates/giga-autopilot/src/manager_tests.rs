@@ -2008,3 +2008,18 @@ fn a_stop_before_the_real_worker_starts_starts_nothing() {
     assert_eq!(res.status, "cancelled");
     assert!(!mgr.screenshots_root().join(format!("run_{}", run.id)).join("started").exists());
 }
+
+/// Stop pressed just after the autopilot loop checked that it is on, before its round claimed the
+/// browser: the claim clears Stop (the autopilot is off by then), so the round must notice that the
+/// autopilot is off and start nothing, not even what the user queued.
+#[test]
+fn a_stop_just_before_the_round_claims_starts_nothing() {
+    let c = Case::new();
+    let job = c.job("Firm", 90);
+    let run = c.db.create_run(job, "lever", "auto_submit", "playwright_mcp", c.cv.to_str().unwrap()).unwrap();
+    c.reply("Firm", answer(result("applied", json!({}))));
+    assert_eq!(c.mgr.stop_queue(false)["ok"], true); // autopilot off, Stop set
+    c.mgr.autopilot_cycle().unwrap(); // the round the loop had already decided to run
+    assert!(c.seen().is_empty(), "a worker started after Stop: {:?}", c.seen());
+    assert_eq!(c.db.get_run(run.id).unwrap().unwrap().status, "queued");
+}
