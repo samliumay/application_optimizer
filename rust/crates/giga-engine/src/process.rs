@@ -293,9 +293,19 @@ fn spawn_reader(pipe: impl Read + Send + 'static, tx: mpsc::Sender<Msg>, stdout:
             match reader.read_until(b'\n', &mut buf) {
                 Ok(0) | Err(_) => break,
                 Ok(_) => {
-                    let line = universal_newlines(String::from_utf8_lossy(&buf).into_owned());
-                    let msg = if stdout { Msg::Out(line) } else { Msg::Err(line) };
-                    if tx.send(msg).is_err() {
+                    let text = universal_newlines(String::from_utf8_lossy(&buf).into_owned());
+                    // A lone `\r` ends a line too (Python's text mode), so `on_line` sees each line
+                    // on its own: two events joined by a `\r` are not one unreadable line.
+                    let mut gone = false;
+                    for line in text.split_inclusive('\n') {
+                        let line = line.to_string();
+                        let msg = if stdout { Msg::Out(line) } else { Msg::Err(line) };
+                        if tx.send(msg).is_err() {
+                            gone = true;
+                            break;
+                        }
+                    }
+                    if gone {
                         break;
                     }
                 }
@@ -693,6 +703,28 @@ mod tests {
         app.kill().unwrap(); // SIGKILL
         app.wait().unwrap();
         assert_ends(grandchild, "the worker's grandchild outlived the app killed with SIGKILL");
+    }
+
+    /// Python's text mode ends a line at a lone `\r`: the watcher sees each event on its own line.
+    #[test]
+    fn a_lone_carriage_return_ends_a_line() {
+        let tmp = tempfile::tempdir().unwrap();
+        let script = tmp.path().join("cr");
+        {
+            let _write = SPAWN_LOCK.write().unwrap_or_else(|e| e.into_inner());
+            std::fs::write(&script, "#!/bin/sh\nprintf 'one\\rtwo\\r\\nthree\\n'\n").unwrap();
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let spec = CommandSpec { program: script, args: Vec::new(), env: ChildEnv::default() };
+        let mut seen: Vec<String> = Vec::new();
+        let mut watch = |line: &str| {
+            seen.push(line.to_string());
+            false
+        };
+        let out = run_streaming(&spec, "", tmp.path(), Duration::from_secs(10), Some(&mut watch), None).unwrap();
+        assert_eq!(out.stdout, "one\ntwo\nthree\n");
+        assert_eq!(seen, ["one\n", "two\n", "three\n"]);
     }
 
     #[test]
