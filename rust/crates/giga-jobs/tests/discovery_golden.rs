@@ -47,9 +47,26 @@ fn only_public_web_addresses_are_kept() {
         {"title": "Security Engineer", "url": "https://www.linkedin.com/jobs/view/4100000009/"},
         {"title": "Security Engineer", "url": ""}
     ]);
-    let rows = jobs_from_discovery(items.as_array().unwrap(), "linkedin", "https://www.linkedin.com/jobs/search/", "X", 40, &profile);
+    let rows = jobs_from_discovery(
+        items.as_array().unwrap(),
+        "linkedin",
+        "https://www.linkedin.com/jobs/search/",
+        "X",
+        40,
+        &profile,
+    );
     let urls: Vec<&str> = rows.iter().map(|r| r.url.as_str()).collect();
     assert_eq!(urls, ["https://www.linkedin.com/jobs/view/4100000009/", ""]);
     let page = json!([{"title": "A", "url": "javascript:alert(1)"}, {"title": "B", "url": "file:///x"}, {"title": "C", "url": "http://10.0.0.1/"}]);
-    assert!(jobs_from_discovery(page.as_array().unwrap(), "career_page", "https://firm.example/careers", "firm", 40, &profile).is_empty());
+    assert!(
+        jobs_from_discovery(
+            page.as_array().unwrap(),
+            "career_page",
+            "https://firm.example/careers",
+            "firm",
+            40,
+            &profile
+        )
+        .is_empty()
+    );
 }
