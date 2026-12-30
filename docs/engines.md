@@ -12,7 +12,7 @@ The app can use either of two command-line agents. They do the same jobs: text c
 ## Choosing the engine
 
 - **Web page:** *Auto-Apply > Settings > AI engine*. *Automatic* uses Claude Code when it is installed, else Antigravity. The line under the picker shows the engine in use, its model, whether `agy` is signed in and how much quota is left.
-- **Command line:** `giga engine antigravity`, `giga engine claude` or `giga engine auto`. Add `--model gemini-4-carbon-medium` to change the Antigravity model (`agy models` lists them; `--model ""` goes back to the default). `giga engine` alone shows the current state. (The Python version's `python3 cli.py engine ...` does the same, as long as it is still in the repository.)
+- **Command line:** `giga engine antigravity`, `giga engine claude` or `giga engine auto`. Add `--model gemini-4-carbon-medium` to change the Antigravity model (`agy models` lists them; `--model ""` goes back to the default). `giga engine` alone shows the current state. (It replaces the Python version's `python3 cli.py engine ...`.)
 - **File:** `config/automation.json` holds the choice:
 
   ```json

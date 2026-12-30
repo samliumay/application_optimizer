@@ -16,7 +16,8 @@ is `unemployment-solver-giga`, and `unemployment-defeater-giga` / `appopt` once 
 
 ## Next to the Python-based app
 
-Before the Rust port, the desktop app ("Application Optimizer", v0.1.0) started `python3 app.py`. The
+Before the Rust port, the desktop app ("Application Optimizer", v0.1.0) started `python3 app.py`
+(the Python code is no longer in this repository; its last commit is `47d1bc0`). The
 Rust build is a separate app, so both can be installed at once and nothing of the old one is changed:
 
 | | Python-based app (v0.1.0) | Rust build (v0.2.0) |
@@ -58,7 +59,9 @@ home folder:
   Python-based app, the installer **leaves them alone** and says so. To point them at the Rust build:
   `scripts/install-linux.sh --switch-command <AppImage>`. To switch back: `rm
   ~/.local/bin/unemployment-defeater-giga ~/.local/bin/appopt`, then rerun the Python-based app's
-  installer (from `main`). A file of those names that neither installer wrote is never touched.
+  installer: `desktop/scripts/install-linux.sh` as of commit `31741da` (the last `main` before the
+  port; `git show 31741da:desktop/scripts/install-linux.sh > /tmp/install-python-app.sh`), with the
+  Python app's AppImage, which stays in `~/Applications`. A file of those names that neither installer wrote is never touched.
 - Pass a `SHA256SUMS.txt` as the last argument to check the AppImage before installing it.
 - Run it again with a newer AppImage to update.
 - `scripts/install-linux.sh --uninstall` removes the Rust build's files above (the command names only if
