@@ -45,6 +45,8 @@ fn giga(root: &Root, args: &[&str]) -> Output {
         .env_clear()
         .env("HOME", root.dir.join("home"))
         .env("PATH", "/nonexistent")
+        // No /usr/bin/claude or /usr/bin/agy fallback either (this machine may have them).
+        .env(giga_engine::toolbox::NO_FALLBACKS_ENV, "1")
         .arg("--root")
         .arg(&root.dir)
         .args(args)
@@ -193,6 +195,8 @@ fn serve_checks_the_secret_from_the_environment() {
         .env_clear()
         .env("HOME", r.dir.join("home"))
         .env("PATH", "/nonexistent")
+        // No /usr/bin/claude or /usr/bin/agy fallback either (this machine may have them).
+        .env(giga_engine::toolbox::NO_FALLBACKS_ENV, "1")
         .env("APPLICATION_OPTIMIZER_TOKEN", format!(" {token}\n"))
         .arg("--root")
         .arg(&r.dir)
@@ -234,6 +238,8 @@ fn serve_refuses_a_short_secret() {
         .env_clear()
         .env("HOME", r.dir.join("home"))
         .env("PATH", "/nonexistent")
+        // No /usr/bin/claude or /usr/bin/agy fallback either (this machine may have them).
+        .env(giga_engine::toolbox::NO_FALLBACKS_ENV, "1")
         .env("APPLICATION_OPTIMIZER_TOKEN", "short")
         .arg("--root")
         .arg(&r.dir)
@@ -258,4 +264,11 @@ fn serve_refuses_a_short_secret() {
     std::io::Read::read_to_string(&mut server.stderr.take().unwrap(), &mut stderr).unwrap();
     assert!(status.is_some_and(|s| !s.success()), "it served with a short secret: {status:?}");
     assert!(stderr.contains("at least 32 characters"), "{stderr}");
+}
+
+/// The `test-guard` feature is on in this crate's tests: starting a real engine panics instead.
+#[test]
+#[should_panic(expected = "a test tried to start a real program")]
+fn no_test_may_start_a_real_engine() {
+    giga_engine::process::refuse_real_program(std::path::Path::new("/usr/bin/claude"));
 }

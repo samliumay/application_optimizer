@@ -102,11 +102,13 @@ fn exit_code(status: ExitStatus) -> i32 {
     status.code().unwrap_or(-9)
 }
 
-/// In this crate's own tests no real program may start: only the fake scripts in a temporary
-/// folder and a few harmless system tools. A test that would start a real `claude`, `agy`, `npx`
-/// or browser fails here instead.
-#[cfg(test)]
-fn refuse_real_program(program: &Path) {
+/// In tests no real program may start: only the fake scripts in a temporary folder and a few
+/// harmless system tools. A test that would start a real `claude`, `agy`, `npx` or browser panics
+/// here instead. On in this crate's own tests, and in any build with the `test-guard` feature (the
+/// other crates enable it in their dev-dependencies, so their integration tests and the binaries
+/// those tests run are covered too). Never enabled in a normal build.
+#[cfg(any(test, feature = "test-guard"))]
+pub fn refuse_real_program(program: &Path) {
     const HARMLESS: [&str; 6] =
         ["/bin/sleep", "/usr/bin/sleep", "/bin/sh", "/usr/bin/sh", "/bin/true", "/usr/bin/true"];
     let tmp = std::env::temp_dir();
@@ -132,7 +134,7 @@ fn spawn(cmd: &mut Command) -> std::io::Result<Child> {
 /// The command with the child environment, the working folder and the start-up steps applied.
 /// `engine`: its own session plus the parent-death signal; otherwise only its own session.
 fn build_command(spec: &CommandSpec, cwd: Option<&Path>, engine: bool) -> Command {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-guard"))]
     refuse_real_program(&spec.program);
     let mut cmd = Command::new(&spec.program);
     cmd.args(&spec.args);

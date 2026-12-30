@@ -343,6 +343,12 @@ pub fn prepare_root(root: &Path, with_python: bool) -> Result<()> {
         for dir in ["core", "static", "assets"] {
             copy_tree(&repo.join(dir), &root.join(dir), None)?;
         }
+        let engine = root.join("core/engine.py");
+        let text = std::fs::read_to_string(&engine).context("read core/engine.py")?;
+        if !(text.contains("CLAUDE_FALLBACKS") && text.contains("AGY_FALLBACKS")) {
+            bail!("core/engine.py has no CLAUDE_FALLBACKS / AGY_FALLBACKS to turn off");
+        }
+        std::fs::write(&engine, text + PYTHON_NO_FALLBACKS)?;
     }
     Ok(())
 }
@@ -374,19 +380,52 @@ pub fn find_python() -> Option<PathBuf> {
     (String::from_utf8_lossy(&out.stdout).trim() == "True").then(|| PathBuf::from("python3"))
 }
 
-/// The environment both servers get: a fake HOME, a plain PATH, the time zone.
-fn server_env(tmp: &Path) -> Vec<(String, String)> {
+/// The environment both servers get: a fake HOME, a PATH of harmless tools only (no `claude`, `agy`,
+/// `npx` or browser, even where this machine has them in /usr/bin), the engines' fallback paths
+/// turned off (the Rust side by `GIGA_NO_TOOL_FALLBACKS`, the Python copy in
+/// [`prepare_root`]), the time zone.
+fn server_env(tmp: &Path) -> Result<Vec<(String, String)>> {
     let mut env = vec![
         ("HOME".to_string(), tmp.join("home").display().to_string()),
-        ("PATH".to_string(), "/usr/bin:/bin".to_string()),
+        ("PATH".to_string(), tool_dir(tmp)?.display().to_string()),
         ("LANG".to_string(), "C.UTF-8".to_string()),
         ("PYTHONDONTWRITEBYTECODE".to_string(), "1".to_string()),
+        (NO_FALLBACKS_ENV.to_string(), "1".to_string()),
     ];
     if let Ok(tz) = std::env::var("TZ") {
         env.push(("TZ".into(), tz));
     }
-    env
+    Ok(env)
 }
+
+/// The only programs the servers may find on PATH: a shell and Python (the Python app and its
+/// helpers). Everything else the app looks for (the engines, `npx`, the browser, `pdftotext`) is
+/// missing on both sides alike.
+const PATH_TOOLS: [&str; 4] = ["sh", "bash", "env", "python3"];
+
+/// `<tmp>/bin` with symlinks to [`PATH_TOOLS`] from /usr/bin or /bin.
+fn tool_dir(tmp: &Path) -> Result<PathBuf> {
+    let dir = tmp.join("bin");
+    std::fs::create_dir_all(&dir)?;
+    for tool in PATH_TOOLS {
+        let link = dir.join(tool);
+        if link.exists() {
+            continue;
+        }
+        if let Some(real) = ["/usr/bin", "/bin"].iter().map(|d| Path::new(d).join(tool)).find(|p| p.is_file()) {
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(&real, &link)?;
+        }
+    }
+    Ok(dir)
+}
+
+/// The test-only switch that turns off the Rust side's engine fallbacks (`/usr/bin/claude`, ...).
+const NO_FALLBACKS_ENV: &str = "GIGA_NO_TOOL_FALLBACKS";
+
+/// Appended to the Python copy's `core/engine.py`: the same fallbacks turned off on that side
+/// (`find_binary` reads them at call time).
+const PYTHON_NO_FALLBACKS: &str = "\n\n# Added by the parity harness: no fallback paths (both sides look on PATH only).\nCLAUDE_FALLBACKS = ()\nAGY_FALLBACKS = ()\n";
 
 /// Creates the database with the Python app's schema (or the Rust one without Python) and seeds it.
 fn create_db(root: &Path, python: Option<&Path>, env: &[(String, String)]) -> Result<()> {
@@ -664,7 +703,7 @@ pub fn run(options: &Options) -> Result<Report> {
         report.notes.push(format!("kept {}", tmp.path().display()));
     }
     std::fs::create_dir_all(tmp.path().join("home"))?;
-    let env = server_env(tmp.path());
+    let env = server_env(tmp.path())?;
     let python = find_python();
     if python.is_none() {
         report.notes.push("python3 >= 3.12 not found: the Python side is skipped".into());

@@ -9,7 +9,8 @@
 # job site, the AI engines' servers, or a browser you have open (the CDP probe on port 9333).
 set -eu
 cd "$(dirname "$0")/.."
-cargo build -q -p giga-parity -p giga-cli
+# test-guard: the Rust side may start no real program (giga_engine::process::refuse_real_program).
+cargo build -q -p giga-parity -p giga-cli --features giga-engine/test-guard
 BIN=target/debug/giga-parity
 if unshare -rn true 2>/dev/null; then
   exec unshare -rn sh -c 'ip link set lo up 2>/dev/null || true; GIGA_PARITY_SANDBOXED=1 exec "$0" "$@"' "$BIN" "$@"

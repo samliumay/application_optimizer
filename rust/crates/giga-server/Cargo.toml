@@ -23,6 +23,8 @@ percent-encoding.workspace = true
 getrandom.workspace = true
 
 [dev-dependencies]
+# A test (and the binary it runs) may never start a real claude, agy, npx or browser.
+giga-engine = { workspace = true, features = ["test-guard"] }
 tempfile.workspace = true
 
 [lints]

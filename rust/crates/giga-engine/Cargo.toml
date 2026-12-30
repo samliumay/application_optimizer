@@ -23,6 +23,12 @@ ureq.workspace = true
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
 
+[features]
+# Test builds only: every program the engines would start must be a fake script in a temporary
+# folder or a harmless system tool (process::refuse_real_program). Other crates enable it in their
+# [dev-dependencies]; never enable it in [dependencies].
+test-guard = []
+
 [dev-dependencies]
 tempfile.workspace = true
 
