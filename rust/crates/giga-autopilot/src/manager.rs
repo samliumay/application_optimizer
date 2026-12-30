@@ -1680,6 +1680,8 @@ impl AutoApplyManager {
         let profile = (self.deps.profile)();
         let preferred_browser = cfg.preferred_browser();
         let max_per_day = self.daily_cap();
+        // The readiness check may run `agy usage` (seconds): never while holding the state lock.
+        let preflight = self.deps.host.preflight(&self.root, &profile, &preferred_browser, &cfg);
         let st = self.st();
         let mut status = Status {
             running: st.running || st.discover_running,
@@ -1698,7 +1700,7 @@ impl AutoApplyManager {
             last_discover_result: st.last_discover_result.clone(),
             applied_today: 0,
             max_per_day,
-            preflight: self.deps.host.preflight(&self.root, &profile, &preferred_browser, &cfg),
+            preflight,
             paused_runs: Vec::new(),
             autopilot: Map::new(),
         };

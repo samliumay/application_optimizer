@@ -1898,3 +1898,115 @@ fn helpers_match_python() {
     assert!(same_id(Some(&json!(1.0)), 1) && same_id(Some(&json!(true)), 1) && !same_id(Some(&json!("1")), 1));
     assert!(seconds_to_tomorrow() >= 60.0 && seconds_to_tomorrow() <= 86_400.0 + 3600.0);
 }
+
+// ----------------------------------------------------------------------
+// The real engine path: EngineWorker + ProcessSlot (needs WP3's runners)
+// ----------------------------------------------------------------------
+
+/// A manager with the real runners (`ManagerDeps::worker: None`) and a fake `claude` script as the
+/// only program on PATH (no fallbacks), so no real engine can ever start.
+fn with_fake_claude(c: &Case, script: &str) -> Arc<AutoApplyManager> {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = c.root.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let claude = bin.join("claude");
+    std::fs::write(&claude, script).unwrap();
+    std::fs::set_permissions(&claude, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let mut tools = Toolbox::new(ChildEnv::from_vars(vec![
+        ("HOME".into(), c.root.clone().into()),
+        ("PATH".into(), format!("{}:/usr/bin:/bin", bin.display()).into()),
+    ]));
+    tools.claude_fallbacks.clear();
+    tools.agy_fallbacks.clear();
+    let (p, cfg) = (c.s.profile.clone(), c.s.cfg.clone());
+    let deps = ManagerDeps {
+        root: Root::new(&c.root),
+        db: c.db.clone(),
+        profile: Arc::new(move || lock_or_recover(&p).clone()),
+        qa_bank: Arc::new(QaBank::default),
+        automation_cfg: Arc::new(move || AutomationConfig::from_map(lock_or_recover(&cfg).clone())),
+        qa_bank_path: c.root.join("qa.json"),
+        harvester: None,
+        discover_queries: None,
+        nato_preparer: None,
+        setup_check: None,
+        host: c.host.clone(),
+        worker: None,
+        tools,
+        guard: GuardCommand { program: PathBuf::from("/nonexistent/giga"), args: vec!["agy-guard".into()] },
+        uniform: Arc::new(|_, _| 0.01),
+    };
+    let pages = FakePages { path: c.root.join("data/career_pages.json"), lock: Mutex::new(()) };
+    AutoApplyManager::with_jobs(deps, Arc::new(FakeJobs), Some(Box::new(pages))).unwrap()
+}
+
+fn alive(pid: &str) -> bool {
+    std::process::Command::new("kill")
+        .args(["-0", pid])
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+#[test]
+#[ignore = "needs WP3 (ClaudeCodeRunner, ProcessSlot)"]
+fn force_stop_ends_the_real_worker_and_its_whole_process_group() {
+    let c = Case::new();
+    let mgr = with_fake_claude(&c, "#!/bin/sh\ncat > prompt.txt\nsleep 30 &\necho $! > child.pid\nwait\n");
+    let job = c.job("Firm", 90);
+    let res = mgr.apply_single_async(&ApplyRequest {
+        job_id: job,
+        mode: "auto_submit".into(),
+        cv_override: String::new(),
+        engine: "playwright_mcp".into(),
+        human_answer: None,
+        existing_run_id: None,
+    });
+    assert_eq!(res["ok"], true, "{res:?}");
+    let run_dir = mgr.screenshots_root().join(format!("run_{}", res["run_id"]));
+    let pid_file = run_dir.join("child.pid");
+    let end = Instant::now() + Duration::from_secs(10);
+    while !pid_file.is_file() && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let pid = std::fs::read_to_string(&pid_file).unwrap().trim().to_string();
+    assert!(alive(&pid));
+    assert!(
+        std::fs::read_to_string(run_dir.join("prompt.txt")).unwrap().contains("TARGET JOB:"),
+        "the prompt is on stdin"
+    );
+    let stopped = mgr.stop_queue(true);
+    assert_eq!(stopped["terminated_process"], true);
+    assert!(mgr.wait_until_idle(Duration::from_secs(15)));
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(!alive(&pid), "the grandchild in the worker's group is gone");
+    let run = c.db.get_run(res["run_id"].as_i64().unwrap()).unwrap().unwrap();
+    assert_eq!(run.status, "failed");
+    assert_eq!(c.get_job(job).status, "new");
+    mgr.shutdown();
+}
+
+#[test]
+#[ignore = "needs WP3 (ClaudeCodeRunner, ProcessSlot)"]
+fn a_stop_before_the_real_worker_starts_starts_nothing() {
+    let c = Case::new();
+    let mgr = with_fake_claude(&c, "#!/bin/sh\ntouch started\n");
+    let job = c.job("Firm", 90);
+    assert!(mgr.claim(Claim::default()).is_none());
+    mgr.stop_queue(true);
+    let run = c.db.create_run(job, "lever", "auto_submit", "playwright_mcp", c.cv.to_str().unwrap()).unwrap();
+    let res = mgr
+        .execute_apply_run(
+            run.id,
+            &c.get_job(job),
+            "auto_submit",
+            "playwright_mcp",
+            c.cv.to_str().unwrap(),
+            None,
+            "cancelled",
+        )
+        .unwrap();
+    mgr.release();
+    assert_eq!(res.status, "cancelled");
+    assert!(!mgr.screenshots_root().join(format!("run_{}", run.id)).join("started").exists());
+}
