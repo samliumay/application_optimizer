@@ -42,10 +42,20 @@ pub struct GuardCommand {
 }
 
 impl GuardCommand {
-    /// The running binary (`std::env::current_exe()`) with `agy-guard`. The `giga` CLI and the desktop
-    /// app both answer `agy-guard` before anything else.
+    /// The running binary with `agy-guard`. The `giga` CLI and the desktop app both answer `agy-guard`
+    /// before anything else.
+    ///
+    /// Inside an AppImage the running binary sits in the AppImage's temporary mount and needs the
+    /// environment `AppRun` sets up (its library path), which the cleaned child environment does not
+    /// pass on: started directly by agy it might not even load, and the hook would be gone. So when
+    /// this process really runs from an AppImage ([`appimage_of`]), the hook is the AppImage file
+    /// itself: `"$APPIMAGE" agy-guard <mode>`.
     pub fn current_exe() -> std::io::Result<Self> {
-        Ok(Self { program: std::env::current_exe()?, args: vec![crate::guard::SUBCOMMAND.to_string()] })
+        let exe = std::env::current_exe()?;
+        let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
+        let appdir = std::env::var_os("APPDIR").map(PathBuf::from);
+        let program = appimage_of(&exe, appimage.as_deref(), appdir.as_deref()).unwrap_or(exe);
+        Ok(Self { program, args: vec![crate::guard::SUBCOMMAND.to_string()] })
     }
 
     /// The shell command line for hooks.json: each part quoted like Python's `shlex.quote`.
@@ -58,6 +68,38 @@ impl GuardCommand {
             .collect::<Vec<_>>()
             .join(" ")
     }
+}
+
+/// The AppImage file this process runs from, if it really does: `$APPIMAGE` is set, `$APPDIR` is set
+/// and contains the running binary `exe` (so the variables were not just inherited from an
+/// AppImage that started us), and `$APPIMAGE` is an absolute path to a regular file that belongs to
+/// this process's user (or root) and that no other account can write to (it becomes the hook that
+/// guards every tool call).
+pub fn appimage_of(exe: &Path, appimage: Option<&Path>, appdir: Option<&Path>) -> Option<PathBuf> {
+    let (appimage, appdir) = (appimage?, appdir?);
+    if !appimage.is_absolute() || appdir.as_os_str().is_empty() || !exe.starts_with(appdir) {
+        return None;
+    }
+    let meta = std::fs::metadata(appimage).ok()?;
+    if !meta.is_file() || !trusted_owner(&meta) {
+        return None;
+    }
+    Some(appimage.to_path_buf())
+}
+
+/// Owned by this process's user (the owner of `/proc/self`) or root, and not writable by others.
+#[cfg(unix)]
+fn trusted_owner(meta: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let Ok(me) = std::fs::metadata("/proc/self").map(|m| m.uid()) else {
+        return false;
+    };
+    (meta.uid() == me || meta.uid() == 0) && meta.permissions().mode() & 0o022 == 0
+}
+
+#[cfg(not(unix))]
+fn trusted_owner(_meta: &std::fs::Metadata) -> bool {
+    false
 }
 
 /// Python's `shlex.quote`: as it is when only `[A-Za-z0-9_@%+=:,./-]` (ASCII), else in single
@@ -496,6 +538,38 @@ pub fn forget_conversation(tools: &Toolbox, agy_bin: &Path, conversation_id: &st
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Inside an AppImage the hook is `"$APPIMAGE" agy-guard <mode>`, only if this process really runs
+    /// from it and the file is ours; otherwise the running binary.
+    #[cfg(unix)]
+    #[test]
+    fn the_hook_is_the_appimage_file_when_running_from_one() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("Unemployment-Solver-Giga-0.2.0-x86_64.AppImage");
+        std::fs::write(&image, b"").unwrap();
+        std::fs::set_permissions(&image, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let appdir = Path::new("/tmp/.mount_UnempAbc123");
+        let exe = appdir.join("usr/bin/unemployment-solver-giga");
+
+        assert_eq!(appimage_of(&exe, Some(&image), Some(appdir)), Some(image.clone()));
+        let guard = GuardCommand { program: image.clone(), args: vec!["agy-guard".into()] };
+        assert_eq!(guard.command_line(true), format!("{} agy-guard browser", image.display()));
+
+        // Variables inherited from an AppImage that started this program: the binary is elsewhere.
+        assert_eq!(appimage_of(Path::new("/usr/bin/giga"), Some(&image), Some(appdir)), None);
+        // Only one of the two set, a relative path, a missing file, a folder.
+        assert_eq!(appimage_of(&exe, Some(&image), None), None);
+        assert_eq!(appimage_of(&exe, None, Some(appdir)), None);
+        assert_eq!(appimage_of(&exe, Some(Path::new("x.AppImage")), Some(appdir)), None);
+        assert_eq!(appimage_of(&exe, Some(&dir.path().join("gone")), Some(appdir)), None);
+        assert_eq!(appimage_of(&exe, Some(dir.path()), Some(appdir)), None);
+        // A file others may write to would let them replace the hook.
+        for mode in [0o777, 0o775, 0o757] {
+            std::fs::set_permissions(&image, std::fs::Permissions::from_mode(mode)).unwrap();
+            assert_eq!(appimage_of(&exe, Some(&image), Some(appdir)), None, "{mode:o}");
+        }
+    }
 
     /// A forbidden tool in an event that only Python's JSON reader accepts still trips the wire.
     #[test]
