@@ -181,3 +181,81 @@ fn agy_guard_answers_through_sh_from_a_quoted_path() {
     assert_eq!(ask(false, navigate)["decision"], "deny");
     assert_eq!(ask(true, "not json")["decision"], "deny");
 }
+
+/// `giga serve` started with APPLICATION_OPTIMIZER_TOKEN (as a launcher starts `python3 app.py`)
+/// answers only requests that carry the secret. Only /api/stats is asked: nothing starts.
+#[test]
+fn serve_checks_the_secret_from_the_environment() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let r = root();
+    let token = "f".repeat(64);
+    let mut server = Command::new(env!("CARGO_BIN_EXE_giga"))
+        .env_clear()
+        .env("HOME", r.dir.join("home"))
+        .env("PATH", "/nonexistent")
+        .env("APPLICATION_OPTIMIZER_TOKEN", format!(" {token}\n"))
+        .arg("--root")
+        .arg(&r.dir)
+        .args(["serve", "--port", "0"])
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut first = String::new();
+    // Kept open until the end: the server prints more lines, and a closed pipe would end it.
+    let mut lines = BufReader::new(server.stdout.take().unwrap());
+    lines.read_line(&mut first).unwrap();
+    let port: u16 = first.trim().rsplit(':').next().unwrap().parse().expect(&first);
+    let status = |extra: &str| -> String {
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(s, "GET /api/stats HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{extra}Connection: close\r\n\r\n").unwrap();
+        let mut answer = String::new();
+        s.read_to_string(&mut answer).unwrap();
+        answer.lines().next().unwrap_or("").to_string()
+    };
+    let without = status("");
+    let wrong = status(&format!("X-Desktop-Token: {}\r\n", "e".repeat(64)));
+    let with = status(&format!("X-Desktop-Token: {token}\r\n"));
+    let cookie = status(&format!("Cookie: ao_desktop={token}\r\n"));
+    let _ = server.kill();
+    let _ = server.wait();
+    drop(lines);
+    assert!(without.contains(" 403 "), "{without}");
+    assert!(wrong.contains(" 403 "), "{wrong}");
+    assert!(with.contains(" 200 "), "{with}");
+    assert!(cookie.contains(" 200 "), "{cookie}");
+}
+
+/// A secret too short to be safe stops `giga serve` instead of serving without one.
+#[test]
+fn serve_refuses_a_short_secret() {
+    let r = root();
+    let mut server = Command::new(env!("CARGO_BIN_EXE_giga"))
+        .env_clear()
+        .env("HOME", r.dir.join("home"))
+        .env("PATH", "/nonexistent")
+        .env("APPLICATION_OPTIMIZER_TOKEN", "short")
+        .arg("--root")
+        .arg(&r.dir)
+        .args(["serve", "--port", "0"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let start = std::time::Instant::now();
+    let status = loop {
+        if let Some(status) = server.try_wait().unwrap() {
+            break Some(status);
+        }
+        if start.elapsed() > std::time::Duration::from_secs(10) {
+            let _ = server.kill();
+            let _ = server.wait();
+            break None;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
+    let mut stderr = String::new();
+    std::io::Read::read_to_string(&mut server.stderr.take().unwrap(), &mut stderr).unwrap();
+    assert!(status.is_some_and(|s| !s.success()), "it served with a short secret: {status:?}");
+    assert!(stderr.contains("at least 32 characters"), "{stderr}");
+}
