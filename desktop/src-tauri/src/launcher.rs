@@ -23,7 +23,7 @@ pub fn launcher_retry(app: AppHandle) {
     startup::begin(app, None);
 }
 
-/// "Choose folder…": the system folder picker; a valid checkout is remembered and started.
+/// "Choose folder…": the system folder picker; a valid root is remembered and started.
 #[tauri::command]
 pub fn launcher_choose_folder(app: AppHandle, shared: State<'_, Shared>) {
     if shared.starting.load(Ordering::SeqCst) {
@@ -32,7 +32,7 @@ pub fn launcher_choose_folder(app: AppHandle, shared: State<'_, Shared>) {
     let app2 = app.clone();
     app.dialog()
         .file()
-        .set_title("Choose the Application Optimizer folder")
+        .set_title("Choose your Unemployment Solver Giga folder")
         .pick_folder(move |picked| {
             let Some(dir) = picked.and_then(|p| p.into_path().ok()) else {
                 return; // cancelled: the launcher stays as it is
@@ -46,9 +46,9 @@ fn choose(app: AppHandle, dir: PathBuf) {
     let shared = app.state::<Shared>();
     if !checkout::is_checkout(&dir) {
         shared.set_view(LauncherView::Error {
-            title: "That is not an Application Optimizer folder".into(),
+            title: "That is not an app folder".into(),
             detail: format!(
-                "{} has no app.py, core/ and static/. Choose the folder you cloned the repository into.",
+                "{} has no config/profile.json, config/profile.example.json or app.py. Choose the folder you cloned the repository into.",
                 dir.display()
             ),
             log: String::new(),
@@ -60,7 +60,7 @@ fn choose(app: AppHandle, dir: PathBuf) {
     let mut s = settings::load(&shared.settings_path);
     s.checkout = Some(dir.clone());
     if let Err(e) = settings::save(&shared.settings_path, &s) {
-        eprintln!("application-optimizer: could not remember the folder: {e}");
+        tracing::warn!("could not remember the folder: {e}");
     }
     startup::begin(app.clone(), Some(dir));
 }

@@ -1,12 +1,13 @@
-//! A tiny HTTP/1.1 client for the local server only (127.0.0.1): the readiness check, the tray's
-//! Auto-Apply status and fetching a file the page asked to open. Plain TCP, no TLS, no redirects;
-//! the server is Python's `http.server`, which closes the connection after each answer.
+//! A tiny HTTP/1.1 client for the local server only (127.0.0.1): fetching a file the page asked to
+//! open (with the secret), and checking a server someone else started (its status, without a
+//! secret). Plain TCP, no TLS, no redirects; every request asks the server to close the connection
+//! after its answer, so the body ends where the stream does.
 
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
-/// The header the desktop app sends the per-launch secret in (`desktop_auth.HEADER`).
+/// The header the desktop app sends the per-launch secret in (`giga_server::auth`).
 pub const TOKEN_HEADER: &str = "X-Desktop-Token";
 /// Larger answers are cut off (a CV PDF is far smaller).
 const MAX_RESPONSE_BYTES: u64 = 64 * 1024 * 1024;

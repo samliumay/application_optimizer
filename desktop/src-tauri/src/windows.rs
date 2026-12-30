@@ -2,7 +2,7 @@
 //!
 //! * `launcher`: the app's own small local page (progress, errors, "Choose folder…"). It is made
 //!   from `tauri.conf.json` and is only hidden, never destroyed, so errors can always be shown.
-//! * `main`: the server's page. It is made here once the server answers, with the navigation
+//! * `main`: the server's page. It is made here once the server listens, with the navigation
 //!   rules of `web_guard` and no IPC (no capability names it).
 //!
 //! Closing the main window quits the app (and stops the server it started), unless Auto-Apply is
@@ -22,7 +22,8 @@ use crate::web_guard::{self, LinkAction};
 
 pub const LAUNCHER: &str = "launcher";
 pub const MAIN: &str = "main";
-const TITLE: &str = "Application Optimizer";
+/// The window title, also used by the tray and the dialogs.
+pub const TITLE: &str = "Unemployment Solver Giga";
 
 /// Brings the main window forward, or the launcher if the main window is not there yet.
 pub fn show_any<R: Runtime>(app: &AppHandle<R>) {
@@ -87,10 +88,7 @@ pub fn open_main<R: Runtime>(app: &AppHandle<R>, session: Session) -> tauri::Res
                 false
             }
             LinkAction::Block => {
-                eprintln!(
-                    "application-optimizer: blocked a navigation ({})",
-                    url.scheme()
-                );
+                tracing::warn!("blocked a navigation ({})", url.scheme());
                 false
             }
         })
@@ -225,31 +223,28 @@ fn close_main<R: Runtime>(app: &AppHandle<R>) {
     });
 }
 
-/// If the server this app started has stopped on its own, shows the launcher with its log.
-/// Returns true if so.
+/// If the server this app runs has stopped on its own (its listener is gone: a fatal error in the
+/// HTTP layer), shows the launcher with the log. Returns true if so.
 pub fn server_died<R: Runtime>(app: &AppHandle<R>) -> bool {
     let shared = app.state::<Shared>();
     let died = {
         let mut guard = lock(&shared.server);
-        let ended = guard
-            .as_mut()
-            .and_then(|s| s.exit_status().map(|st| (st, s.log_tail(40))));
-        ended.and_then(|(status, log)| guard.take().map(|server| (server, status, log)))
+        let gone = guard.as_ref().is_some_and(|h| !listens(h.addr));
+        if gone { guard.take() } else { None }
     };
-    let Some((mut server, status, log)) = died else {
+    let Some(server) = died else {
         return false;
     };
-    // Whatever it started may still be running in its process group.
-    server.stop(std::time::Duration::from_secs(3));
+    tracing::error!("the server on {} stopped answering", server.addr);
+    // Ends what the manager still runs (a browser worker) and joins the server thread.
+    server.stop();
     *lock(&shared.session) = None;
     *lock(&shared.auto_apply) = None;
     tray::show(app, None, false);
     let view = LauncherView::Error {
         title: "The server stopped".into(),
-        detail: format!(
-            "The Application Optimizer server ended by itself ({status}). Its last output is below."
-        ),
-        log,
+        detail: "The built-in server stopped by itself. The end of the log is below; Try again starts it again.".into(),
+        log: crate::logs::tail(&shared.log_path, 40),
         can_choose_folder: false,
     };
     let app = app.clone();
@@ -257,4 +252,10 @@ pub fn server_died<R: Runtime>(app: &AppHandle<R>) -> bool {
         .clone()
         .run_on_main_thread(move || show_launcher(&app, view));
     true
+}
+
+/// True if something accepts connections on `addr` (nothing is sent: a refused connection means the
+/// server's socket is closed).
+fn listens(addr: std::net::SocketAddr) -> bool {
+    std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_secs(2)).is_ok()
 }

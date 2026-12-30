@@ -1,14 +1,14 @@
 //! What the app knows while it runs, shared by the windows, the tray and the start-up thread.
 
 use std::path::PathBuf;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
+use giga_server::{AppState, ServerHandle};
 use serde::Serialize;
 use tauri::Url;
 
 use crate::running::RunningServer;
-use crate::server::ServerProcess;
 use crate::tray::AutoApply;
 
 /// What the launcher window shows. Sent to its page as JSON (`launcher_state`).
@@ -19,13 +19,14 @@ pub enum LauncherView {
     Starting { step: String },
     /// No checkout found yet: the person picks the folder.
     NeedFolder { reason: String },
-    /// `python3 app.py` already runs on this checkout: use it, or quit.
+    /// A server someone started (`python3 app.py`, `giga serve`) already runs on this folder: use
+    /// it, or quit.
     Running {
         checkout: String,
         url: String,
         pid: u32,
     },
-    /// Something is missing or broke. `log` is the end of the server's output, if any.
+    /// Something is missing or broke. `log` is the end of the app's log, if any.
     Error {
         title: String,
         detail: String,
@@ -46,11 +47,12 @@ pub struct Session {
 
 pub struct Shared {
     pub view: Mutex<LauncherView>,
-    pub server: Mutex<Option<ServerProcess>>,
+    /// The server this app runs in-process (`giga_server::serve`), while it runs.
+    pub server: Mutex<Option<ServerHandle>>,
     pub session: Mutex<Option<Session>>,
     /// A server found running, waiting for "Use it".
     pub found_running: Mutex<Option<RunningServer>>,
-    /// Latest Auto-Apply status read from the server (for the tray and closing the window).
+    /// Latest Auto-Apply status (for the tray and closing the window).
     pub auto_apply: Mutex<Option<AutoApply>>,
     pub settings_path: PathBuf,
     pub log_path: PathBuf,
@@ -106,15 +108,21 @@ impl Shared {
         self.quitting.load(Ordering::SeqCst)
     }
 
-    /// Stops the server this app started (if any). Blocks up to `server::STOP_GRACE`.
+    /// The services of the server this app runs, if it runs (the tray reads Auto-Apply from them).
+    /// A clone, so the lock is not held while they are used.
+    pub fn server_state(&self) -> Option<Arc<AppState>> {
+        lock(&self.server).as_ref().map(|h| h.state.clone())
+    }
+
+    /// Stops the server this app runs (if any): it stops taking requests, and the Auto-Apply manager
+    /// ends a running browser worker (SIGTERM to its process group, SIGKILL after a grace time).
+    /// Blocks until that is done.
     pub fn stop_server(&self) {
         let server = lock(&self.server).take();
-        if let Some(mut server) = server {
-            eprintln!(
-                "application-optimizer: stopping the server (pid {})",
-                server.pid()
-            );
-            server.stop(crate::server::STOP_GRACE);
+        if let Some(server) = server {
+            tracing::info!("stopping the server on {}", server.addr);
+            server.stop();
+            tracing::info!("the server stopped");
         }
     }
 }

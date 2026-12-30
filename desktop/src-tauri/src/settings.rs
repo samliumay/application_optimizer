@@ -1,5 +1,6 @@
-//! The app's own small settings file: only the checkout folder chosen in the launcher.
-//! It lives in the app config folder (`~/.config/io.github.samliumay.applicationoptimizer/`).
+//! The app's own small settings file: only the root folder chosen in the launcher.
+//! It lives in the app config folder (`~/.config/io.github.samliumay.unemploymentsolvergiga/`), not
+//! the Python-based app's (`io.github.samliumay.applicationoptimizer`), so the two never share it.
 
 use std::fs;
 use std::io;

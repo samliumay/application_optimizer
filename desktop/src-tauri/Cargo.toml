@@ -1,7 +1,7 @@
 [package]
 name = "application-optimizer-desktop"
-version = "0.1.0"
-description = "Application Optimizer on the desktop: starts the local Python server and shows its page in a window"
+version = "0.2.0"
+description = "Unemployment Solver Giga on the desktop: runs the app's server inside this process and shows its page in a window"
 authors = ["samliumay"]
 license = "MIT"
 edition = "2024"
@@ -22,11 +22,19 @@ tauri = { version = "=2.13.1", features = ["tray-icon", "image-png"] }
 tauri-plugin-dialog = "=2.9.0"
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
+# The app itself, built in (rust/ in this repository): the server, the engines' guard hook and the
+# root folder. Path dependencies of the same repository, pinned to the workspace version.
+giga-core = { version = "=0.2.0", path = "../../rust/crates/giga-core" }
+giga-engine = { version = "=0.2.0", path = "../../rust/crates/giga-engine" }
+giga-server = { version = "=0.2.0", path = "../../rust/crates/giga-server" }
+# Logs (the shell's and the server's) go to server.log; the versions are rust/Cargo.toml's.
+tracing = "=0.1.45"
+tracing-subscriber = { version = "=0.3.24", features = ["env-filter", "fmt"] }
 
 [target.'cfg(unix)'.dependencies]
-# kill(2) on the server's process group, and the parent-death signal.
+# getuid(2): only this user's folders and processes are trusted.
 libc = "=0.2.192"
-# SIGTERM / SIGINT / SIGHUP to the app quit it cleanly, so the server is stopped too.
+# SIGTERM / SIGINT / SIGHUP to the app quit it cleanly, so the server and its work are stopped too.
 signal-hook = "=0.3.18"
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
@@ -38,5 +46,6 @@ tauri-plugin-single-instance = "=2.5.5"
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
+# No `panic = "abort"`: the server runs in this process, and a panic in one request must end as a
+# 500 answer (tokio catches it), not take the window and Auto-Apply down with it.
 strip = true

@@ -1,4 +1,6 @@
-//! The per-launch secret the server is started with (see `desktop_auth.py` in the repository).
+//! The per-launch secret the built-in server is started with (`giga_server::auth::DesktopAuth`). It
+//! lives only in this process's memory: it goes to the server as a value, never into an environment
+//! variable, a file or the log.
 
 use std::fmt::Write as _;
 use std::io::{self, Read};
