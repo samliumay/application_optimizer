@@ -546,7 +546,7 @@ mod tests {
     fn the_hook_is_the_appimage_file_when_running_from_one() {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
-        let image = dir.path().join("Unemployment-Solver-Giga-0.2.0-x86_64.AppImage");
+        let image = dir.path().join("Unemployment-Solver-Giga-0.1.0-x86_64.AppImage");
         std::fs::write(&image, b"").unwrap();
         std::fs::set_permissions(&image, std::fs::Permissions::from_mode(0o755)).unwrap();
         let appdir = Path::new("/tmp/.mount_UnempAbc123");

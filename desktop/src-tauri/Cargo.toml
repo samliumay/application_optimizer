@@ -1,6 +1,6 @@
 [package]
 name = "application-optimizer-desktop"
-version = "0.2.0"
+version = "0.1.0"
 description = "Unemployment Solver Giga on the desktop: runs the app's server inside this process and shows its page in a window"
 authors = ["samliumay"]
 license = "MIT"
@@ -24,9 +24,9 @@ serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 # The app itself, built in (rust/ in this repository): the server, the engines' guard hook and the
 # root folder. Path dependencies of the same repository, pinned to the workspace version.
-giga-core = { version = "=0.2.0", path = "../../rust/crates/giga-core" }
-giga-engine = { version = "=0.2.0", path = "../../rust/crates/giga-engine" }
-giga-server = { version = "=0.2.0", path = "../../rust/crates/giga-server" }
+giga-core = { version = "=0.1.0", path = "../../rust/crates/giga-core" }
+giga-engine = { version = "=0.1.0", path = "../../rust/crates/giga-engine" }
+giga-server = { version = "=0.1.0", path = "../../rust/crates/giga-server" }
 # Logs (the shell's and the server's) go to server.log; the versions are rust/Cargo.toml's.
 tracing = "=0.1.45"
 tracing-subscriber = { version = "=0.3.24", features = ["env-filter", "fmt"] }
