@@ -13,7 +13,13 @@
   `killpg(pid, SIGKILL)`, wait 5 s (`engine.kill_group`, `ProcessSlot.terminate`).
 * New in Rust (the server is no longer a separate process the desktop can kill as a group): engine
   workers also get `prctl(PR_SET_PDEATHSIG, SIGTERM)` on Linux, so a crashed desktop app does not leave
-  a worker applying alone. The thread that starts the child must wait for it (it does).
+  a worker applying alone. The thread that starts the child must wait for it (it does). The signal
+  reaches only the engine, not the rest of its group (`npx @playwright/mcp`, the browser driver), so each
+  engine child also gets a group guard: `/bin/sh` in its own session with `PR_SET_PDEATHSIG(SIGURG)`
+  (a shell ignores SIGURG until its trap is set) that also checks once a second that the app is alive.
+  When the app dies (even `kill -9`) it ends the whole group (SIGTERM, SIGKILL 5 s later), as the Python
+  server's SIGTERM handler did when the desktop shell died; it exits by itself once the group is gone.
+  A browser that Playwright starts in a group of its own is closed by Playwright when it gets SIGTERM.
 
 ## The browser worker on Claude Code (`browser_worker.ClaudeCodeRunner`)
 

@@ -7,6 +7,13 @@
 //! leave a worker applying on its own. (The thread that starts the child waits for it, which the
 //! parent-death signal requires: the signal is sent when the *thread* that forked the child ends.)
 //!
+//! The parent-death signal reaches only the engine itself, not the rest of its process group
+//! (`npx @playwright/mcp`, the browser driver), and the engine may not pass it on. So next to every
+//! engine child a small group guard (`/bin/sh`, its own session, also with the parent-death signal)
+//! waits; when the app dies it ends the whole group (SIGTERM, SIGKILL 5 seconds later), as the Python
+//! server's SIGTERM handler did when the desktop shell died. The guard exits by itself once the group
+//! is gone.
+//!
 //! Programs that must outlive the call (the login browser, `notify-send`) are started with
 //! [`spawn_detached`]: their own session, but no parent-death signal.
 
@@ -165,6 +172,65 @@ fn build_command(spec: &CommandSpec, cwd: Option<&Path>, engine: bool) -> Comman
     cmd
 }
 
+/// The group guard's script: `$1` is the engine's group id, `$2` the app's pid. Its parent-death
+/// signal is SIGURG, which a shell ignores until the trap is set, so an app that dies while the guard
+/// starts cannot kill the guard before it is ready; the once-a-second check of `$2` catches that case.
+/// It says "ready" once the trap is set, ends the group when the app is gone (SIGTERM, then SIGKILL 5
+/// seconds later), and exits by itself when the group is gone. POSIX `kill -s ... -- -pgid` only.
+#[cfg(target_os = "linux")]
+const GROUP_GUARD_SCRIPT: &str = "group=$1; app=$2; \
+     end() { kill -s TERM -- -$group 2>/dev/null; sleep 5; kill -s KILL -- -$group 2>/dev/null; exit 0; }; \
+     trap end URG TERM; echo ready; \
+     while kill -s 0 -- -$group 2>/dev/null; do kill -s 0 $app 2>/dev/null || end; sleep 1; done";
+
+/// Starts the group guard for the engine child `pgid` (see the module comment) and waits until it is
+/// ready. Called on the thread that started the child, so both get the parent-death signal when that
+/// thread (or the app) ends. Best effort: if `/bin/sh` cannot start, the engine still has its own
+/// parent-death signal.
+#[cfg(target_os = "linux")]
+fn guard_group(pgid: u32) {
+    use std::os::unix::process::CommandExt;
+    let parent = std::process::id();
+    let mut cmd = Command::new("/bin/sh");
+    cmd.args(["-c", GROUP_GUARD_SCRIPT, "giga-group-guard", &pgid.to_string(), &parent.to_string()])
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .current_dir("/")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let parent = parent as libc::pid_t;
+    // SAFETY: as in `build_command`: only async-signal-safe calls (setsid, prctl, getppid), no
+    // allocation, between fork and exec.
+    unsafe {
+        cmd.pre_exec(move || {
+            if libc::setsid() == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGURG as libc::c_ulong, 0, 0, 0) == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            if libc::getppid() != parent {
+                return Err(std::io::Error::from_raw_os_error(libc::ESRCH));
+            }
+            Ok(())
+        });
+    }
+    let Ok(mut guard) = spawn(&mut cmd) else {
+        return;
+    };
+    if let Some(out) = guard.stdout.take() {
+        let mut line = String::new();
+        let _ = BufReader::new(out).read_line(&mut line); // "ready", or EOF if it failed
+    }
+    std::thread::spawn(move || {
+        let _ = guard.wait();
+    });
+}
+
+#[cfg(not(target_os = "linux"))]
+fn guard_group(_pgid: u32) {}
+
 /// Waits for `child` on its own thread; sets `exited` and records the code when it is reaped.
 fn spawn_waiter(mut child: Child, exited: Arc<Event>, notify: Option<mpsc::Sender<Msg>>) -> Arc<Mutex<Option<i32>>> {
     let code = Arc::new(Mutex::new(None));
@@ -184,6 +250,7 @@ fn spawn_waiter(mut child: Child, exited: Arc<Event>, notify: Option<mpsc::Sende
 /// helper thread. For [`ProcessSlot`] tests and anything that only needs the process to run.
 pub fn spawn_watched(spec: &CommandSpec, cwd: Option<&Path>) -> std::io::Result<RunningChild> {
     let child = spawn(build_command(spec, cwd, true).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))?;
+    guard_group(child.id());
     let exited = Arc::new(Event::new());
     let running = RunningChild { pid: child.id(), exited: exited.clone() };
     spawn_waiter(child, exited, None);
@@ -254,6 +321,7 @@ pub fn run_streaming(
 ) -> std::io::Result<StreamOutcome> {
     let mut child =
         spawn(build_command(cmd, Some(cwd), true).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()))?;
+    guard_group(child.id());
     let started = Instant::now();
     let exited = Arc::new(Event::new());
     let running = RunningChild { pid: child.id(), exited: exited.clone() };
@@ -525,6 +593,106 @@ mod tests {
         std::thread::sleep(Duration::from_millis(300));
         assert!(kill_one(pid, 0), "a detached program was ended with the thread that started it");
         let _ = killpg(pid, libc::SIGKILL);
+    }
+
+    /// True while `pid` exists and is not a zombie.
+    #[cfg(target_os = "linux")]
+    fn alive(pid: u32) -> bool {
+        std::fs::read_to_string(format!("/proc/{pid}/stat"))
+            .is_ok_and(|stat| stat.rsplit_once(')').is_some_and(|(_, rest)| !rest.trim_start().starts_with('Z')))
+    }
+
+    /// A fake worker in `dir` that starts a grandchild `sleep` (its pid in `dir/grandchild`) and does
+    /// not pass SIGTERM on.
+    #[cfg(target_os = "linux")]
+    fn group_worker(dir: &Path) -> CommandSpec {
+        let script = dir.join("worker");
+        {
+            let _write = SPAWN_LOCK.write().unwrap_or_else(|e| e.into_inner());
+            std::fs::write(
+                &script,
+                "#!/bin/sh\n/usr/bin/sleep 60 &\necho $! > \"$1.tmp\"; mv \"$1.tmp\" \"$1\"\nwait\n",
+            )
+            .unwrap();
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        CommandSpec { program: script, args: vec![dir.join("grandchild").into()], env: ChildEnv::default() }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn wait_for_pid(file: &Path) -> u32 {
+        let start = Instant::now();
+        while !file.exists() && start.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        std::fs::read_to_string(file).unwrap().trim().parse().unwrap()
+    }
+
+    /// Asserts that `pid` ends within 10 seconds (and kills it if not, so no test leaves it behind).
+    #[cfg(target_os = "linux")]
+    fn assert_ends(pid: u32, what: &str) {
+        let start = Instant::now();
+        while alive(pid) && start.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let survived = alive(pid);
+        if survived {
+            let _ = kill_one(pid, libc::SIGKILL);
+        }
+        assert!(!survived, "{what}");
+    }
+
+    /// When the thread that started the worker ends, the worker's whole process group ends, not only
+    /// the worker: `npx @playwright/mcp` and what it started must not outlive it.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_whole_group_dies_with_the_thread_that_started_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let spec = group_worker(tmp.path());
+        let pidfile = tmp.path().join("grandchild");
+        let worker = std::thread::spawn(move || {
+            let child = spawn_watched(&spec, None).unwrap();
+            (child, wait_for_pid(&pidfile))
+        });
+        let (child, grandchild) = worker.join().unwrap();
+        assert!(child.exited.wait(Duration::from_secs(5)), "the worker outlived the thread that started it");
+        assert_ends(grandchild, "the worker's grandchild outlived the thread that started the worker");
+    }
+
+    /// The other half of the next test: run as its own process ("the app"), it runs the fake worker
+    /// in `$GIGA_TEST_APP_DIR` and waits to be killed.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "started by app_killed_with_sigkill_takes_the_worker_group_along"]
+    fn fake_app_running_a_worker() {
+        let Some(dir) = std::env::var_os("GIGA_TEST_APP_DIR") else { return };
+        let dir = PathBuf::from(dir);
+        let spec = CommandSpec {
+            program: dir.join("worker"),
+            args: vec![dir.join("grandchild").into()],
+            env: ChildEnv::default(),
+        };
+        let _ = run_streaming(&spec, "", &dir, Duration::from_secs(60), None, None);
+    }
+
+    /// `kill -9` of the app (no cleanup runs) still ends the worker and its whole process group.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn app_killed_with_sigkill_takes_the_worker_group_along() {
+        let tmp = tempfile::tempdir().unwrap();
+        group_worker(tmp.path());
+        let mut app = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "process::tests::fake_app_running_a_worker", "--ignored", "--test-threads=1"])
+            .env("GIGA_TEST_APP_DIR", tmp.path())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let grandchild = wait_for_pid(&tmp.path().join("grandchild"));
+        app.kill().unwrap(); // SIGKILL
+        app.wait().unwrap();
+        assert_ends(grandchild, "the worker's grandchild outlived the app killed with SIGKILL");
     }
 
     #[test]
