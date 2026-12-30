@@ -143,11 +143,7 @@ fn giga_serves(info: &ProcessInfo, root: &Path) -> bool {
     let theirs = given
         .or_else(|| info.env_home.clone())
         .and_then(|dir| absolute(&dir, info.cwd.as_deref()))
-        .or_else(|| {
-            info.cwd
-                .clone()
-                .filter(|cwd| Root::looks_like_root(cwd))
-        })
+        .or_else(|| info.cwd.clone().filter(|cwd| Root::looks_like_root(cwd)))
         .or_else(|| {
             info.exe.as_ref().and_then(|exe| {
                 exe.ancestors()
@@ -376,7 +372,10 @@ mod tests {
             environ_value(raw, HOME_ENV),
             Some(PathBuf::from("/srv/giga"))
         );
-        assert_eq!(environ_value(b"APPLICATION_OPTIMIZER_HOME=\0", HOME_ENV), None);
+        assert_eq!(
+            environ_value(b"APPLICATION_OPTIMIZER_HOME=\0", HOME_ENV),
+            None
+        );
         assert_eq!(environ_value(b"", HOME_ENV), None);
     }
 

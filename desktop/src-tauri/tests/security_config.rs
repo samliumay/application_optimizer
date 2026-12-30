@@ -261,3 +261,78 @@ fn the_launcher_page_puts_text_in_as_text() {
         }
     }
 }
+
+#[test]
+fn the_giga_crates_are_this_repositorys_and_pinned() {
+    let cargo = read("Cargo.toml");
+    let giga: Vec<&str> = cargo.lines().filter(|l| l.starts_with("giga-")).collect();
+    assert_eq!(giga.len(), 3, "{giga:?}");
+    for line in giga {
+        let name = line.split(' ').next().unwrap();
+        // A path inside this repository's rust/ workspace, and the exact workspace version.
+        assert!(
+            line.contains(&format!("path = \"../../rust/crates/{name}\"")),
+            "{line}"
+        );
+        assert!(line.contains("version = \"=0.2.0\""), "{line}");
+        assert!(!line.contains("git ="), "{line}");
+    }
+    // A panic in one request must stay a 500, not end the app (and Auto-Apply) at once.
+    assert!(!cargo.contains("panic ="), "a panic setting in Cargo.toml");
+}
+
+#[test]
+fn the_rust_build_never_shares_the_python_apps_identity() {
+    // The Python-based desktop app is io.github.samliumay.applicationoptimizer, installed as
+    // Application-Optimizer-*.AppImage; its settings, logs and single-instance lock must stay its own.
+    let conf = json("tauri.conf.json");
+    assert_eq!(
+        conf["identifier"],
+        "io.github.samliumay.unemploymentsolvergiga"
+    );
+    assert_eq!(conf["mainBinaryName"], "unemployment-solver-giga");
+    assert_eq!(conf["productName"], "Unemployment Solver Giga");
+    let appimage = json("tauri.appimage.conf.json");
+    assert_eq!(appimage["productName"], "Unemployment-Solver-Giga");
+    let text = read("tauri.conf.json") + &read("tauri.appimage.conf.json");
+    assert!(!text.to_lowercase().contains("applicationoptimizer"));
+    assert!(!text.contains("Application-Optimizer"));
+    // No Python anywhere: the server is built in.
+    assert!(
+        !text.contains("python"),
+        "a python dependency in the bundle"
+    );
+    for module in ["python.rs", "listener.rs", "child_env.rs", "server.rs"] {
+        assert!(
+            !root().join("src").join(module).exists(),
+            "{module} is back"
+        );
+    }
+}
+
+#[test]
+fn the_guard_hook_is_answered_before_anything_else() {
+    let main = read("src/main.rs");
+    let body = main.split("fn main() {").nth(1).unwrap();
+    let guard = body.find("giga_engine::guard::dispatch_from_args").unwrap();
+    for later in ["set_var", "run()"] {
+        assert!(
+            guard < body.find(later).unwrap(),
+            "{later} before the guard"
+        );
+    }
+    // The secret only ever goes to the server as a value, never into the environment.
+    let startup = read("src/startup.rs");
+    assert!(startup.contains("desktop_token: Some(token)"));
+    for file in [
+        "src/startup.rs",
+        "src/state.rs",
+        "src/lib.rs",
+        "src/windows.rs",
+    ] {
+        let whole = read(file);
+        let text = whole.split("#[cfg(test)]").next().unwrap();
+        assert!(!text.contains("TOKEN_ENV"), "{file}");
+        assert!(!text.contains(".env(\""), "{file}");
+    }
+}

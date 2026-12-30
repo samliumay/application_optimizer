@@ -5,7 +5,9 @@ fn main() {
     // `<this binary> agy-guard browser|none` is Antigravity's PreToolUse hook (docs/engines.md). It is
     // answered before anything else: no logging, no single-instance check, no GTK, no window, so the
     // hook is fast and a tool call never brings a running window forward.
-    let args: Vec<String> = std::env::args_os().map(|a| a.to_string_lossy().into_owned()).collect();
+    let args: Vec<String> = std::env::args_os()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
     if let Some(code) = giga_engine::guard::dispatch_from_args(&args) {
         std::process::exit(code);
     }

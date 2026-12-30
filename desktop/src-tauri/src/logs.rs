@@ -29,7 +29,10 @@ pub fn init(path: &Path) {
             .with_writer(Mutex::new(file).and(io::stderr))
             .try_init(),
         Err(e) => {
-            eprintln!("unemployment-solver-giga: no log file {}: {e}", path.display());
+            eprintln!(
+                "unemployment-solver-giga: no log file {}: {e}",
+                path.display()
+            );
             builder.with_writer(io::stderr).try_init()
         }
     };

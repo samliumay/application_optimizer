@@ -46,6 +46,7 @@ tauri-plugin-single-instance = "=2.5.5"
 codegen-units = 1
 lto = true
 opt-level = 3
-# No `panic = "abort"`: the server runs in this process, and a panic in one request must end as a
-# 500 answer (tokio catches it), not take the window and Auto-Apply down with it.
+# Panics unwind (no abort setting): the server runs in this process, and a panic in one
+# request must end as a 500 answer (tokio catches it), not take the window and Auto-Apply
+# down with it.
 strip = true

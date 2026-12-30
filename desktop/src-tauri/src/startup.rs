@@ -264,7 +264,13 @@ mod tests {
         let config = server_config(Root::new("/srv/giga"), listener, token.clone());
         assert_eq!(config.desktop_token.as_deref(), Some(token.as_str()));
         assert_eq!(
-            config.listener.as_ref().unwrap().local_addr().unwrap().port(),
+            config
+                .listener
+                .as_ref()
+                .unwrap()
+                .local_addr()
+                .unwrap()
+                .port(),
             port
         );
         assert_eq!(config.host, "127.0.0.1");
