@@ -1949,7 +1949,6 @@ fn alive(pid: &str) -> bool {
 }
 
 #[test]
-#[ignore = "needs WP3 (ClaudeCodeRunner, ProcessSlot)"]
 fn force_stop_ends_the_real_worker_and_its_whole_process_group() {
     let c = Case::new();
     let mgr = with_fake_claude(&c, "#!/bin/sh\ncat > prompt.txt\nsleep 30 &\necho $! > child.pid\nwait\n");
@@ -1987,7 +1986,6 @@ fn force_stop_ends_the_real_worker_and_its_whole_process_group() {
 }
 
 #[test]
-#[ignore = "needs WP3 (ClaudeCodeRunner, ProcessSlot)"]
 fn a_stop_before_the_real_worker_starts_starts_nothing() {
     let c = Case::new();
     let mgr = with_fake_claude(&c, "#!/bin/sh\ntouch started\n");
