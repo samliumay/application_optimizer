@@ -109,6 +109,19 @@ fn refuse_real_program(program: &Path) {
     assert!(ok, "a test tried to start a real program: {}", program.display());
 }
 
+/// Test builds only: forks hold this for reading, the test kit holds it for writing while it writes
+/// a fake script. Otherwise a child forked during the write inherits the open file until it execs,
+/// and running that script fails with "Text file busy" (ETXTBSY).
+#[cfg(test)]
+pub(crate) static SPAWN_LOCK: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
+/// `cmd.spawn()`, in test builds under [`SPAWN_LOCK`].
+fn spawn(cmd: &mut Command) -> std::io::Result<Child> {
+    #[cfg(test)]
+    let _guard = giga_core::sync::lock_or_recover_read(&SPAWN_LOCK);
+    cmd.spawn()
+}
+
 /// The command with the child environment, the working folder and the start-up steps applied.
 /// `engine`: its own session plus the parent-death signal; otherwise only its own session.
 fn build_command(spec: &CommandSpec, cwd: Option<&Path>, engine: bool) -> Command {
@@ -170,8 +183,7 @@ fn spawn_waiter(mut child: Child, exited: Arc<Event>, notify: Option<mpsc::Sende
 /// Starts an engine child (own session, parent-death signal) without pipes and waits for it on a
 /// helper thread. For [`ProcessSlot`] tests and anything that only needs the process to run.
 pub fn spawn_watched(spec: &CommandSpec, cwd: Option<&Path>) -> std::io::Result<RunningChild> {
-    let child =
-        build_command(spec, cwd, true).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+    let child = spawn(build_command(spec, cwd, true).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))?;
     let exited = Arc::new(Event::new());
     let running = RunningChild { pid: child.id(), exited: exited.clone() };
     spawn_waiter(child, exited, None);
@@ -182,7 +194,7 @@ pub fn spawn_watched(spec: &CommandSpec, cwd: Option<&Path>) -> std::io::Result<
 /// the login browser and `notify-send`. A helper thread reaps the process when it ends. Returns the pid.
 pub fn spawn_detached(spec: &CommandSpec) -> std::io::Result<u32> {
     let mut child =
-        build_command(spec, None, false).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+        spawn(build_command(spec, None, false).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))?;
     let pid = child.id();
     std::thread::spawn(move || {
         let _ = child.wait();
@@ -240,11 +252,8 @@ pub fn run_streaming(
     mut on_line: Option<&mut (dyn FnMut(&str) -> bool + Send)>,
     on_start: Option<&dyn Fn(RunningChild)>,
 ) -> std::io::Result<StreamOutcome> {
-    let mut child = build_command(cmd, Some(cwd), true)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()?;
+    let mut child =
+        spawn(build_command(cmd, Some(cwd), true).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()))?;
     let started = Instant::now();
     let exited = Arc::new(Event::new());
     let running = RunningChild { pid: child.id(), exited: exited.clone() };

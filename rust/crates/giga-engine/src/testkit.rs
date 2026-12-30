@@ -154,6 +154,8 @@ impl Kit {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).expect("folder");
         }
+        // No fork while the file is open for writing (see process::SPAWN_LOCK).
+        let _guard = giga_core::sync::lock_or_recover_write(&crate::process::SPAWN_LOCK);
         std::fs::write(path, script).expect("script");
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
         path.to_path_buf()

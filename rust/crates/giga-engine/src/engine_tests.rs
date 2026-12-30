@@ -935,13 +935,17 @@ fn guard_command_line_survives_the_shell() {
     let guard = GuardCommand { program, args: vec!["agy-guard".into()] };
     let line = guard.command_line(true);
     assert!(line.starts_with('\'') && line.ends_with(" agy-guard browser"), "{line}");
-    let status = std::process::Command::new("/bin/sh")
-        .arg("-c")
-        .arg(&line)
-        .env_clear()
-        .env("FAKE_LOG", &kit.log)
-        .status()
-        .unwrap();
+    let mut child = {
+        let _guard = giga_core::sync::lock_or_recover_read(&crate::process::SPAWN_LOCK);
+        std::process::Command::new("/bin/sh")
+            .arg("-c")
+            .arg(&line)
+            .env_clear()
+            .env("FAKE_LOG", &kit.log)
+            .spawn()
+            .unwrap()
+    };
+    let status = child.wait().unwrap();
     assert!(status.success());
     assert_eq!(std::fs::read_to_string(kit.log.join("args")).unwrap(), "agy-guard\nbrowser\n");
 }
