@@ -4,11 +4,16 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
-use serde_json::Value;
+use regex::Regex;
+use serde_json::{Map, Value, json};
 
 use giga_core::Result;
+use giga_core::jsonfile::atomic_write_json;
+use giga_core::pyjson::{py_str, str_or_empty, truthy};
 
+use crate::process::{CommandSpec, run_capture};
 use crate::toolbox::Toolbox;
 
 pub use crate::guard::{BLOCKED_PLAYWRIGHT_TOOLS, PLAYWRIGHT_SERVER};
@@ -45,34 +50,82 @@ impl GuardCommand {
 
     /// The shell command line for hooks.json: each part quoted like Python's `shlex.quote`.
     pub fn command_line(&self, browser: bool) -> String {
-        let _ = browser;
-        todo!("WP3: ' '.join(shlex.quote(part) for part in (program, *args, 'browser' | 'none'))")
+        let program = self.program.to_string_lossy();
+        std::iter::once(program.as_ref())
+            .chain(self.args.iter().map(String::as_str))
+            .chain(std::iter::once(if browser { "browser" } else { "none" }))
+            .map(shlex_quote)
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
-/// Python's `shlex.quote`.
+/// Python's `shlex.quote`: as it is when only `[A-Za-z0-9_@%+=:,./-]` (ASCII), else in single
+/// quotes with each `'` written as `'"'"'`; `''` for the empty string.
 pub fn shlex_quote(part: &str) -> String {
-    let _ = part;
-    todo!("WP3: shlex.quote")
+    if part.is_empty() {
+        return "''".to_string();
+    }
+    let safe = part.chars().all(|c| c.is_ascii_alphanumeric() || "_@%+=:,./-".contains(c));
+    if safe { part.to_string() } else { format!("'{}'", part.replace('\'', "'\"'\"'")) }
+}
+
+/// `[\w.-]+` as a whole string (Python's `re.fullmatch`, Unicode `\w`).
+fn is_server_name(name: &str) -> bool {
+    static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"^[\w.-]+$").unwrap_or_else(|_| unreachable!("a valid pattern"))).is_match(name)
 }
 
 /// Names of the user's global Antigravity MCP servers (`~/.gemini/config/mcp_config.json`; only the
 /// names are read), sorted, without `playwright` and without names outside `[\w.-]+`.
 pub fn global_mcp_servers(home: &Path) -> Vec<String> {
-    let _ = home;
-    todo!("WP3: engine._global_mcp_servers")
+    let path = home.join(".gemini").join("config").join("mcp_config.json");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Vec::new();
+    };
+    let Ok(Value::Object(top)) = serde_json::from_str::<Value>(&text) else {
+        return Vec::new();
+    };
+    let Some(Value::Object(servers)) = top.get("mcpServers") else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> =
+        servers.keys().filter(|n| is_server_name(n) && n.as_str() != PLAYWRIGHT_SERVER).cloned().collect();
+    names.sort();
+    names
 }
 
 /// `agy_settings(browser)`: session-only settings (`--settings`); deny rules win over every allow rule.
 pub fn agy_settings(home: &Path, browser: bool) -> Value {
-    let _ = (home, browser);
-    todo!("WP3: engine.agy_settings")
+    let mut deny: Vec<String> =
+        ["command(*)", "read_file(*)", "write_file(*)", "read_url(*)"].iter().map(|s| s.to_string()).collect();
+    let allow: Vec<String> = if browser {
+        // Playwright's browser_navigate is checked against execute_url, so pages may be opened.
+        // Antigravity's own browser tools would pass that rule too; the guard hook blocks them.
+        deny.extend(BLOCKED_PLAYWRIGHT_TOOLS.iter().map(|tool| format!("mcp({PLAYWRIGHT_SERVER}/{tool})")));
+        deny.extend(global_mcp_servers(home).iter().map(|name| format!("mcp({name}/*)")));
+        vec![format!("mcp({PLAYWRIGHT_SERVER}/*)"), "execute_url(*)".to_string()]
+    } else {
+        deny.extend(["execute_url(*)".to_string(), "mcp(*)".to_string()]);
+        Vec::new()
+    };
+    json!({
+        // Default mode: nothing is approved without a rule, and headless runs deny the rest.
+        "agentMode": "",
+        "toolPermission": "request-review",
+        "enableTerminalSandbox": true,
+        "allowNonWorkspaceAccess": false,
+        "permissions": {"allow": allow, "ask": [], "deny": deny},
+    })
 }
 
 /// `guard_hooks(browser)`: the `.agents/hooks.json` content that runs the guard before every tool call.
 pub fn guard_hooks(guard: &GuardCommand, browser: bool) -> Value {
-    let _ = (guard, browser);
-    todo!("WP3: engine.guard_hooks")
+    json!({
+        HOOK_NAME: {
+            "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": guard.command_line(browser), "timeout": 15}]}]
+        }
+    })
 }
 
 /// `write_agy_workspace(workspace, browser_mcp)`: write `.agents/` (hooks.json, mcp_config.json when
@@ -83,28 +136,50 @@ pub fn write_agy_workspace(
     guard: &GuardCommand,
     home: &Path,
 ) -> Result<PathBuf> {
-    let _ = (workspace, browser_mcp, guard, home);
-    todo!("WP3: engine.write_agy_workspace")
+    let agents = workspace.join(AGENTS_DIR);
+    std::fs::create_dir_all(&agents)?;
+    let browser = browser_mcp.is_some();
+    atomic_write_json(&agents.join("hooks.json"), &guard_hooks(guard, browser))?;
+    let mcp_path = agents.join("mcp_config.json");
+    match browser_mcp {
+        Some(server) => atomic_write_json(&mcp_path, &json!({"mcpServers": {PLAYWRIGHT_SERVER: server}}))?,
+        None => {
+            if mcp_path.exists() {
+                std::fs::remove_file(&mcp_path)?;
+            }
+        }
+    }
+    let settings_path = agents.join("agy_settings.json");
+    atomic_write_json(&settings_path, &agy_settings(home, browser))?;
+    Ok(settings_path)
 }
 
 /// `remove_agy_workspace(workspace)`: delete `.agents/` (errors ignored).
 pub fn remove_agy_workspace(workspace: &Path) {
-    let _ = workspace;
-    todo!("WP3: engine.remove_agy_workspace")
+    let _ = std::fs::remove_dir_all(workspace.join(AGENTS_DIR));
 }
 
 /// `agy_command(agy_bin, model, settings_path, timeout)`: headless agy reading one stream-json prompt
 /// from stdin: `--input-format stream-json --output-format stream-json --model M --sandbox
 /// --disable-slash-commands --settings S --print-timeout <max(1, timeout)>s`.
 pub fn agy_command(agy_bin: &Path, model: &str, settings_path: &Path, timeout_secs: i64) -> Vec<OsString> {
-    let _ = (agy_bin, model, settings_path, timeout_secs);
-    todo!("WP3: engine.agy_command")
+    let mut cmd: Vec<OsString> = vec![agy_bin.into()];
+    for arg in ["--input-format", "stream-json", "--output-format", "stream-json", "--model", model, "--sandbox"] {
+        cmd.push(arg.into());
+    }
+    cmd.push("--disable-slash-commands".into());
+    cmd.push("--settings".into());
+    cmd.push(settings_path.into());
+    cmd.push("--print-timeout".into());
+    cmd.push(format!("{}s", timeout_secs.max(1)).into());
+    cmd
 }
 
 /// `agy_stdin(prompt)`: `{"event": "user", "message": {"content": prompt}}` + newline (Python JSON).
 pub fn agy_stdin(prompt: &str) -> String {
-    let _ = prompt;
-    todo!("WP3: engine.agy_stdin")
+    let event = json!({"event": "user", "message": {"content": prompt}});
+    // Serialising a tree of strings cannot fail.
+    giga_core::pyjson::to_string(&event).unwrap_or_default() + "\n"
 }
 
 /// What one agy run reported (`AgyResult`).
@@ -127,23 +202,184 @@ impl AgyResult {
 /// `tool_allowed(name, params, browser)`: only `call_mcp_tool` on the playwright server, not a blocked
 /// tool, and only in a browser session.
 pub fn tool_allowed(name: &str, params: Option<&Value>, browser: bool) -> bool {
-    let _ = (name, params, browser);
-    todo!("WP3: engine.tool_allowed")
+    let Some(Value::Object(params)) = params else {
+        return false;
+    };
+    if !browser || name != "call_mcp_tool" {
+        return false;
+    }
+    let tool = str_or_empty(params.get("ToolName"));
+    params.get("ServerName") == Some(&json!(PLAYWRIGHT_SERVER))
+        && !tool.is_empty()
+        && !BLOCKED_PLAYWRIGHT_TOOLS.contains(&tool.as_str())
 }
 
 /// `tool_violation(event, browser)`: a tool step that finished although it is not allowed, as a short
 /// description (`"run_command"`, `"call_mcp_tool planning/get_today"`), else "". Steps with an
 /// `error` in their tool info were denied, so they are not violations.
 pub fn tool_violation(event: &Value, browser: bool) -> String {
-    let _ = (event, browser);
-    todo!("WP3: engine.tool_violation")
+    let step = if event.get("event") == Some(&json!("step_update")) { event.get("step_update") } else { None };
+    let Some(Value::Object(step)) = step else {
+        return String::new();
+    };
+    if step.get("step_type") != Some(&json!("tool")) || step.get("state") != Some(&json!("DONE")) {
+        return String::new();
+    }
+    let empty = Map::new();
+    let info = match step.get("tool_info") {
+        Some(Value::Object(info)) => info,
+        _ => &empty,
+    };
+    let name = match step.get("tool_name") {
+        Some(v) if truthy(v) => py_str(v),
+        _ => str_or_empty(info.get("name")),
+    };
+    let params = info.get("parameters");
+    if tool_allowed(&name, params, browser) || info.get("error").is_some_and(truthy) {
+        return String::new();
+    }
+    let mut target = String::new();
+    if let Some(Value::Object(p)) = params
+        && name == "call_mcp_tool"
+    {
+        let part = |key: &str| p.get(key).map(py_str).unwrap_or_else(|| "None".to_string());
+        target = format!(" {}/{}", part("ServerName"), part("ToolName"));
+    }
+    format!("{name}{target}")
+}
+
+/// Python's `str.splitlines()` (every line boundary Python knows, `\r\n` as one).
+pub(crate) fn py_splitlines(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        let boundary =
+            matches!(c, '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}');
+        if boundary {
+            lines.push(&text[start..i]);
+            let mut next = i + c.len_utf8();
+            if c == '\r'
+                && let Some(&(j, '\n')) = chars.peek()
+            {
+                chars.next();
+                next = j + 1;
+            }
+            start = next;
+        }
+    }
+    if start < text.len() {
+        lines.push(&text[start..]);
+    }
+    lines
 }
 
 /// `parse_agy_output(stdout, browser)`: the final response (or the joined text deltas), status, error,
 /// conversation id and violations. Accepts `--output-format json` too.
 pub fn parse_agy_output(stdout: &str, browser: bool) -> AgyResult {
-    let _ = (stdout, browser);
-    todo!("WP3: engine.parse_agy_output")
+    let mut res = AgyResult::default();
+    let mut deltas: Vec<String> = Vec::new();
+    for line in py_splitlines(stdout) {
+        let line = giga_core::text::py_strip(line);
+        if !line.starts_with('{') {
+            continue;
+        }
+        let Some(Value::Object(mut event)) = py_json_loads(line) else {
+            continue;
+        };
+        if !event.contains_key("event") && event.contains_key("status") {
+            // --output-format json
+            let mut wrapped = Map::new();
+            wrapped.insert("event".into(), json!("result"));
+            wrapped.insert("result".into(), Value::Object(event));
+            event = wrapped;
+        }
+        let kind = event.get("event").and_then(Value::as_str).unwrap_or_default().to_string();
+        if event.get("event").is_some_and(|v| !v.is_string()) {
+            continue;
+        }
+        match kind.as_str() {
+            "init" => {
+                if let Some(id) = event.get("conversation_id").filter(|v| truthy(v)) {
+                    res.conversation_id = py_str(id);
+                }
+            }
+            "step_update" => {
+                let Some(Value::Object(step)) = event.get("step_update") else {
+                    continue;
+                };
+                if step.get("step_type") == Some(&json!("agent_response"))
+                    && let Some(Value::String(delta)) = step.get("text_delta")
+                {
+                    deltas.push(delta.clone());
+                }
+                let bad = tool_violation(&Value::Object(event.clone()), browser);
+                if !bad.is_empty() {
+                    res.violations.push(bad);
+                }
+            }
+            "result" => {
+                let Some(Value::Object(result)) = event.get("result") else {
+                    continue;
+                };
+                res.status = str_or_empty(result.get("status"));
+                res.error = str_or_empty(result.get("error"));
+                if let Some(id) = result.get("conversation_id").filter(|v| truthy(v)) {
+                    res.conversation_id = py_str(id);
+                }
+                res.text = str_or_empty(result.get("response"));
+            }
+            _ => {}
+        }
+    }
+    if res.text.is_empty() && !deltas.is_empty() {
+        res.text = deltas.concat();
+    }
+    res
+}
+
+/// Python's `json.loads(line)`: like serde_json, but also accepts the bare `NaN`, `Infinity` and
+/// `-Infinity` Python allows (read as `null` here, which no check looks at). Without this an event
+/// carrying such a number would be skipped by the tripwire, while the Python app would read it.
+pub(crate) fn py_json_loads(line: &str) -> Option<Value> {
+    if let Ok(value) = serde_json::from_str::<Value>(line) {
+        return Some(value);
+    }
+    if !(line.contains("NaN") || line.contains("Infinity")) {
+        return None;
+    }
+    let mut out = String::with_capacity(line.len());
+    let (mut in_string, mut escaped) = (false, false);
+    let mut rest = line;
+    while let Some(c) = rest.chars().next() {
+        if in_string {
+            out.push(c);
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_string = false;
+            }
+            rest = &rest[c.len_utf8()..];
+            continue;
+        }
+        if c == '"' {
+            in_string = true;
+        }
+        let token = ["-Infinity", "Infinity", "NaN"].into_iter().find(|t| rest.starts_with(t));
+        match token {
+            Some(t) => {
+                out.push_str("null");
+                rest = &rest[t.len()..];
+            }
+            None => {
+                out.push(c);
+                rest = &rest[c.len_utf8()..];
+            }
+        }
+    }
+    serde_json::from_str::<Value>(&out).ok()
 }
 
 /// `tripwire(violations, browser)`: the third layer. Fed every stdout line; returns true (stop now)
@@ -161,21 +397,54 @@ impl Tripwire {
 
     /// One stdout line. True: kill the process group now.
     pub fn watch(&mut self, line: &str) -> bool {
-        let _ = line;
-        todo!("WP3: engine.tripwire.watch")
+        let Some(event) = py_json_loads(line) else {
+            return false;
+        };
+        if !event.is_object() {
+            return false;
+        }
+        let bad = tool_violation(&event, self.browser);
+        if bad.is_empty() {
+            return false;
+        }
+        self.violations.push(bad);
+        true
     }
+}
+
+/// `[0-9a-fA-F-]{8,64}` as a whole string.
+fn is_conversation_id(id: &str) -> bool {
+    (8..=64).contains(&id.len()) && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
 }
 
 /// `forget_conversation(agy_bin, conversation_id, cfg)`: `agy conversations clean --yes <id>` (60 s,
 /// stdin/out/err null) unless `agy_keep_conversations` is set or the id is not `[0-9a-fA-F-]{8,64}`.
 pub fn forget_conversation(tools: &Toolbox, agy_bin: &Path, conversation_id: &str, keep: bool) {
-    let _ = (tools, agy_bin, conversation_id, keep);
-    todo!("WP3: engine.forget_conversation")
+    if conversation_id.is_empty() || keep || !is_conversation_id(conversation_id) {
+        return;
+    }
+    let spec = CommandSpec::from_argv(
+        vec![agy_bin.into(), "conversations".into(), "clean".into(), "--yes".into(), conversation_id.into()],
+        tools.env.clone(),
+    );
+    let _ = run_capture(&spec, Duration::from_secs(60));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A forbidden tool in an event that only Python's JSON reader accepts still trips the wire.
+    #[test]
+    fn python_json_numbers_do_not_hide_a_tool() {
+        let line = r#"{"event": "step_update", "step_update": {"step_type": "tool", "state": "DONE", "tool_name": "run_command", "tool_info": {"parameters": {"x": NaN, "y": -Infinity, "s": "NaN \" Infinity"}}}}"#;
+        let mut wire = Tripwire::new(true);
+        assert!(wire.watch(line));
+        assert_eq!(wire.violations, ["run_command"]);
+        assert_eq!(parse_agy_output(line, true).violations, ["run_command"]);
+        assert_eq!(py_json_loads(r#"{"s": "NaN"}"#), Some(json!({"s": "NaN"})));
+        assert_eq!(py_json_loads("NaNx"), None);
+    }
 
     /// golden/prompts.json "agy_browser_preamble" (generated from core/engine.py).
     #[test]

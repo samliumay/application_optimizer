@@ -30,3 +30,8 @@ pub mod toolbox;
 
 pub use names::{AiEngine, normalize};
 pub use toolbox::Toolbox;
+
+#[cfg(test)]
+mod engine_tests;
+#[cfg(test)]
+mod testkit;
