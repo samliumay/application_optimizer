@@ -218,31 +218,48 @@ fn compact(value: &Value) -> String {
     pyjson::to_string(value).unwrap_or_default()
 }
 
-/// Python's `Path(path).resolve()` (not strict): absolute, symlinks of the part that exists
-/// resolved, the rest appended with `.` and `..` applied.
+/// Python's `Path(path).resolve()` (not strict, `os.path.realpath`): absolute, then component by
+/// component: `..` goes up, and every component that is a symbolic link is replaced by its target,
+/// also after a part that does not exist (`cv/missing/../link/x` follows `link`), so `..` cannot be
+/// used to step past the symlink check of the routes that serve files.
 pub fn py_resolve(path: &Path) -> PathBuf {
     let absolute = if path.is_absolute() {
         path.to_path_buf()
     } else {
         std::env::current_dir().map(|d| d.join(path)).unwrap_or_else(|_| path.to_path_buf())
     };
-    let components: Vec<Component<'_>> = absolute.components().collect();
-    for keep in (1..=components.len()).rev() {
-        let prefix: PathBuf = components[..keep].iter().collect();
-        if let Ok(mut base) = std::fs::canonicalize(&prefix) {
-            for c in &components[keep..] {
-                match c {
-                    Component::ParentDir => {
-                        base.pop();
-                    }
-                    Component::CurDir => {}
-                    other => base.push(other.as_os_str()),
+    resolve_from(PathBuf::new(), &absolute, 0)
+}
+
+/// How many links one resolution follows before it gives up (a loop), like the kernel's 40.
+const MAX_LINKS: usize = 40;
+
+fn resolve_from(mut base: PathBuf, rest: &Path, links: usize) -> PathBuf {
+    for c in rest.components() {
+        match c {
+            Component::Prefix(_) | Component::RootDir => base.push(c.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                base.pop();
+            }
+            Component::Normal(name) => {
+                base.push(name);
+                let is_link = std::fs::symlink_metadata(&base).is_ok_and(|m| m.file_type().is_symlink());
+                if !is_link || links >= MAX_LINKS {
+                    continue;
+                }
+                if let Ok(real) = std::fs::canonicalize(&base) {
+                    base = real;
+                } else if let Ok(target) = std::fs::read_link(&base) {
+                    // A link to something that does not exist: follow its text, as realpath does.
+                    base.pop();
+                    let start = if target.is_absolute() { PathBuf::new() } else { base.clone() };
+                    base = resolve_from(start, &target, links + 1);
                 }
             }
-            return base;
         }
     }
-    absolute
+    base
 }
 
 /// `_mode_rules(mode, shot_dir)`: what to do at the final screen (anything but `auto_submit` is
@@ -652,4 +669,51 @@ End your response with EXACTLY this block (valid JSON inside the markers):
 "#,
     );
     out
+}
+
+#[cfg(test)]
+mod resolve_tests {
+    use super::py_resolve;
+    use std::path::{Path, PathBuf};
+
+    /// `os.path.realpath` (Python's `Path.resolve()`), when python3 is installed; it runs isolated
+    /// (`-I`) and only reads the temporary folder.
+    fn python_realpath(path: &Path) -> Option<PathBuf> {
+        let out = std::process::Command::new("python3")
+            .args(["-I", "-c", "import os,sys; print(os.path.realpath(sys.argv[1]), end='')"])
+            .arg(path)
+            .env_clear()
+            .output()
+            .ok()?;
+        out.status.success().then(|| PathBuf::from(String::from_utf8_lossy(&out.stdout).into_owned()))
+    }
+
+    /// Links are followed wherever they are, also after a missing part and `..`; dangling links and
+    /// loops do not hang.
+    #[test]
+    fn like_realpath() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let outside = root.join("outside");
+        std::fs::create_dir_all(root.join("cvs")).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("cvs/link")).unwrap();
+        std::os::unix::fs::symlink("nowhere/x", root.join("cvs/dangling")).unwrap();
+        std::os::unix::fs::symlink("loop", root.join("cvs/loop")).unwrap();
+        let cases = [
+            ("cvs/link/a.pdf", outside.join("a.pdf")),
+            ("cvs/missing/../link/a.pdf", outside.join("a.pdf")),
+            ("cvs/./link/../b.pdf", root.join("b.pdf")),
+            ("cvs/dangling", root.join("cvs/nowhere/x")),
+            ("cvs/missing/x/../../a.pdf", root.join("cvs/a.pdf")),
+        ];
+        for (rel, want) in &cases {
+            let path = root.join(rel);
+            assert_eq!(&py_resolve(&path), want, "{rel}");
+            if let Some(python) = python_realpath(&path) {
+                assert_eq!(&python, want, "python3 disagrees on {rel}");
+            }
+        }
+        let _ = py_resolve(&root.join("cvs/loop/x")); // ends
+    }
 }
