@@ -43,7 +43,16 @@ impl Toolbox {
 
     /// `find_binary(engine)`: the engine's command on PATH, else the first executable fallback.
     pub fn find_engine(&self, engine: AiEngine) -> Option<PathBuf> {
-        let _ = engine;
-        todo!("WP3: engine.find_binary")
+        if let Some(found) = self.which(engine.command()) {
+            return Some(found);
+        }
+        let fallbacks = match engine {
+            AiEngine::Claude => &self.claude_fallbacks,
+            AiEngine::Antigravity => &self.agy_fallbacks,
+        };
+        fallbacks
+            .iter()
+            .map(|cand| self.env.expand_user(cand))
+            .find(|path| giga_core::childenv::is_executable(path))
     }
 }
