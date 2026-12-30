@@ -538,6 +538,7 @@ dependencies = [
  "sha1",
  "tempfile",
  "tracing",
+ "unicode-normalization",
  "ureq",
 ]
 

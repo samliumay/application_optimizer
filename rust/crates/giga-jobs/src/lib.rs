@@ -11,5 +11,7 @@ pub mod discovery;
 pub mod harvester;
 pub mod playbooks;
 pub mod profile_sync;
+pub mod pyre;
+mod pyurl_shim;
 pub mod scorer;
 pub mod setup;
