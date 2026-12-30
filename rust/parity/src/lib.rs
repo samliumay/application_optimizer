@@ -39,6 +39,9 @@ pub fn repo_dir() -> PathBuf {
 /// A fake PDF: the app only checks that a CV starts with `%PDF-`.
 pub const FAKE_PDF: &[u8] = b"%PDF-1.4\n% fake CV for the parity fixture, not a real document\n%%EOF\n";
 
+/// A fake screenshot (the server only looks at the extension).
+pub const FAKE_PNG: &[u8] = b"\x89PNG\r\n\x1a\n fake screenshot for the parity fixture";
+
 /// How to run the harness.
 #[derive(Debug, Clone, Default)]
 pub struct Options {
@@ -240,6 +243,68 @@ pub fn cases(sandboxed: bool) -> Vec<Case> {
         ),
         get("profile_after_save", "/api/profile", Exact),
         post("harvest_no_sources", "/api/harvest", json!({"mode": "all", "min_score": 38}), Exact),
+        // Added with the Rust server (WP5): the rest of what the routes do without the browser or AI.
+        get(
+            "cv_uploaded_turkish_name",
+            "/api/cv/view?path={ROOT}/data/cvs/%C3%96zge%C3%A7mi%C5%9F_%C4%B1%C4%9F.pdf",
+            Bytes,
+        ),
+        get("cv_master_by_tilde_less_path", "/api/cv/view?path={ROOT}/data/cvs/./Fixture_CV.pdf", Bytes),
+        get("cv_not_a_pdf", "/api/cv/view?path={ROOT}/data/cvs/notes.txt", Exact),
+        get("screenshot_ok", "/api/auto/screenshot?path=run_1/shot.png", Bytes),
+        get("screenshot_absolute", "/api/auto/screenshot?path={ROOT}/data/screenshots/run_1/shot.png", Bytes),
+        get("screenshot_wrong_type", "/api/auto/screenshot?path=run_1/notes.txt", Exact),
+        get("screenshot_missing_file", "/api/auto/screenshot?path=run_1/nope.png", Exact),
+        get("job_last_segment_only", "/api/jobs/abc/1", Exact),
+        get("job_query_ignored", "/api/jobs/2?x=1", Exact),
+        get("jobs_skipped", "/api/jobs?status=skipped", Exact),
+        get("jobs_search_plus", "/api/jobs?search=security+engineer&status=all", Exact),
+        get("jobs_limit_bad", "/api/jobs?limit=1.5", Exact),
+        get("runs_limit_zero", "/api/auto/runs?limit=0&status=+FAILED+", Exact),
+        get("runs_limit_huge", "/api/auto/runs?limit=9999", Exact),
+        Case { method: "HEAD", ..get("head_501", "/api/stats", Status) },
+        Case { headers: vec![("Host", "localhost".into())], ..get("host_localhost", "/api/stats", Exact) },
+        Case {
+            headers: vec![("Host", "LOCALHOST:1".into()), ("Origin", "http://localhost:1".into())],
+            ..get("origin_same", "/api/stats", Exact)
+        },
+        Case {
+            headers: vec![("Content-Length", "17000000".into())],
+            body: None,
+            ..post("body_too_large", "/api/jobs/manual", json!({}), Exact)
+        },
+        raw_post("empty_body_is_an_object", "/api/auto/stop-queue", "   ", Exact),
+        post("manual_company_not_text", "/api/jobs/manual", json!({"company": 5, "title": "b"}), Exact),
+        post(
+            "manual_global",
+            "/api/jobs/manual",
+            json!({"company": "Acme", "title": "Platform Engineer", "region": "EU", "location": "Remote"}),
+            Exact,
+        ),
+        post("update_applied", "/api/jobs/3/update", json!({"status": "applied"}), Exact),
+        post("update_applied_again", "/api/jobs/3/update", json!({"status": "applied", "interview_at": ""}), Exact),
+        post("update_notes_only", "/api/jobs/4/update", json!({"notes": "ğüşiöç"}), Exact),
+        post("draft_unknown_job", "/api/jobs/999/draft", json!({}), Exact),
+        post("harvest_region_key", "/api/harvest", json!({"region": "NATO", "min_score": "40"}), Exact),
+        post("harvest_bad_min_score", "/api/harvest", json!({"min_score": "x"}), Exact),
+        post("harvest_null_min_score", "/api/harvest", json!({"min_score": null}), Exact),
+        post("login_browser_bad_urls", "/api/auto/login-browser", json!({"urls": "https://a.example"}), Exact),
+        post("autopilot_no_change", "/api/auto/autopilot", json!({}), Exact),
+        post("autopilot_null_settings", "/api/auto/autopilot", json!({"settings": null, "enabled": "yes"}), Exact),
+        post("apply_one_float_id", "/api/auto/apply-one", json!({"job_id": 999.7}), Exact),
+        post("apply_one_null_id", "/api/auto/apply-one", json!({"job_id": null}), Exact),
+        post("resume_string_id", "/api/auto/resume", json!({"run_id": " 999 ", "action": "skip"}), Exact),
+        post("read_cv_empty", "/api/profile/read-cv", json!({}), Exact),
+        post("cv_upload_empty", "/api/profile/cv", json!({}), Exact),
+        post("career_page_remove_missing_url", "/api/career-pages/remove", json!({}), Exact),
+        post("career_page_read_empty", "/api/career-pages/read", json!({}), Exact),
+        post("site_check_empty", "/api/profile/sites/check", json!({}), Exact),
+        post("engine_broken_model_type", "/api/settings/engine", json!({"ai_engine": "claude", "agy_model": 5}), Exact),
+        post("unknown_post", "/api/nope", json!({}), Exact),
+        get("summary_at_the_end", "/api/summary", Exact),
+        get("applications_at_the_end", "/api/applications", Exact),
+        get("human_at_the_end", "/api/human", Exact),
+        get("export_at_the_end", "/api/export.csv", Bytes),
         get("stats_at_the_end", "/api/stats", Exact),
     ];
     if sandboxed {
@@ -265,9 +330,14 @@ pub fn prepare_root(root: &Path, with_python: bool) -> Result<()> {
     copy_tree(&fixture.join("data"), &root.join("data"), Some(root))?;
     std::fs::create_dir_all(root.join("data/cvs"))?;
     std::fs::write(root.join("data/cvs/Fixture_CV.pdf"), FAKE_PDF)?;
+    std::fs::write(root.join("data/cvs/notes.txt"), "not a CV\n")?;
+    let shots = root.join("data/screenshots/run_1");
+    std::fs::create_dir_all(&shots)?;
+    std::fs::write(shots.join("shot.png"), FAKE_PNG)?;
+    std::fs::write(shots.join("notes.txt"), "not a picture\n")?;
     if with_python {
         let repo = repo_dir();
-        for file in ["app.py", "desktop_auth.py"] {
+        for file in ["app.py", "cli.py", "desktop_auth.py"] {
             std::fs::copy(repo.join(file), root.join(file)).with_context(|| format!("copy {file}"))?;
         }
         for dir in ["core", "static", "assets"] {
@@ -420,7 +490,9 @@ pub fn send(
     for (k, v) in headers {
         head.push_str(&format!("{k}: {v}\r\n"));
     }
-    if let Some(b) = body {
+    if let Some(b) = body
+        && !headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("content-length"))
+    {
         head.push_str(&format!("Content-Type: application/json\r\nContent-Length: {}\r\n", b.len()));
     }
     head.push_str("\r\n");
@@ -663,5 +735,49 @@ pub fn run(options: &Options) -> Result<Report> {
     if let Some(s) = rs_server {
         s.stop();
     }
+
+    // The command line: `python3 cli.py ...` and `giga ...` on the same two folders, after the routes.
+    if python.is_some() && !options.python_only {
+        match find_giga() {
+            Some(giga) => {
+                for args in CLI_CASES {
+                    let py = run_cli(Command::new(python.as_deref().unwrap_or(Path::new("python3"))).current_dir(&py_root).args(["-E", "-s", "cli.py"]), args, &env, &py_root)?;
+                    let rs = run_cli(Command::new(&giga).arg("--root").arg(&rs_root), args, &env, &rs_root)?;
+                    report.results.push(CaseResult { name: args.join(" ").leak(), python: Some(py), rust: Some(rs) });
+                }
+            }
+            None => report.notes.push("the giga binary was not found next to the harness: the CLI cases are skipped (cargo build -p giga-cli)".into()),
+        }
+    }
     Ok(report)
+}
+
+/// The CLI cases, in order: none starts the browser, an AI engine or a network request (the fixture
+/// has no job sources).
+pub const CLI_CASES: &[&[&str]] = &[
+    &["cli", "runs"],
+    &["cli", "runs", "--status", "paused", "--limit", "5"],
+    &["cli", "runs", "--status", "Bogus"],
+    &["cli", "runs", "--status", "applied"],
+    &["cli", "runs", "--limit", "1"],
+    &["cli", "top"],
+    &["cli", "top", "--region", "TR", "--limit", "3"],
+    &["cli", "top", "--track", "cyber"],
+    &["cli", "export"],
+    &["cli", "harvest", "--mode", "TR"],
+];
+
+/// The `giga` binary built next to this program (`target/debug/giga`).
+fn find_giga() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    exe.ancestors().skip(1).take(2).map(|d| d.join("giga")).find(|p| p.is_file())
+}
+
+/// Runs one CLI case (`args[0]` is only the label) and returns its exit code and output, with the
+/// folder masked.
+fn run_cli(cmd: &mut Command, args: &[&str], env: &[(String, String)], root: &Path) -> Result<Value> {
+    let out = cmd.env_clear().envs(env.iter().cloned()).args(&args[1..]).stdin(Stdio::null()).output()?;
+    let root_text = root.display().to_string();
+    let text = |b: &[u8]| String::from_utf8_lossy(b).replace(&root_text, "{ROOT}");
+    Ok(json!({"code": out.status.code(), "stdout": text(&out.stdout), "stderr": text(&out.stderr)}))
 }

@@ -9,7 +9,7 @@
 # job site, the AI engines' servers, or a browser you have open (the CDP probe on port 9333).
 set -eu
 cd "$(dirname "$0")/.."
-cargo build -q -p giga-parity
+cargo build -q -p giga-parity -p giga-cli
 BIN=target/debug/giga-parity
 if unshare -rn true 2>/dev/null; then
   exec unshare -rn sh -c 'ip link set lo up 2>/dev/null || true; GIGA_PARITY_SANDBOXED=1 exec "$0" "$@"' "$BIN" "$@"
