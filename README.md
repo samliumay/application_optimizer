@@ -55,7 +55,7 @@ A window instead of a browser tab: the server runs inside the app on a private p
 
 ```bash
 cd desktop && npm ci && npm run build:appimage
-scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Unemployment-Solver-Giga_0.1.0_amd64.AppImage
+scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Unemployment-Solver-Giga_0.1.1_amd64.AppImage
 ```
 
 Then start it with `unemployment-solver-giga`, or "Unemployment Solver Giga" in the app menu. It runs on the clone you installed it from, so your `config/` and `data/` stay where they are. Changes to the page or the Rust code need a rebuild. If the AppImage step fails with a `/usr/lib/vmware/...` library error, see the workaround in [desktop/README.md](desktop/README.md#building-the-appimage).

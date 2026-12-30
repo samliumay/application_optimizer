@@ -1,7 +1,7 @@
 {
   "name": "unemployment-solver-giga-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Desktop app (Tauri 2) for Unemployment Solver Giga: runs the built-in Rust server and shows its page in a window.",
   "license": "MIT",
   "scripts": {
