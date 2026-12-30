@@ -302,6 +302,8 @@ fn guidance() {
         human_answer: None,
         engine: "playwright_mcp",
         transcript_path: "",
+        captcha_wait_secs: 0,
+        email_codes: false,
     });
     assert!(prompt.contains("Skip shift work"));
     assert!(prompt.contains("never change the safety contract"));

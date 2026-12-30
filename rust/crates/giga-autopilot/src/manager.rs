@@ -37,7 +37,7 @@ use giga_core::autopilot_settings::{AutopilotSettings, clean_autopilot_settings,
 use giga_core::config::{Profile, QaBank};
 use giga_core::db::JobDb;
 use giga_core::jsonfile::{atomic_write_json, read_json_object};
-use giga_core::models::{Job, JobUpdate, NewJob, QueueFilter, Run, RunUpdate};
+use giga_core::models::{Job, JobUpdate, NATO_ATS, NewJob, QueueFilter, Run, RunUpdate};
 use giga_core::paths::Root;
 use giga_core::pyjson::{py_int, py_str, str_or_empty, truthy};
 use giga_core::state::{CareerPage, ProfileChange, SiteProfile};
@@ -55,7 +55,7 @@ use giga_jobs::career_pages::{CAREER_PAGE, CAREER_PAGE_EVERY};
 use giga_jobs::discovery::default_discover_url;
 use giga_jobs::playbooks::{
     APPLY_RESULT_END, APPLY_RESULT_START, ApplyPrompt, DISCOVER_RESULT_END, DISCOVER_RESULT_START, VALID_APPLY_MODES,
-    VALID_APPLY_STATUSES,
+    VALID_APPLY_STATUSES, WAITING_CAPTCHA_SHOT,
 };
 use giga_jobs::profile_sync::{MAX_TEXT, PROFILE_RESULT_END, PROFILE_RESULT_START, SITES, Site};
 use giga_jobs::setup::WANTED_MIN_SCORE;
@@ -73,6 +73,55 @@ pub type Reply = Map<String, Value>;
 /// `KARIYER_SEARCHES_PER_ROUND`: every browser search costs a session, so Kariyer.net searches take turns.
 pub const KARIYER_SEARCHES_PER_ROUND: usize = 2;
 pub const NATO_PREPARED_PER_ROUND: usize = 3;
+/// NATO vacancies are never filled in by the AI: the user applies on the NATO site.
+pub const NATO_REFUSAL: &str =
+    "NATO applications are not filled in by the AI. Apply on the NATO site yourself (see Apply yourself).";
+
+/// Seconds added to an application's time limit when it may wait for an emailed code (3 checks of 20 s).
+pub const EMAIL_CODE_EXTRA_SECS: u64 = 60;
+
+/// While a worker runs: tells the user once (`notify-send`) when the worker saves
+/// `waiting_captcha.png`, the sign that it is waiting for them to solve a CAPTCHA in the browser.
+/// Stops when dropped.
+struct CaptchaWatch {
+    done: Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl CaptchaWatch {
+    fn start(shot: PathBuf, host: Arc<dyn Host>, job: String, wait_secs: u64) -> Self {
+        use std::sync::atomic::Ordering;
+        // A screenshot left over from an earlier attempt of this run is not a new CAPTCHA.
+        let _ = fs::remove_file(&shot);
+        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop = done.clone();
+        let thread = std::thread::spawn(move || {
+            while !stop.load(Ordering::Relaxed) {
+                if shot.exists() {
+                    host.notify(
+                        "Solve the CAPTCHA",
+                        &format!("{job}: the application waits up to {wait_secs} s for you in the browser window."),
+                    );
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
+        });
+        Self { done, thread: Some(thread) }
+    }
+}
+
+impl Drop for CaptchaWatch {
+    fn drop(&mut self) {
+        self.done.store(true, std::sync::atomic::Ordering::Relaxed);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// Indeed searches per round (each one is a browser session, like Kariyer.net's).
+pub const INDEED_SEARCHES_PER_ROUND: usize = 2;
 /// `BUSY_ERROR` (the server answers 409 when an error contains "already running", "lock" or "held by").
 pub const BUSY_ERROR: &str = "Another browser automation task is already running.";
 pub const CLOSE_BROWSER_HINT: &str = "Close that Brave window (or reopen via 'Login Browser' for live CDP attach)";
@@ -862,7 +911,14 @@ impl AutoApplyManager {
             let index = (start + i as i64).rem_euclid(kariyer.len() as i64) as usize;
             planned.push(kariyer[index]);
         }
-        self.save_autopilot_one("discover_index", json!(start + turns as i64));
+        // Indeed takes turns the same way, from the same counter.
+        let indeed: Vec<&Map<String, Value>> = queries.iter().copied().filter(|q| portal_of(q) == "indeed").collect();
+        let indeed_turns = indeed.len().min(INDEED_SEARCHES_PER_ROUND);
+        for i in 0..indeed_turns {
+            let index = (start + i as i64).rem_euclid(indeed.len() as i64) as usize;
+            planned.push(indeed[index]);
+        }
+        self.save_autopilot_one("discover_index", json!(start + turns.max(indeed_turns) as i64));
         for query in planned {
             if self.stop.is_set() || !tracker.limit.is_empty() {
                 return Ok(());
@@ -1307,6 +1363,10 @@ impl AutoApplyManager {
         let profile = (self.deps.profile)();
         let qa_bank = self.qa_bank();
         let worker_cv = worker_cv.to_string_lossy().into_owned();
+        let cfg = self.automation_cfg();
+        // Waiting for the user only makes sense when they can see the browser.
+        let captcha_wait = if cfg.flag("headless") { 0 } else { cfg.captcha_wait_secs() };
+        let email_codes = cfg.email_codes();
         let prompt = self.jobs.build_apply_prompt(&ApplyPrompt {
             job,
             profile: &profile,
@@ -1317,11 +1377,24 @@ impl AutoApplyManager {
             human_answer,
             engine,
             transcript_path: &transcript,
+            captcha_wait_secs: captcha_wait,
+            email_codes,
         });
+        // The time spent waiting for the user or for an email is added to the run's time limit.
+        let extra = captcha_wait + if email_codes { EMAIL_CODE_EXTRA_SECS } else { 0 };
+        let timeout = (extra > 0).then(|| giga_engine::browser::effective_timeout(None, &cfg) + extra);
 
         let ran = {
             let _browser = lock_or_recover(&self.browser_lock);
-            self.run_worker(&prompt, &shot_dir, engine, None)
+            let _watch = (captcha_wait > 0).then(|| {
+                CaptchaWatch::start(
+                    shot_dir.join(WAITING_CAPTCHA_SHOT),
+                    self.deps.host.clone(),
+                    format!("{} · {}", job.company, job.title),
+                    captcha_wait,
+                )
+            });
+            self.run_worker(&prompt, &shot_dir, engine, timeout)
         };
         let WorkerResult { code, stdout, stderr } = match ran {
             Ok(result) => result,
@@ -1740,6 +1813,9 @@ impl AutoApplyManager {
         };
         if py_strip(&job.url).is_empty() {
             return Ok(refuse("Job has no application URL."));
+        }
+        if job.ats == NATO_ATS {
+            return Ok(refuse(NATO_REFUSAL));
         }
         let Some(cv_path) = self.resolve_cv_path(&job, &request.cv_override) else {
             return Ok(refuse("No valid CV PDF file found for this job."));

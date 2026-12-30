@@ -57,6 +57,8 @@ fn apply_prompts() {
                     human_answer: None,
                     engine,
                     transcript_path: "",
+                    captcha_wait_secs: 0,
+                    email_codes: false,
                 });
                 check(&key, &prompt);
                 checked += 1;
@@ -77,6 +79,8 @@ fn apply_prompts() {
         human_answer: Some("  50000 TRY net  "),
         engine: "playwright_mcp",
         transcript_path: "/tmp/giga-golden/run_7/transcript.pdf",
+        captcha_wait_secs: 0,
+        email_codes: false,
     });
     check("apply/with_human_answer_transcript_no_guidance", &prompt);
 
@@ -95,6 +99,8 @@ fn apply_prompts() {
             human_answer: Some("   "),
             engine: "playwright_mcp",
             transcript_path: "",
+            captcha_wait_secs: 0,
+            email_codes: false,
         },
     );
     check("apply/empty_profile", &prompt);
@@ -184,6 +190,8 @@ fn apply_prompt_safety_and_modes() {
             human_answer: human,
             engine: "playwright_mcp",
             transcript_path: "",
+            captcha_wait_secs: 0,
+            email_codes: false,
         })
     };
     let draft = make("draft_and_pause", None);
