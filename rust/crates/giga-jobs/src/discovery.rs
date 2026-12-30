@@ -13,8 +13,8 @@ use giga_core::pyjson::{py_str, str_or_empty, truthy};
 use giga_core::text::{py_strip, py_title, take_chars};
 
 use crate::career_pages::{CAREER_PAGE, clean_page_url_str};
-use crate::pyurl_shim::{urljoin, urlsplit};
 use crate::scorer::{ScoreInput, is_engineering_role, matches_own_title, score_and_route};
+use giga_core::pyurl::{try_urljoin as urljoin, urlsplit};
 
 /// `DEFAULT_DISCOVER_URLS`: the search to run when none is given, `(portal, address, label)`.
 pub const DEFAULT_DISCOVER_URLS: [(&str, &str, &str); 2] = [

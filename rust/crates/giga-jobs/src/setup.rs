@@ -22,7 +22,7 @@ use giga_core::text::{ascii_fold, casefold, char_len, py_strip, take_chars};
 use giga_core::time::now_iso;
 use giga_core::{Error, Result};
 
-use crate::pyurl_shim::{quote, quote_plus};
+use giga_core::pyurl::{quote, quote_plus};
 
 pub const TIERS: [&str; 3] = ["general", "global", "nato"];
 pub const TRACKS: [&str; 5] = ["ai", "cyber", "devsecops", "software", "embedded"];

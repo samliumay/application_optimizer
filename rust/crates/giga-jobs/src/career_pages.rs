@@ -15,7 +15,7 @@ use giga_core::sync::lock_or_recover;
 use giga_core::text::{char_len, py_is_space, py_strip};
 use giga_core::{Error, Result};
 
-use crate::pyurl_shim::urlsplit;
+use giga_core::pyurl::urlsplit;
 
 /// `CAREER_PAGE`: the `ats` (source) of jobs found on these pages.
 pub const CAREER_PAGE: &str = "career_page";

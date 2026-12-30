@@ -4,6 +4,10 @@
 //! Two steps on purpose: these profiles are public, so checking only reads, and filling in writes
 //! nothing except the changes the user selected.
 
+// The prompt is assembled from Python's literal pieces, one `push_str` each, even when a piece is a
+// single newline: that keeps the pieces in the order and form of the Python source.
+#![allow(clippy::single_char_add_str)]
+
 use serde_json::{Map, Value};
 
 use giga_core::config::Profile;

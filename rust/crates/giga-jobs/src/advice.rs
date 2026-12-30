@@ -6,6 +6,10 @@
 //! the model gets no tools (the engine's text call, WP3). The prompt pieces were copied from the
 //! Python source mechanically, as raw strings.
 
+// The prompt is assembled from Python's literal pieces, one `push_str` each, even when a piece is a
+// single newline: that keeps the pieces in the order and form of the Python source.
+#![allow(clippy::single_char_add_str)]
+
 use std::sync::LazyLock;
 
 use regex::Regex;

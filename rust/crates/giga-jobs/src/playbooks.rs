@@ -4,6 +4,10 @@
 //! The text pieces were copied from the Python source mechanically (each f-string split into its
 //! literal parts, kept as raw strings), so `{{`/`}}` and quotes are exactly Python's output.
 
+// The prompt is assembled from Python's literal pieces, one `push_str` each, even when a piece is a
+// single newline: that keeps the pieces in the order and form of the Python source.
+#![allow(clippy::single_char_add_str)]
+
 use std::path::{Component, Path, PathBuf};
 
 use serde_json::{Map, Value};
@@ -13,7 +17,7 @@ use giga_core::models::Job;
 use giga_core::pyjson::{self, str_or_empty};
 use giga_core::text::{py_strip, take_chars};
 
-use crate::pyurl_shim::urlsplit;
+use giga_core::pyurl::urlsplit;
 
 pub const APPLY_RESULT_START: &str = "<<<APPLY_RESULT_JSON>>>";
 pub const APPLY_RESULT_END: &str = "<<<END_APPLY_RESULT_JSON>>>";
