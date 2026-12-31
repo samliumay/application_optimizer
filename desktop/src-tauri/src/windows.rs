@@ -69,7 +69,7 @@ pub fn open_main<R: Runtime>(app: &AppHandle<R>, session: Session) -> tauri::Res
     let new_window_origin = session.origin.clone();
     let new_window_token = session.token.clone();
     let opened_dir = shared.opened_files_dir.clone();
-    let download_origin = session.origin.clone();
+    let download_origin = session.origin;
     let downloads_dir = shared.downloads_dir.clone();
     let dialog_app = app.clone();
 

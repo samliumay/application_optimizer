@@ -480,17 +480,19 @@ pub fn preflight_check_with(
     }
 
     let path_text = |p: &Option<PathBuf>| p.as_ref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let browser_ok = browser.is_some();
+    let cdp_active = cdp.is_some();
     Preflight {
-        ready: engine.ok && npx.is_some() && browser.is_some() && cvs_ok,
+        ready: engine.ok && npx.is_some() && browser_ok && cvs_ok,
         claude: ToolCheck { ok: claude.is_some(), path: path_text(&claude) },
         npx: ToolCheck { ok: npx.is_some(), path: path_text(&npx) },
-        browser: ToolCheck { ok: browser.is_some(), path: browser.clone().unwrap_or_default() },
-        cdp: CdpCheck { active: cdp.is_some(), endpoint: cdp.clone().unwrap_or_default() },
+        browser: ToolCheck { ok: browser_ok, path: browser.unwrap_or_default() },
+        cdp: CdpCheck { active: cdp_active, endpoint: cdp.unwrap_or_default() },
         browser_profile: BrowserProfileCheck {
             exists,
             has_cookies,
-            locked: locked && cdp.is_none(),
-            lock_reason: if cdp.is_some() { String::new() } else { lock_reason },
+            locked: locked && !cdp_active,
+            lock_reason: if cdp_active { String::new() } else { lock_reason },
             path: profile_path.to_string_lossy().into_owned(),
         },
         cvs: CvCheck { ok: cvs_ok, total: cv_paths.len() as i64, existing: existing as i64, missing },

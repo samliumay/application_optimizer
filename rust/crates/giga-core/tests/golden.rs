@@ -52,16 +52,17 @@ fn golden_clean_autopilot_settings() {
 /// `TestAutopilotSettingsCheck.test_good_settings` and `test_bad_settings`.
 #[test]
 fn autopilot_settings_check() {
-    let raw = json!({"min_score": "70", "interval_hours": 2, "discover": false, "region": "turkey",
+    let raw = json!({"min_score": "70", "interval_hours": 2, "max_per_day": 1000, "discover": false, "region": "turkey",
                      "sources": [" LinkedIn ", ""], "unknown": 1});
     assert_eq!(
         Value::Object(clean_autopilot_settings(&obj(&raw)).unwrap()),
-        json!({"min_score": 70, "interval_hours": 2, "discover": false, "region": "turkey", "sources": ["linkedin"]})
+        json!({"min_score": 70, "interval_hours": 2, "max_per_day": 1000, "discover": false, "region": "turkey", "sources": ["linkedin"]})
     );
     for bad in [
         json!({"min_score": 101}),
         json!({"min_score": "x"}),
         json!({"interval_hours": 0}),
+        json!({"max_per_day": 1001}),
         json!({"max_per_company": 51}),
         json!({"discover": "yes"}),
         json!({"region": "eu"}),

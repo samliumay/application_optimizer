@@ -21,7 +21,7 @@ pub const NUMBER_LIMITS: [(&str, i64, i64); 5] = [
     ("min_score", 0, 100),
     ("kariyer_min_score", 0, 100),
     ("interval_hours", 1, 48),
-    ("max_per_day", 0, 100),
+    ("max_per_day", 0, 1000),
     ("max_per_company", 0, 50),
 ];
 pub const SWITCHES: [&str; 4] = ["only_shortlisted", "discover", "easy_apply_first", "prepare_nato"];

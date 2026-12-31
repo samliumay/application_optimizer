@@ -8,25 +8,11 @@
   <b>Clone the repo, drop in your CV, and apply to jobs across the world while sleeping like a giga.</b>
 </p>
 
-A side project I built for my own job search. It harvests engineering jobs, scores them against your profile, picks the right CV, and applies through a real browser using Claude Code or Antigravity (LinkedIn, Kariyer.net, Indeed, the company boards Lever, Greenhouse, Ashby, Workable, SmartRecruiters, Recruitee, Personio and Teamtailor, the remote boards Remote OK, Himalayas and We Work Remotely, custom career pages, and if you pick them Yenibiriş, SecretCV, Youthall, XING, StepStone, Welcome to the Jungle and Wellfound).
+A personal job-search tool written in Rust. It harvests engineering roles, scores them against your profile, picks a matching CV, and fills out applications in a real browser through [Claude Code](https://claude.com/claude-code) or [Antigravity](https://antigravity.google). Built and tested on Linux only; no promises beyond that.
 
-It works for me, on Linux. No promises beyond that.
+## Quickstart
 
-## Good to know
-- Automated applications can break a site's terms, and **your account can be restricted or closed**.
-- Applications go out in your name, so check that everything in your profile is true.
-- It never solves robot tests (CAPTCHAs) itself. When one appears it sends you a desktop notification and waits up to 2 minutes for you to solve it in the browser window. If you don't, the job goes to the **Apply yourself** list, like forms you must write yourself. NATO vacancies are never filled in by the AI.
-- If you sign in to Gmail in the Login Browser, the worker may open it to read a verification code a site has just emailed you (Greenhouse does this). It is told to read only that one email and never to click anything in it, but a page could still try to trick it. If you don't want that, leave Gmail signed out or turn it off (below).
-- Your profile, CV and the job pages (and, for a code, that one email) are sent to the AI engine you use (Anthropic for Claude Code, Google for Antigravity). Your data is stored in `config/` and `data/`, which Git ignores.
-
-## Run it
-The app is written in Rust: one `giga` binary (the web app and the command line) and a desktop app with the server built in.
-
-You need:
-- [Rust](https://rustup.rs) 1.90 or newer, to build it;
-- Node.js, for the browser tools (`npx @playwright/mcp`);
-- Brave, Chromium or Chrome;
-- one AI engine, signed in: [Claude Code](https://claude.com/claude-code) (`claude`) or [Antigravity](https://antigravity.google) (`agy`).
+Requires [Rust](https://rustup.rs) 1.90+, Node.js (`npx @playwright/mcp`), Brave, Chromium, or Chrome, and either `claude` or `agy` signed in.
 
 ```bash
 git clone https://github.com/samliumay/unemployment_solver_giga.git
@@ -35,35 +21,33 @@ cargo build --release --manifest-path rust/Cargo.toml -p giga-cli
 rust/target/release/giga serve
 ```
 
-1. Open http://127.0.0.1:8787 (in the [desktop app](#desktop-app-linux) the window opens by itself, so skip the address), go to **About you**, add your CV and check your details.
-2. Press **Login Browser**, sign in to LinkedIn, Kariyer.net and Indeed (and Gmail and Baykar if you want), and close that window.
-3. Try one job first: open it under **Jobs** and press **Fill in, let me review**.
-4. Press **Turn on** under **Auto-Apply**. It applies on its own until you turn it off.
+1. Open `http://127.0.0.1:8787`, go to **About you**, add your CV, and check your details.
+2. Click **Login Browser**, sign in to LinkedIn, Kariyer.net, Indeed, and optionally Gmail for emailed verification codes, then close that window.
+3. Open a job under **Jobs** and test once with **Fill in, let me review**.
+4. Press **Turn on** under **Auto-Apply**. Skipped forms and saved answers live under **Apply yourself**; per-engine timings are in **History**.
 
-**Apply yourself** lists the jobs the worker had to skip. After you sign in with **Login Browser**, put a whole group (login or robot test) back in the queue with one button. For a form question, write your answer under the job: it is saved for later forms too, and the job is tried again. **History** shows which AI engine ran each application and how long it took.
+## Before you run it
 
-To cover one company, paste its career page under **Career pages**, or add it to `ats_boards` in `config/companies.json` when it uses Greenhouse, Lever, Ashby, Workable (`"ats": "workable"`, `"slug"` from `apply.workable.com/<slug>`), SmartRecruiters, Recruitee, Personio or Teamtailor (the slug is the part before `.recruitee.com`, `.jobs.personio.de` or `.teamtailor.com`, or the company's own careers host). The remote boards are `public_feeds` with `"type": "remoteok"`, `"himalayas"` or `"weworkremotely"`.
+- **Account risk:** Automated applying can violate site terms and get your account restricted or closed. Everything submits in your name, so keep your profile accurate.
+- **No CAPTCHA solving or NATO forms:** When a CAPTCHA appears, the app sends a desktop notification and waits up to 2 minutes for you to solve it, or moves the job to **Apply yourself**. NATO vacancies are never filled in by AI.
+- **Gmail codes and privacy:** If Gmail is signed in, the worker can read one emailed verification code (like Greenhouse's) without clicking links. Your profile, CV, job pages, and any code email go to Anthropic or Google depending on your engine. Local settings and state stay in gitignored `config/` and `data/`.
 
-Yenibiriş, SecretCV, Youthall, XING, StepStone, Welcome to the Jungle and Wellfound are searched only when you tick them under **Also search and apply on** (each search is a browser session). Then press **Login Browser** and sign in on their tabs too.
+## Desktop app (Linux)
 
-Two settings in `config/automation.json`: `"captcha_wait_seconds"` (default 120, `0` skips a CAPTCHA at once) and `"email_codes"` (default `true`; `false` stops the worker from opening Gmail).
-
-Your settings and data are in the clone's `config/` and `data/`, which Git ignores. `giga` finds that folder by `--root DIR`, then `APPLICATION_OPTIMIZER_HOME`, then the current folder. Missing `config/*.json` files are made from the examples on first start.
-
-Pick the engine in the app (the engine box at the bottom of the sidebar, or **Settings > AI engine**), or run `giga engine antigravity` (or `claude`, or `auto`). How each engine is locked down: [docs/engines.md](docs/engines.md).
-
-The command line does the rest: `giga harvest`, `giga top`, `giga apply`, `giga browser-login`, `giga preflight`, `giga runs` and more (`giga --help`). To have `giga` on your PATH: `cargo install --path rust/crates/giga-cli` (into `~/.cargo/bin`).
-
-### Desktop app (Linux)
-A window instead of a browser tab: the server runs inside the app on a private port with a one-time secret, Auto-Apply shows in the tray, and quitting stops it. Building it needs the Tauri system packages ([desktop/README.md](desktop/README.md)). Build and install from your clone:
+Bundles the Rust server on a private port with a per-launch secret and a tray indicator. Requires Tauri system packages; see [desktop/README.md](desktop/README.md) for setup, security details, and the VMware `linuxdeploy` workaround.
 
 ```bash
 cd desktop && npm ci && npm run build:appimage
 scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Unemployment-Solver-Giga_0.1.2_amd64.AppImage
 ```
 
-Then start it with `unemployment-solver-giga`, or "Unemployment Solver Giga" in the app menu. It runs on the clone you installed it from, so your `config/` and `data/` stay where they are. Changes to the page or the Rust code need a rebuild. If the AppImage step fails with a `/usr/lib/vmware/...` library error, see the workaround in [desktop/README.md](desktop/README.md#building-the-appimage).
+Start it with `unemployment-solver-giga` or from your app menu. It opens its own window against the clone you installed from.
 
-Details and security notes: [desktop/README.md](desktop/README.md).
+## Sources, config, and CLI
 
-[MIT license](LICENSE)
+- **Job sources:** LinkedIn, Kariyer.net, Indeed, custom URLs under **Career pages**, ATS boards in `config/companies.json` (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Teamtailor), and remote feeds (Remote OK, Himalayas, We Work Remotely). Opt-in browser sites (Yenibiriş, SecretCV, Youthall, XING, StepStone, Welcome to the Jungle, Wellfound) run only when ticked under **Also search and apply on**.
+- **AI engines:** Pick Claude Code, Antigravity, or auto in the UI or via `giga engine antigravity|claude|auto`. Lockdown and quota handling are documented in [docs/engines.md](docs/engines.md).
+- **Config and data:** Missing `config/*.json` files are seeded from examples on first run. Set `captcha_wait_seconds` (default `120`, `0` to skip immediately) or `email_codes` (default `true`) in `config/automation.json`. Override the data directory with `--root DIR` or `APPLICATION_OPTIMIZER_HOME`.
+- **CLI:** Run `giga --help` for `harvest`, `top`, `apply`, `browser-login`, `preflight`, and `runs`. Install globally with `cargo install --path rust/crates/giga-cli`.
+
+[MIT License](LICENSE)

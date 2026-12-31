@@ -222,7 +222,7 @@ struct ManagerState {
 }
 
 /// What `_claim(**attrs)` sets besides the running flag.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct Claim<'a> {
     discover: bool,
     mode: Option<&'a str>,
