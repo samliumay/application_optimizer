@@ -18,7 +18,7 @@ use giga_core::childenv::ChildEnv;
 
 use crate::http;
 
-/// The folder name for opened files (unlike the Python-based app's `application-optimizer`).
+/// The folder name for opened files.
 const OPENED_DIR_NAME: &str = "unemployment-solver-giga";
 
 /// What to do with a URL the main window wants to go to.

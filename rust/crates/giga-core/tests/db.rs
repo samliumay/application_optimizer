@@ -1,10 +1,7 @@
 //! `JobDb` against real SQLite files in temporary folders: the schema, upgrades from older files,
-//! every query, and the queue rules the Python tests pin (tests/test_autopilot.py, test_fixes.py,
-//! test_setup.py). Where `python3` is installed, the Python app's own `core/db.py` opens the files the
-//! Rust code wrote and the other way round.
+//! every query, and the queue rules.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use giga_core::db::{self, JobDb};
 use giga_core::models::{Job, JobUpdate, NewJob, QueueFilter, RunUpdate};
@@ -70,37 +67,6 @@ fn run_status(s: &str) -> RunUpdate {
     RunUpdate { status: Some(s.into()), ..Default::default() }
 }
 
-// ---------------------------------------------------------------- Python interop
-
-/// A folder with the Python app's `core/db.py` (`GIGA_PYTHON_REPO`, see
-/// rust/parity/python-checkout.sh; else this tree, which no longer has it) and a working `python3`,
-/// or `None` (the cross-check is then skipped).
-fn python() -> Option<PathBuf> {
-    let repo = std::env::var_os("GIGA_PYTHON_REPO")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."))
-        .canonicalize()
-        .ok()?;
-    if !repo.join("core/db.py").is_file() {
-        return None;
-    }
-    let ok = Command::new("python3").args(["-I", "-c", "import sys; sys.exit(sys.version_info < (3, 12))"]).status();
-    matches!(ok, Ok(s) if s.success()).then_some(repo)
-}
-
-/// Runs `code` with `core.db` importable and `DB` set to the database path; returns stdout.
-fn run_python(repo: &Path, db_path: &Path, code: &str) -> String {
-    let script = format!(
-        "import sys, json\nsys.path.insert(0, {repo:?})\nfrom pathlib import Path\nfrom core.db import JobDB\nDB = Path({db:?})\n{code}",
-        repo = repo.to_string_lossy(),
-        db = db_path.to_string_lossy(),
-    );
-    let out = Command::new("python3").args(["-I", "-c", &script]).output().unwrap();
-    assert!(out.status.success(), "python failed: {}", String::from_utf8_lossy(&out.stderr));
-    String::from_utf8(out.stdout).unwrap()
-}
-
 fn sqlite_master(path: &Path) -> Vec<(String, String, String)> {
     let conn = rusqlite::Connection::open(path).unwrap();
     let mut stmt =
@@ -108,97 +74,24 @@ fn sqlite_master(path: &Path) -> Vec<(String, String, String)> {
     stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap().map(Result::unwrap).collect()
 }
 
-/// A database created by Rust has byte-identical `sqlite_master.sql` to one created by Python.
+/// The schema a new database gets: the jobs table is the original CREATE statement plus the columns
+/// added to it later, in the order they were added.
 #[test]
-fn schema_is_byte_identical_to_pythons() {
+fn schema_of_a_new_database() {
     let c = case();
     let ours = sqlite_master(&c.path);
     let jobs_sql = &ours.iter().find(|(_, name, _)| name == "jobs").unwrap().2;
-    // Without Python: the stored text is the CREATE statement from core/db.py plus the added columns.
     let expected = format!(
         "{}, human_reason TEXT NOT NULL DEFAULT '', human_detail TEXT NOT NULL DEFAULT '', prepared TEXT NOT NULL \
          DEFAULT '', interview_at TEXT NOT NULL DEFAULT '', cv_advice TEXT NOT NULL DEFAULT '')",
         db::JOBS_SCHEMA.trim().replace("IF NOT EXISTS ", "").trim_end_matches(')')
     );
     assert_eq!(jobs_sql, &expected);
-    let Some(repo) = python() else {
-        eprintln!("python3 >= 3.12 not found: compared with the SQL text only");
-        return;
-    };
-    let tmp = tempfile::tempdir().unwrap();
-    let py_path = tmp.path().join("py.db");
-    run_python(&repo, &py_path, "JobDB(DB)");
-    // `ai_engine` was added after the Python version.
-    let ours: Vec<_> =
-        ours.into_iter().map(|(t, n, sql)| (t, n, sql.replace(", ai_engine TEXT NOT NULL DEFAULT ''", ""))).collect();
-    assert_eq!(sqlite_master(&py_path), ours);
-}
-
-/// Python reads what Rust wrote, and Rust reads what Python wrote, with the same JSON.
-#[test]
-fn python_and_rust_share_the_file() {
-    let Some(repo) = python() else {
-        eprintln!("python3 >= 3.12 not found: skipped");
-        return;
-    };
-    // Rust writes, Python reads.
-    let c = case();
-    let id = c.job_full("Fırma, \"A\"", 77, "Güvenlik Mühendisi", "kariyer", "https://k.test/1");
-    c.db.update_job(id, &JobUpdate { notes: Some("çok iyi\nline".into()), ..status("shortlisted") }).unwrap();
-    let run = c.db.create_run(id, "kariyer", "auto_submit", "playwright_mcp", "/cv.pdf").unwrap();
-    c.db.update_run(
-        run.id,
-        &RunUpdate {
-            steps: Some(vec![json!("açıldı"), json!({"k": 1.5})]),
-            filled_fields: Some(json!({"Ad": "Işıl"}).as_object().unwrap().clone()),
-            screenshots: Some(vec!["a.png".into()]),
-            mark_finished: true,
-            ..run_status("applied")
-        },
-    )
-    .unwrap();
-    let py = run_python(
-        &repo,
-        &c.path,
-        "d = JobDB(DB)\nprint(json.dumps({'job': d.get_job(1), 'run': d.get_run(1), 'runs': d.list_runs(), \
-         'stats': d.stats(), 'csv': d.export_csv()}, ensure_ascii=False))",
+    let runs_sql = &ours.iter().find(|(_, name, _)| name == "automation_runs").unwrap().2;
+    assert!(
+        runs_sql.contains("archived INTEGER NOT NULL DEFAULT 0, ai_engine TEXT NOT NULL DEFAULT '',"),
+        "{runs_sql}"
     );
-    let py: Value = serde_json::from_str(&py).unwrap();
-    let ours = json!({
-        "job": c.db.get_job(id).unwrap(),
-        "run": c.db.get_run(run.id).unwrap(),
-        "runs": c.db.list_runs("", 50).unwrap(),
-        "stats": c.db.stats().unwrap(),
-        "csv": c.db.export_csv().unwrap(),
-    });
-    assert_eq!(py, ours);
-    // Same key order as Python's dicts.
-    let keys = |v: &Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
-    assert_eq!(keys(&py["job"]), keys(&ours["job"]));
-    assert_eq!(keys(&py["run"]), keys(&ours["run"]));
-    assert_eq!(keys(&py["runs"][0]), keys(&ours["runs"][0]));
-
-    // Python writes, Rust reads (and upgrades nothing: the file is already current).
-    let tmp = tempfile::tempdir().unwrap();
-    let py_path = tmp.path().join("py.db");
-    let py = run_python(
-        &repo,
-        &py_path,
-        "d = JobDB(DB)\nd.upsert_jobs([{'external_id': 'nato:x', 'company': 'NATO', 'title': 'Analyst', \
-         'ats': 'nato_unjobnet', 'score': 60, 'description': 'Closing: 5 Jan 2099. x', 'reasons': ['ğ', 'b']}])\n\
-         r = d.create_run(1, 'nato', 'draft_and_pause')\nd.update_run(r['id'], status='paused_question', \
-         question_needed='Q?', steps=['x'])\nprint(json.dumps({'human': d.list_human_jobs(), 'paused': \
-         d.list_paused_runs(), 'summary': d.summary()}, ensure_ascii=False))",
-    );
-    let py: Value = serde_json::from_str(&py).unwrap();
-    let rdb = JobDb::open(&py_path).unwrap();
-    let ours = json!({
-        "human": rdb.list_human_jobs().unwrap(),
-        "paused": rdb.list_paused_runs().unwrap(),
-        "summary": rdb.summary().unwrap(),
-    });
-    assert_eq!(py, ours);
-    assert_eq!(keys(&py["human"][0]), keys(&ours["human"][0]));
 }
 
 // ---------------------------------------------------------------- schema upgrades
@@ -751,7 +644,7 @@ fn queue_sources_shortlist_skip_and_chosen_pages() {
 /// golden/text.json `fold` and `closing_date`.
 #[test]
 fn golden_text_fold_and_closing_date() {
-    let golden: Value = serde_json::from_str(include_str!("../../../parity/golden/text.json")).unwrap();
+    let golden: Value = serde_json::from_str(include_str!("../../../testdata/golden/text.json")).unwrap();
     for case in golden["fold"].as_array().unwrap() {
         assert_eq!(giga_core::text::fold(case["text"].as_str().unwrap()), case["fold"].as_str().unwrap(), "{case}");
     }
@@ -792,8 +685,6 @@ fn turkey_and_hidden_employer_rules() {
     assert!(!db::is_hidden_employer("Gizlice"));
     assert!(!db::is_hidden_employer("The Confidential Co"));
 }
-
-// ---------------------------------------------------------------- added after the Python version
 
 /// Login and CAPTCHA skips go back in the queue together; other reasons stay where they are.
 #[test]

@@ -1,4 +1,4 @@
-//! The golden files of WP1 (`rust/parity/golden/`, generated from the Python code), a wider
+//! The golden files of WP1 (`rust/testdata/golden/`, generated from the Python code), a wider
 //! CPython-generated fixture for `pyurl` (`tests/data/pyurl.json`), and the Python tests of the
 //! config files: `TestAutopilotSettingsCheck`, `TestAutomationConfigFiles`,
 //! `TestAboutYou.test_new_installation_copies_the_example`.
@@ -11,12 +11,12 @@ use serde_json::{Map, Value, json};
 
 fn golden(name: &str) -> Value {
     let text = match name {
-        "clean_autopilot_settings" => include_str!("../../../parity/golden/clean_autopilot_settings.json"),
-        "read_automation_config" => include_str!("../../../parity/golden/read_automation_config.json"),
-        "urlsplit" => include_str!("../../../parity/golden/urlsplit.json"),
-        "urljoin" => include_str!("../../../parity/golden/urljoin.json"),
-        "quote" => include_str!("../../../parity/golden/quote.json"),
-        "parse_qs" => include_str!("../../../parity/golden/parse_qs.json"),
+        "clean_autopilot_settings" => include_str!("../../../testdata/golden/clean_autopilot_settings.json"),
+        "read_automation_config" => include_str!("../../../testdata/golden/read_automation_config.json"),
+        "urlsplit" => include_str!("../../../testdata/golden/urlsplit.json"),
+        "urljoin" => include_str!("../../../testdata/golden/urljoin.json"),
+        "quote" => include_str!("../../../testdata/golden/quote.json"),
+        "parse_qs" => include_str!("../../../testdata/golden/parse_qs.json"),
         _ => unreachable!("{name}"),
     };
     serde_json::from_str(text).unwrap()

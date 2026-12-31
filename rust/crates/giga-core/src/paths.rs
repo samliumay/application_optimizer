@@ -25,12 +25,10 @@ impl Root {
         Self { dir }
     }
 
-    /// True if `dir` looks like a root: it has `config/` (with a profile or its example) or is a
-    /// clone of the Python app (`app.py`). Used by the CLI and the desktop shell to pick a folder.
+    /// True if `dir` looks like a root: it has `config/` with a profile or its example. Used by the CLI
+    /// and the desktop shell to pick a folder.
     pub fn looks_like_root(dir: &Path) -> bool {
-        dir.join("config/profile.json").is_file()
-            || dir.join("config/profile.example.json").is_file()
-            || dir.join("app.py").is_file()
+        dir.join("config/profile.json").is_file() || dir.join("config/profile.example.json").is_file()
     }
 
     pub fn dir(&self) -> &Path {
@@ -92,11 +90,6 @@ impl Root {
         self.data_dir().join("site_profiles.json")
     }
 
-    /// `data/applications_export.csv`, written by `giga export`.
-    pub fn export_csv_path(&self) -> PathBuf {
-        self.data_dir().join("applications_export.csv")
-    }
-
     /// `config/<name>`, for example `config/profile.json`.
     pub fn config_file(&self, name: &str) -> PathBuf {
         self.config_dir().join(name)
@@ -108,7 +101,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn paths_match_the_python_app() {
+    fn paths_in_the_root() {
         let root = Root::new("/srv/giga");
         assert_eq!(root.db_path(), Path::new("/srv/giga/data/applications.db"));
         assert_eq!(root.cv_upload_dir(), Path::new("/srv/giga/data/cvs"));

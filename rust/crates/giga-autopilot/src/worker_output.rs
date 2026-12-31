@@ -173,7 +173,7 @@ mod tests {
     #[test]
     fn parse_tagged_json_golden() {
         let golden: Value =
-            serde_json::from_str(include_str!("../../../parity/golden/parse_tagged_json.json")).unwrap();
+            serde_json::from_str(include_str!("../../../testdata/golden/parse_tagged_json.json")).unwrap();
         for case in golden.as_array().unwrap() {
             let got = parse_tagged_json(case["text"].as_str().unwrap(), S, E).map(Value::Object).unwrap_or(Value::Null);
             assert_eq!(got, case["parsed"], "{}", case["name"]);

@@ -166,21 +166,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
-name = "bit-set"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3"
-dependencies = [
- "bit-vec",
-]
-
-[[package]]
-name = "bit-vec"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7"
-
-[[package]]
 name = "bitflags"
 version = "2.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -353,17 +338,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 
 [[package]]
-name = "fancy-regex"
-version = "0.22.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1996b6de38a7c9efb92dddfc0f5da1a909aa1bee8a91641da1372caa861157b7"
-dependencies = [
- "bit-set",
- "regex-automata",
- "regex-syntax",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -452,7 +426,6 @@ dependencies = [
 name = "giga-autopilot"
 version = "0.1.2"
 dependencies = [
- "getrandom 0.4.4",
  "giga-core",
  "giga-engine",
  "giga-jobs",
@@ -490,12 +463,10 @@ dependencies = [
 name = "giga-core"
 version = "0.1.2"
 dependencies = [
- "form_urlencoded",
  "getrandom 0.4.4",
  "indexmap",
  "jiff",
  "libc",
- "percent-encoding",
  "regex",
  "rusqlite",
  "serde",
@@ -519,9 +490,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
- "thiserror",
- "tracing",
- "ureq",
 ]
 
 [[package]]
@@ -529,31 +497,16 @@ name = "giga-jobs"
 version = "0.1.2"
 dependencies = [
  "base64",
- "fancy-regex",
  "giga-core",
  "htmlize",
  "indexmap",
- "jiff",
  "regex",
  "roxmltree",
  "serde",
  "serde_json",
  "sha1",
  "tempfile",
- "tracing",
  "ureq",
-]
-
-[[package]]
-name = "giga-parity"
-version = "0.1.2"
-dependencies = [
- "anyhow",
- "giga-core",
- "giga-server",
- "rusqlite",
- "serde_json",
- "tempfile",
 ]
 
 [[package]]
@@ -567,11 +520,9 @@ dependencies = [
  "giga-engine",
  "giga-jobs",
  "indexmap",
- "percent-encoding",
  "serde",
  "serde_json",
  "tempfile",
- "thiserror",
  "tokio",
  "tracing",
 ]

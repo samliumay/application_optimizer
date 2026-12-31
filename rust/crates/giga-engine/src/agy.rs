@@ -628,7 +628,7 @@ mod tests {
     #[test]
     fn preamble_is_verbatim() {
         let golden: serde_json::Value =
-            serde_json::from_str(include_str!("../../../parity/golden/prompts.json")).expect("golden/prompts.json");
+            serde_json::from_str(include_str!("../../../testdata/golden/prompts.json")).expect("golden/prompts.json");
         assert_eq!(golden["agy_browser_preamble"].as_str(), Some(AGY_BROWSER_PREAMBLE));
     }
 }

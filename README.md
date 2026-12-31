@@ -20,7 +20,7 @@ It works for me, on Linux. No promises beyond that.
 - Your profile, CV and the job pages (and, for a code, that one email) are sent to the AI engine you use (Anthropic for Claude Code, Google for Antigravity). Your data is stored in `config/` and `data/`, which Git ignores.
 
 ## Run it
-The app is written in Rust: one `giga` binary (the web app and the command line) and a desktop app with the server built in. **No Python is needed.**
+The app is written in Rust: one `giga` binary (the web app and the command line) and a desktop app with the server built in.
 
 You need:
 - [Rust](https://rustup.rs) 1.90 or newer, to build it;
@@ -64,14 +64,6 @@ scripts/install-linux.sh src-tauri/target/release/bundle/appimage/Unemployment-S
 
 Then start it with `unemployment-solver-giga`, or "Unemployment Solver Giga" in the app menu. It runs on the clone you installed it from, so your `config/` and `data/` stay where they are. Changes to the page or the Rust code need a rebuild. If the AppImage step fails with a `/usr/lib/vmware/...` library error, see the workaround in [desktop/README.md](desktop/README.md#building-the-appimage).
 
-### Switching from the Python version
-Earlier versions were Python (`python3 app.py`, `python3 cli.py`, and the "Application Optimizer" desktop app). The Rust version reads and writes the same `config/` and `data/`, so there is nothing to migrate:
-
-- `python3 app.py` → `giga serve`; `python3 cli.py <command>` → `giga <command>`, with the same options and output.
-- **The desktop app installs next to the Python-based one, never over it.** It has its own app id (`io.github.samliumay.unemploymentsolvergiga`), AppImage name, settings, log and menu entry. The `unemployment-defeater-giga` command (and `appopt`) is set up only if it is free: if it still starts the Python-based app, the installer leaves it alone unless you ask with `scripts/install-linux.sh --switch-command <AppImage>`. Switching back is described in [desktop/README.md](desktop/README.md#install).
-- Do not run the Python and the Rust version on one folder at the same time.
-- The last commit with the Python code is `47d1bc0`; `rust/parity/run.sh` still compares the two from there.
-
-Details and security notes: [desktop/README.md](desktop/README.md). How the port was done and checked against the Python version (route by route): [docs/rust-port/](docs/rust-port/README.md).
+Details and security notes: [desktop/README.md](desktop/README.md).
 
 [MIT license](LICENSE)

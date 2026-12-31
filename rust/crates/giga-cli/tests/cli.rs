@@ -1,4 +1,4 @@
-//! `giga` against a temporary root made from the parity fixture (tests/test_auto_applier.py
+//! `giga` against a temporary root made from the test fixture (tests/test_auto_applier.py
 //! `TestCliSmoke`, plus the output formats of cli.py). The binary runs with an empty environment, a
 //! fake HOME and a PATH without the AI engines or a browser; the fixture has no job sources, so
 //! nothing reaches the network.
@@ -28,7 +28,7 @@ struct Root {
 fn root() -> Root {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().canonicalize().unwrap();
-    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../parity/fixture");
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/fixture");
     copy_fixture(&fixture.join("config"), &dir.join("config"), &dir);
     copy_fixture(&fixture.join("data"), &dir.join("data"), &dir);
     std::fs::create_dir_all(dir.join("data/cvs")).unwrap();

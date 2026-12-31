@@ -1,6 +1,6 @@
 [package]
 name = "giga-core"
-description = "Shared types, config files, the SQLite database, JSON files and Python-compatible helpers"
+description = "Shared types, config files, the SQLite database, JSON files and text helpers"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,8 +17,6 @@ rusqlite.workspace = true
 regex.workspace = true
 jiff.workspace = true
 unicode-normalization.workspace = true
-percent-encoding.workspace = true
-form_urlencoded.workspace = true
 getrandom.workspace = true
 
 [target.'cfg(unix)'.dependencies]

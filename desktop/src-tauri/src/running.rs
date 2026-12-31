@@ -1,5 +1,4 @@
-//! Finding a server that already runs on the same root: someone ran `python3 app.py` or
-//! `giga serve` by hand, or the Python-based desktop app runs this folder.
+//! Finding a server that already runs on the same root: someone ran `giga serve` on this folder.
 //!
 //! Two servers on one root would share `data/` (the job database, the browser profile, the
 //! automation lock), so the app does not start a second one. It looks through `/proc` for a process
@@ -14,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use giga_core::paths::{HOME_ENV, Root};
 
-/// The default port of `app.py` and `giga serve` (`--port 8787`).
+/// The default port of `giga serve` (`--port 8787`).
 pub const DEFAULT_PORT: u16 = 8787;
 
 /// How many folders above a `giga` binary its own root lookup searches (as far as is useful here).
@@ -96,33 +95,15 @@ fn environ_value(raw: &[u8], key: &str) -> Option<PathBuf> {
         .map(|v| PathBuf::from(String::from_utf8_lossy(v).into_owned()))
 }
 
-/// The port, if the process serves `root`: a Python running `root/app.py`, or `giga serve` whose root
-/// (found as `giga` finds it) is `root`.
+/// The port, if the process is `giga serve` whose root (found as `giga` finds it) is `root`.
 pub fn server_port(info: &ProcessInfo, root: &Path) -> Option<u16> {
     let argv = &info.argv;
     let program = Path::new(argv.first()?)
         .file_name()?
         .to_string_lossy()
         .into_owned();
-    let serves_root = if program.starts_with("python") {
-        python_serves(argv, info.cwd.as_deref(), &root.join("app.py"))
-    } else if program == "giga" {
-        giga_serves(info, root)
-    } else {
-        false
-    };
-    serves_root.then(|| port_argument(argv).unwrap_or(DEFAULT_PORT))
-}
-
-/// The script is the first argument that is not an interpreter option; it must be `target`.
-fn python_serves(argv: &[String], cwd: Option<&Path>, target: &Path) -> bool {
-    let Some(script) = argv.iter().skip(1).find(|a| !a.starts_with('-')) else {
-        return false;
-    };
-    let Some(script) = absolute(Path::new(script), cwd) else {
-        return false;
-    };
-    same_dir(&script, target)
+    (program == "giga" && giga_serves(info, root))
+        .then(|| port_argument(argv).unwrap_or(DEFAULT_PORT))
 }
 
 /// `giga [--root DIR] serve …`: the root is `--root`, else `APPLICATION_OPTIMIZER_HOME`, else the
@@ -266,55 +247,22 @@ mod tests {
     }
 
     #[test]
-    fn recognises_app_py_of_this_checkout() {
-        let repo = fake_checkout("running");
-        let target = repo.join("app.py");
-        assert_eq!(
-            server_port(&info(&["python3", "app.py"], Some(&repo)), &repo),
-            Some(DEFAULT_PORT)
-        );
-        assert_eq!(
-            server_port(
-                &info(
-                    &[
-                        "/usr/bin/python3.14",
-                        "-u",
-                        target.to_str().unwrap(),
-                        "--port",
-                        "9001"
-                    ],
-                    None
-                ),
-                &repo
-            ),
-            Some(9001)
-        );
-        assert_eq!(
-            server_port(
-                &info(&["python3", "app.py", "--port=9002"], Some(&repo)),
-                &repo
-            ),
-            Some(9002)
-        );
-    }
-
-    #[test]
-    fn ignores_other_programs_and_other_checkouts() {
+    fn ignores_other_programs_and_other_roots() {
         let repo = fake_checkout("running-other");
-        // Another clone's app.py.
         let other = fake_checkout("running-elsewhere");
+        let (repo_s, other_s) = (repo.to_str().unwrap(), other.to_str().unwrap());
+        // Another root's server.
         assert_eq!(
-            server_port(&info(&["python3", "app.py"], Some(&other)), &repo),
+            server_port(&info(&["giga", "--root", other_s, "serve"], None), &repo),
             None
         );
-        // Not Python (an editor with app.py open).
+        // Not giga (an editor with the folder open), and giga doing something else.
         assert_eq!(
-            server_port(&info(&["nvim", "app.py"], Some(&repo)), &repo),
+            server_port(&info(&["nvim", "--root", repo_s, "serve"], None), &repo),
             None
         );
-        // Another script of the same checkout.
         assert_eq!(
-            server_port(&info(&["python3", "cli.py"], Some(&repo)), &repo),
+            server_port(&info(&["giga", "--root", repo_s, "harvest"], None), &repo),
             None
         );
     }
@@ -382,13 +330,12 @@ mod tests {
     #[test]
     fn finds_a_real_process() {
         let repo = fake_checkout("running-real");
-        // A process whose command line is `python3 -f <repo>/app.py`: `tail -f` started under the
-        // name python3, so no Python runs. The script is the first argument that is not an option.
-        let app_py = repo.join("app.py");
+        // A process whose command line is `giga ... --root <repo> serve`: a shell named giga that
+        // only sleeps, so no server runs. (`; true` keeps bash from replacing itself with sleep.)
         let mut child = std::process::Command::new("bash")
             .arg("-c")
-            .arg("exec -a python3 tail -f \"$0\"")
-            .arg(&app_py)
+            .arg("exec -a giga bash -c 'sleep 30; true' x --root \"$0\" serve")
+            .arg(&repo)
             .current_dir(&repo)
             .stdout(std::process::Stdio::null())
             .spawn()

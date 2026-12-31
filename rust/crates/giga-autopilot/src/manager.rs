@@ -465,6 +465,7 @@ impl AutoApplyManager {
     }
 
     /// True while the autopilot thread exists (`_autopilot_thread is not None`).
+    #[cfg(test)]
     pub fn autopilot_thread_alive(&self) -> bool {
         self.st().autopilot_thread.is_some()
     }

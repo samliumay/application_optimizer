@@ -903,19 +903,6 @@ End your response with EXACTLY this block (valid JSON inside the markers):
 #[cfg(test)]
 mod resolve_tests {
     use super::py_resolve;
-    use std::path::{Path, PathBuf};
-
-    /// `os.path.realpath` (Python's `Path.resolve()`), when python3 is installed; it runs isolated
-    /// (`-I`) and only reads the temporary folder.
-    fn python_realpath(path: &Path) -> Option<PathBuf> {
-        let out = std::process::Command::new("python3")
-            .args(["-I", "-c", "import os,sys; print(os.path.realpath(sys.argv[1]), end='')"])
-            .arg(path)
-            .env_clear()
-            .output()
-            .ok()?;
-        out.status.success().then(|| PathBuf::from(String::from_utf8_lossy(&out.stdout).into_owned()))
-    }
 
     /// Links are followed wherever they are, also after a missing part and `..`; dangling links and
     /// loops do not hang.
@@ -939,9 +926,6 @@ mod resolve_tests {
         for (rel, want) in &cases {
             let path = root.join(rel);
             assert_eq!(&py_resolve(&path), want, "{rel}");
-            if let Some(python) = python_realpath(&path) {
-                assert_eq!(&python, want, "python3 disagrees on {rel}");
-            }
         }
         let _ = py_resolve(&root.join("cvs/loop/x")); // ends
     }

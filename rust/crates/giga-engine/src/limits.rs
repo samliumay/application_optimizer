@@ -368,7 +368,7 @@ mod tests {
     use serde_json::Value;
 
     fn golden() -> Value {
-        serde_json::from_str(include_str!("../../../parity/golden/limits.json")).expect("golden/limits.json")
+        serde_json::from_str(include_str!("../../../testdata/golden/limits.json")).expect("golden/limits.json")
     }
 
     fn at(ts: f64, zone: &str) -> ZonedDateTime {
