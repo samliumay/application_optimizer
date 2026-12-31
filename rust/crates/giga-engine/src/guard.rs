@@ -1,8 +1,13 @@
-//! The PreToolUse hook for Antigravity sessions (`core/agy_guard.py`).
+//! The PreToolUse hooks (`core/agy_guard.py`, plus the Claude Code one added after it).
 //!
 //! agy runs it before every tool call as `<giga binary> agy-guard browser` (only the Playwright MCP
 //! browser tools may run) or `<giga binary> agy-guard none` (no tool may run: text-only calls). It reads
 //! the hook payload on stdin and prints a decision on stdout. Anything unexpected is denied.
+//!
+//! Claude Code runs it as `<giga binary> agy-guard claude` before Playwright's `browser_navigate` and
+//! `browser_tabs` (see `browser::claude_hook_settings`). Claude Code's own `--allowedTools` already
+//! keeps it to the Playwright tools, so this hook only refuses the Google pages [`google_url_refused`]
+//! names, and otherwise says nothing (the call goes on through Claude Code's normal checks).
 //!
 //! Both the `giga` CLI and the desktop binary dispatch `agy-guard` before doing anything else (no
 //! config, no window, no single-instance check), so the hook is fast and has no side effects.
@@ -37,6 +42,26 @@ const GOOGLE_OFF_LIMITS: [&str; 8] = [
     "photos.google.com",
 ];
 
+/// The Playwright tools that open an address, as Claude Code names them.
+pub const CLAUDE_NAVIGATION_TOOLS: [&str; 2] = ["mcp__playwright__browser_navigate", "mcp__playwright__browser_tabs"];
+
+/// The Claude Code hook's answer: a denial for a refused Google page, else `None` (no output: the
+/// call continues through Claude Code's normal permission flow). Payload: `{"tool_name", "tool_input"}`.
+pub fn decide_claude(payload: &Value) -> Option<Value> {
+    let tool = payload.get("tool_name").and_then(Value::as_str)?;
+    if !CLAUDE_NAVIGATION_TOOLS.contains(&tool) {
+        return None;
+    }
+    let url = payload.get("tool_input").and_then(|i| i.get("url")).and_then(Value::as_str)?;
+    google_url_refused(url).then(|| {
+        json!({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": GOOGLE_REASON,
+        }})
+    })
+}
+
 /// The address a Playwright tool call opens (`browser_navigate` / `browser_tabs` `url`), if any.
 /// agy may send `Arguments` as an object or as JSON text.
 fn call_url(args: &serde_json::Map<String, Value>) -> Option<String> {
@@ -52,7 +77,13 @@ fn call_url(args: &serde_json::Map<String, Value>) -> Option<String> {
 /// than the inbox and search (and a message opened from them). The worker uses Gmail only to read a
 /// verification code that a site has just emailed; settings, filters and forwarding stay out of reach.
 pub fn google_url_refused(url: &str) -> bool {
-    let Ok(parts) = giga_core::pyurl::urlsplit(url.trim()) else { return false };
+    let url = url.trim();
+    // Playwright opens "mail.google.com/..." as https: read it the same way.
+    let full = if url.contains("://") { url.to_string() } else { format!("https://{url}") };
+    let Ok(parts) = giga_core::pyurl::urlsplit(&full) else {
+        // Cannot be read: refused when it may be a Google address at all.
+        return url.to_lowercase().contains("google.");
+    };
     let host = parts.hostname().unwrap_or_default();
     let host = host.trim_end_matches('.');
     if GOOGLE_OFF_LIMITS.contains(&host) {
@@ -105,6 +136,16 @@ pub fn decide(payload: &Value, mode: &str) -> Value {
 pub fn run(args: &[String], stdin: &mut dyn Read, stdout: &mut dyn Write) -> i32 {
     let mode = args.first().map(String::as_str).unwrap_or("none");
     let mut raw = String::new();
+    if mode == "claude" {
+        // Anything it cannot read is left to Claude Code's own checks, so a change in the payload can
+        // never stop every page from opening.
+        let answer = stdin.read_to_string(&mut raw).ok().and_then(|_| serde_json::from_str::<Value>(&raw).ok());
+        if let Some(deny) = answer.as_ref().and_then(decide_claude) {
+            let _ = stdout.write_all(deny.to_string().as_bytes());
+            let _ = stdout.flush();
+        }
+        return 0;
+    }
     let answer = match stdin.read_to_string(&mut raw) {
         Ok(_) => {
             let text = if raw.is_empty() { "{}" } else { raw.as_str() };
@@ -243,6 +284,45 @@ mod tests {
         let tab = json!({"toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "playwright",
             "ToolName": "browser_tabs", "Arguments": {"action": "new", "url": "https://mail.google.com/mail/u/0/#settings"}}}});
         assert_eq!(decide(&tab, "browser")["decision"], "deny");
+    }
+
+    fn claude_hook(raw: &str) -> String {
+        let mut out = Vec::new();
+        assert_eq!(run(&["claude".to_string()], &mut raw.as_bytes(), &mut out), 0);
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn claude_hook_refuses_only_google_pages() {
+        let call = |tool: &str, url: &str| json!({"tool_name": tool, "tool_input": {"url": url}}).to_string();
+        let denied = claude_hook(&call(
+            "mcp__playwright__browser_navigate",
+            "https://mail.google.com/mail/u/0/#settings/fwdandpop",
+        ));
+        let answer: Value = serde_json::from_str(&denied).unwrap();
+        assert_eq!(answer["hookSpecificOutput"]["permissionDecision"], "deny");
+        assert_eq!(answer["hookSpecificOutput"]["hookEventName"], "PreToolUse");
+        assert!(!claude_hook(&call("mcp__playwright__browser_tabs", "myaccount.google.com/security")).is_empty());
+        // Everything else: no output, Claude Code decides as usual.
+        for raw in [
+            call("mcp__playwright__browser_navigate", "https://mail.google.com/mail/u/0/#search/newer_than%3A1h"),
+            call("mcp__playwright__browser_navigate", "https://boards.greenhouse.io/x/jobs/1"),
+            call("mcp__playwright__browser_click", "https://mail.google.com/mail/u/0/#settings"),
+            json!({"tool_name": "mcp__playwright__browser_navigate", "tool_input": {}}).to_string(),
+            "not json".to_string(),
+            String::new(),
+        ] {
+            assert_eq!(claude_hook(&raw), "", "{raw}");
+        }
+    }
+
+    #[test]
+    fn google_urls_are_read_carefully() {
+        assert!(google_url_refused("mail.google.com/mail/u/0/#settings/filters"), "no scheme");
+        assert!(google_url_refused("  HTTPS://MyAccount.Google.com/  "));
+        assert!(google_url_refused("http://[google.com"), "unreadable and maybe Google");
+        assert!(!google_url_refused("http://[broken.example"));
+        assert!(!google_url_refused("mail.google.com/mail/u/0/#inbox"));
     }
 
     #[test]

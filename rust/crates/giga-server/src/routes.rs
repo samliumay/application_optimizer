@@ -56,7 +56,7 @@ pub const GET_ROUTES: [(&str, GetHandler); 16] = [
 ];
 
 /// `POST_ROUTES`, the same paths as app.py.
-pub const POST_ROUTES: [(&str, PostHandler); 19] = [
+pub const POST_ROUTES: [(&str, PostHandler); 21] = [
     ("/api/profile", post_profile),
     ("/api/profile/cv", post_cv),
     ("/api/profile/read-cv", post_read_cv),
@@ -76,6 +76,8 @@ pub const POST_ROUTES: [(&str, PostHandler); 19] = [
     ("/api/auto/stop-queue", post_stop_queue),
     ("/api/auto/resume", post_resume),
     ("/api/auto/discover", post_discover),
+    ("/api/human/answer", post_human_answer),
+    ("/api/human/requeue", post_human_requeue),
 ];
 
 /// `APPLYING_ROUTES`: routes that start applying, so they wait until "About you" is filled in.
@@ -776,6 +778,32 @@ pub fn post_resume(state: &AppState, body: &Body) -> Result<HttpResponse> {
     Ok(HttpResponse::result(&res))
 }
 
+/// `POST /api/human/answer` `{job_id, answer}`: the user's answer to a job skipped for its questions.
+/// It is saved to the Q&A bank and the job goes back in the queue.
+pub fn post_human_answer(state: &AppState, body: &Body) -> Result<HttpResponse> {
+    let Ok(job_id) = py_int(body.get("job_id").unwrap_or(&Value::Null)) else {
+        return Ok(HttpResponse::json(&json!({"ok": false, "error": "Valid integer job_id is required"}), 400));
+    };
+    let answer = str_or_empty(body.get("answer"));
+    let mut res = state.auto.answer_skipped(job_id, &answer);
+    if res.get("ok").is_some_and(truthy) {
+        state.reload_qa_bank()?; // the answer was just saved to qa_bank.json
+    }
+    res.insert("stats".into(), stats(state)?);
+    Ok(HttpResponse::result(&res))
+}
+
+/// `POST /api/human/requeue` `{reason}`: every job skipped for a login wall (`paused_login`) or a
+/// CAPTCHA (`paused_captcha`) back in the queue, for after the user signed in or can watch.
+pub fn post_human_requeue(state: &AppState, body: &Body) -> Result<HttpResponse> {
+    let reason = str_or_empty(body.get("reason"));
+    let res = match state.db.requeue_skipped(&reason) {
+        Ok(count) => json!({"ok": true, "count": count, "stats": stats(state)?}),
+        Err(e) => return Ok(HttpResponse::json(&json!({"ok": false, "error": e.to_string()}), 400)),
+    };
+    Ok(HttpResponse::json(&res, 200))
+}
+
 // ----------------------------------------------------------------------------------------------
 // POST /api/jobs/<id>/<action>
 // ----------------------------------------------------------------------------------------------
@@ -869,11 +897,19 @@ mod tests {
         let get: Vec<&str> = GET_ROUTES.iter().map(|(p, _)| *p).collect();
         let post: Vec<&str> = POST_ROUTES.iter().map(|(p, _)| *p).collect();
         assert_eq!(get.len(), 16);
-        assert_eq!(post.len(), 19);
+        // The Python app's 19, plus the two Apply yourself actions added since.
+        assert_eq!(post.len(), 21);
         for p in ["/api/meta", "/api/auto/status", "/api/auto/screenshot", "/api/export.csv", "/api/cv/view"] {
             assert!(get.contains(&p), "{p}");
         }
-        for p in ["/api/profile", "/api/auto/discover", "/api/settings/engine", "/api/jobs/manual"] {
+        for p in [
+            "/api/profile",
+            "/api/auto/discover",
+            "/api/settings/engine",
+            "/api/jobs/manual",
+            "/api/human/answer",
+            "/api/human/requeue",
+        ] {
             assert!(post.contains(&p), "{p}");
         }
         assert!(!get.contains(&auth::SESSION_PATH) && !post.contains(&auth::SESSION_PATH));

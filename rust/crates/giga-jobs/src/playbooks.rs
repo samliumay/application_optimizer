@@ -41,7 +41,7 @@ pub const VALID_APPLY_STATUSES: [&str; 9] = [
 /// The remote job boards the harvester reads (their `ats`) and their sites. Their job pages link on
 /// to the employer's own application.
 pub const REMOTE_BOARDS: [&str; 3] = ["remoteok", "himalayas", "weworkremotely"];
-const REMOTE_BOARD_HOSTS: [&str; 3] = ["remoteok.com", "himalayas.app", "weworkremotely.com"];
+pub const REMOTE_BOARD_HOSTS: [&str; 3] = ["remoteok.com", "himalayas.app", "weworkremotely.com"];
 
 /// `detect_portal(job)` from `ats` and `url`: linkedin, kariyer, a sign-in portal (indeed,
 /// yenibiris, secretcv, youthall, xing, stepstone, wttj, wellfound), greenhouse, lever, ashby,

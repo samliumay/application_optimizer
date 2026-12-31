@@ -155,7 +155,11 @@ pub struct Run {
     pub job_id: i64,
     pub portal: String,
     pub mode: String,
+    /// The browser tools: "playwright_mcp" or "chrome".
     pub engine: String,
+    /// The AI engine that ran it: "claude" or "antigravity"; empty for runs from before it was kept.
+    #[serde(default)]
+    pub ai_engine: String,
     pub status: String,
     pub cv_used: String,
     pub started_at: String,
@@ -277,6 +281,8 @@ pub struct RunUpdate {
     pub error_message: Option<String>,
     pub raw_output: Option<String>,
     pub mode: Option<String>,
+    /// "claude" or "antigravity".
+    pub ai_engine: Option<String>,
     /// Sets `finished_at` to now.
     pub mark_finished: bool,
 }

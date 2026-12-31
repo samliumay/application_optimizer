@@ -140,5 +140,5 @@ fn indeed_searches_from_own_titles() {
     let profile: giga_core::config::Profile = serde_json::from_value(profile_json).unwrap();
     let found = indeed_searches(&Companies::default(), &profile);
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0]["url"], "https://www.indeed.com/jobs?q=Security+Engineer&l=Germany&sort=date");
+    assert_eq!(found[0]["url"], "https://de.indeed.com/jobs?q=Security+Engineer&sort=date");
 }

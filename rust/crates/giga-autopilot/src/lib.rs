@@ -10,10 +10,12 @@
 //! * a run that may have pressed Submit is never retried (that could apply twice);
 //! * a used-up usage limit pauses everything until the reset, and the same job is tried again then.
 
+mod captcha_watch;
 pub mod gates;
 pub mod jobs;
 pub mod lockfile;
 pub mod manager;
 pub mod outcome;
+pub mod searches;
 pub mod worker;
 pub mod worker_output;

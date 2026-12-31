@@ -257,8 +257,29 @@ function renderHistory(all) {
   state.histSig = sig;
   const open = new Set([...document.querySelectorAll('.run[open]')].map((d) => d.dataset.id));
   $('clearBtn').hidden = !runs.length;
-  $('history').innerHTML = runs.map((r) => runHtml(r, open.has(String(r.id)))).join('')
+  $('history').innerHTML = (runs.length ? engineSummary(runs) : '') + runs.map((r) => runHtml(r, open.has(String(r.id)))).join('')
     || '<p class="empty">No applications yet. Each application auto-apply sends, skips or fails is listed here, with its steps and screenshots.</p>';
+}
+
+const ENGINE_NAMES = { claude: 'Claude', antigravity: 'Antigravity' };
+
+/** Minutes a finished run took, or null. */
+function runMinutes(r) {
+  const ms = new Date(r.finished_at) - new Date(r.started_at);
+  return r.finished_at && r.started_at && ms >= 0 ? ms / 60000 : null;
+}
+
+/** One line per AI engine: how many runs it sent, and the middle run time, to compare the engines. */
+function engineSummary(runs) {
+  const by = {};
+  for (const r of runs) if (ENGINE_NAMES[r.ai_engine]) (by[r.ai_engine] ||= []).push(r);
+  const parts = Object.entries(by).map(([engine, list]) => {
+    const sent = list.filter((r) => r.status === 'applied').length;
+    const mins = list.map(runMinutes).filter((m) => m !== null).sort((a, b) => a - b);
+    const mid = mins.length ? ` · typically ${mins[Math.floor(mins.length / 2)].toFixed(1)} min` : '';
+    return `${ENGINE_NAMES[engine]}: ${sent} of ${list.length} sent${mid}`;
+  });
+  return parts.length ? `<p class="meta">${esc(parts.join('   ·   '))}</p>` : '';
 }
 
 function runHtml(r, isOpen) {
@@ -268,7 +289,7 @@ function runHtml(r, isOpen) {
   return `<details class="run" data-id="${r.id}" ${isOpen ? 'open' : ''}>
     <summary>${CHEV}<span class="who"><strong>${esc(r.company)}</strong>${esc(r.title)}</span>${badge(label, kind)}<span class="when">${esc(dateTime(r.finished_at || r.started_at))}</span></summary>
     <div class="body">${note ? `<p class="prose">${esc(note)}</p>` : ''}${steps}
-      <p class="meta">CV used: ${esc(file(r.cv_used))}</p>${shotsHtml(r.screenshots)}</div></details>`;
+      <p class="meta">CV used: ${esc(file(r.cv_used))}${ENGINE_NAMES[r.ai_engine] ? ` · ${ENGINE_NAMES[r.ai_engine]}` : ''}${runMinutes(r) !== null ? ` · ${runMinutes(r).toFixed(1)} min` : ''}</p>${shotsHtml(r.screenshots)}</div></details>`;
 }
 
 /** Poll the server and redraw. Faster while something is running. */
@@ -525,10 +546,13 @@ function pageHtml(p, reading) {
 const HUMAN = [
   ['paused_unverified', 'Check if it was sent', 'The worker stopped before the site confirmed. Look for a confirmation email first.'],
   ['nato', 'NATO', 'Each vacancy gets a requirement check. A letter draft is added only where the vacancy does not forbid AI. Check the rules on the NATO site before you send anything.'],
-  ['paused_captcha', 'Robot test', 'The site wants to see that a person is applying.'],
+  ['paused_captcha', 'Robot test', 'The site wants to see that a person is applying. Put them back in the queue when you can watch the browser: the worker waits for you to solve the test.'],
   ['paused_login', 'Login needed', 'Sign in or create an account on the site. After signing in through the Login Browser you can also put the job back in the queue.'],
-  ['paused_question', 'Your own answers', 'The form asks for something your profile does not have, or for your own writing.'],
+  ['paused_question', 'Your own answers', 'The form asks for something your profile does not have, or for your own writing. Write the answer under a job: it is saved for later forms too, and the job is tried again.'],
 ];
+
+// The groups whose jobs can go back in the queue together (the site was the problem, not the job).
+const REQUEUE = ['paused_login', 'paused_captcha'];
 
 async function loadHuman() {
   const { jobs } = await api('/api/human');
@@ -541,7 +565,9 @@ async function loadHuman() {
     const group = jobs.filter((j) => j.human_reason === reason);
     if (!group.length) return '';
     if (reason === 'nato') group.sort((a, b) => (a.closes || '9').localeCompare(b.closes || '9'));
-    return `<section><h2>${title} <span class="count">${group.length}</span></h2><p class="meta">${help}</p>${group.map((j) => humanHtml(j, open)).join('')}</section>`;
+    // After signing in (or when you can watch the browser) the whole group can go back at once.
+    const all = REQUEUE.includes(reason) ? `<div class="actions"><button data-act="humanQueueAll" data-reason="${reason}">Put all ${group.length} back in queue</button></div>` : '';
+    return `<section><h2>${title} <span class="count">${group.length}</span></h2><p class="meta">${help}</p>${all}${group.map((j) => humanHtml(j, open)).join('')}</section>`;
   }).join('') || '<p class="empty">Nothing to do. When a form needs a login, a robot test or your own words, the job waits here for you.</p>';
 }
 
@@ -560,6 +586,8 @@ function humanHtml(j, open) {
     <summary>${CHEV}<span><strong>${esc(j.title)}</strong> <span class="meta">${esc(j.company)}, ${esc(j.location || j.region)}</span></span><span class="meta nowrap">${esc(humanSide(j))}</span></summary>
     <div class="body">${j.human_detail ? `<p class="prose">${esc(j.human_detail)}</p>` : ''}
       ${j.prepared ? `<p class="prose box">${esc(j.prepared)}</p>` : ''}
+      ${j.human_reason === 'paused_question' && j.human_detail ? `<label>Your answer<textarea rows="3" data-answer="${j.id}" maxlength="4000"></textarea></label>
+        <div class="actions">${btn('humanAnswer', 'Save answer and try again', 'primary')}</div>` : ''}
       <p class="meta">CV: ${esc(file(j.cv_path))}</p>
       <div class="actions">${btn('humanApplied', 'I applied', 'primary')}
         ${url ? `<a class="button" href="${esc(url)}" target="_blank" rel="noopener">Open application</a>` : ''}
@@ -725,6 +753,16 @@ const actions = {
   async humanPrepare(el) { await api(`/api/jobs/${el.dataset.id}/prepare`, {}); toast('Prepared.'); await loadHuman(); },
   humanApplied(el) { return humanStatus(el, 'applied', 'Marked as applied.'); },
   humanQueue(el) { return humanStatus(el, 'new', 'Back in the queue.'); },
+  async humanQueueAll(el) {
+    const { count } = await api('/api/human/requeue', { reason: el.dataset.reason });
+    toast(`${count} job${count === 1 ? '' : 's'} back in the queue.`); await loadHuman(); await refresh();
+  },
+  async humanAnswer(el) {
+    const answer = document.querySelector(`textarea[data-answer="${el.dataset.id}"]`).value.trim();
+    if (!answer) throw new Error('Write your answer first.');
+    await api('/api/human/answer', { job_id: Number(el.dataset.id), answer });
+    toast('Answer saved. The job is back in the queue.'); await loadHuman(); await refresh();
+  },
   humanRemove(el) { return humanStatus(el, 'skipped', 'Removed.'); },
 
   // About you
