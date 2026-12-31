@@ -117,6 +117,19 @@ pub struct ClaudeCodeRunner {
     pub tools: Toolbox,
     pub slot: Arc<ProcessSlot>,
     pub target: PlaywrightTarget,
+    /// The app's own binary, run as the hook that keeps the worker out of Gmail's settings and the
+    /// Google account while it may read emailed codes (`email_codes`); `None`: no hook.
+    pub guard: Option<GuardCommand>,
+}
+
+/// `--settings` for a Claude Code worker that may open Gmail: a PreToolUse hook on Playwright's
+/// navigation tools, `<guard> claude` (see `guard::decide_claude`).
+pub fn claude_hook_settings(guard: &GuardCommand) -> String {
+    serde_json::json!({"hooks": {"PreToolUse": [{
+        "matcher": crate::guard::CLAUDE_NAVIGATION_TOOLS.join("|"),
+        "hooks": [{"type": "command", "command": guard.command_line_for("claude"), "timeout": 15}],
+    }]}})
+    .to_string()
 }
 
 impl BrowserRunner for ClaudeCodeRunner {
@@ -143,7 +156,10 @@ impl BrowserRunner for ClaudeCodeRunner {
                 cdp_endpoint.as_deref(),
             )?);
         }
-        let argv = claude_browser_command(&claude_bin, &cfg.model(), mcp_config.as_deref());
+        let mut argv = claude_browser_command(&claude_bin, &cfg.model(), mcp_config.as_deref());
+        if let Some(guard) = self.guard.as_ref().filter(|_| mcp_config.is_some() && cfg.email_codes()) {
+            argv.extend(["--settings".into(), claude_hook_settings(guard).into()]);
+        }
         let spec = CommandSpec::from_argv(argv, self.tools.env.clone());
         // Its own process group, so Stop and timeouts end the browser too; cwd is the run folder,
         // because Playwright only reads and uploads files below it.
@@ -264,6 +280,7 @@ pub fn make_runners(
             tools: tools.clone(),
             slot: slot.clone(),
             target: target.clone(),
+            guard: Some(guard.clone()),
         }),
     );
     runners.insert(

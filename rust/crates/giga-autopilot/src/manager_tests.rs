@@ -2145,3 +2145,38 @@ fn a_login_wall_on_a_sign_in_site_blocks_it_for_the_round() {
     c.run_round();
     assert_eq!(*lock_or_recover(&names), ["I0"], "the second Indeed search is not tried");
 }
+
+#[test]
+fn an_answer_to_a_skipped_job_is_saved_and_the_job_tried_again() {
+    let c = Case::new();
+    let id = c.job("Q", 80);
+    let other = c.job("R", 70);
+    c.reply("Q", answer(result("paused_question", json!({"question_needed": "Do you hold a CISSP?"}))));
+    c.run_round();
+    let job = c.get_job(id);
+    assert_eq!((job.status.as_str(), job.human_reason.as_str()), ("skipped", "paused_question"));
+    assert!(job.human_detail.contains("Do you hold a CISSP?"), "{}", job.human_detail);
+
+    assert_eq!(c.mgr.answer_skipped(id, "   ")["ok"], false, "an empty answer is refused");
+    assert_eq!(c.mgr.answer_skipped(other, "Yes")["ok"], false, "a job that is not waiting is refused");
+    assert_eq!(c.mgr.answer_skipped(999, "Yes")["ok"], false);
+    assert_eq!(c.mgr.answer_skipped(id, " No, but CEH. ")["ok"], true);
+
+    assert_eq!(c.get_job(id).status, "new", "back in the queue");
+    let qa = read_json_object(&c.root.join("qa.json"));
+    let learned = qa["learned_answers"].as_array().unwrap();
+    assert_eq!(learned.len(), 1);
+    assert!(learned[0]["question"].as_str().unwrap().contains("Do you hold a CISSP?"));
+    assert_eq!(learned[0]["answer"], "No, but CEH.");
+    assert_eq!(c.mgr.answer_skipped(id, "Again")["ok"], false, "answered once: no longer waiting");
+}
+
+#[test]
+fn a_run_records_its_ai_engine() {
+    let c = Case::new();
+    c.job("A", 80);
+    c.run_round();
+    let runs = c.db.list_runs("", 10).unwrap();
+    assert_eq!(runs.len(), 1);
+    assert_eq!((runs[0].status.as_str(), runs[0].ai_engine.as_str()), ("applied", "claude"));
+}

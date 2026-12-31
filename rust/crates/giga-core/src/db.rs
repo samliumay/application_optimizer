@@ -202,6 +202,7 @@ fn run_from_row(row: &Row<'_>, with_raw: bool) -> rusqlite::Result<Run> {
         portal: text_col(row, "portal")?,
         mode: text_col(row, "mode")?,
         engine: text_col(row, "engine")?,
+        ai_engine: text_col(row, "ai_engine")?,
         status: text_col(row, "status")?,
         cv_used: text_col(row, "cv_used")?,
         started_at: text_col(row, "started_at")?,
@@ -232,6 +233,13 @@ fn marks(n: usize) -> String {
 const RUN_SELECT: &str = "SELECT r.*, j.company, j.title, j.url, j.location, j.ats
             FROM automation_runs r
             LEFT JOIN jobs j ON j.id = r.job_id";
+
+/// The "Other feeds" names a source list had before the remote boards, and the boards' `ats` values.
+const OLDER_OTHER_FEEDS: [&str; 2] = ["arbeitnow", "remotive"];
+const REMOTE_BOARD_ATS: [&str; 3] = ["remoteok", "himalayas", "weworkremotely"];
+
+/// The skip reasons [`JobDb::requeue_skipped`] accepts.
+pub const REQUEUE_REASONS: [&str; 2] = ["paused_login", "paused_captcha"];
 
 /// The database. Cheap to clone; each call opens its own connection.
 #[derive(Debug, Clone)]
@@ -299,8 +307,13 @@ impl JobDb {
                     conn.execute(BACKFILL_SQL, rusqlite::params![reason, prefix, len, prefix])?;
                 }
             }
-            if !columns(conn, "automation_runs")?.contains("archived") {
+            let run_cols = columns(conn, "automation_runs")?;
+            if !run_cols.contains("archived") {
                 conn.execute("ALTER TABLE automation_runs ADD COLUMN archived INTEGER NOT NULL DEFAULT 0", [])?;
+            }
+            // Which AI engine ran it, to compare their time and success (added after the Python version).
+            if !run_cols.contains("ai_engine") {
+                conn.execute("ALTER TABLE automation_runs ADD COLUMN ai_engine TEXT NOT NULL DEFAULT ''", [])?;
             }
             Ok(())
         })
@@ -512,6 +525,23 @@ impl JobDb {
             Ok(())
         })?;
         self.get_job(job_id)
+    }
+
+    /// Put every job skipped for `reason` (a login wall or a CAPTCHA) back in the queue, for after the
+    /// user signed in or can watch the browser. Only those two reasons: a question needs an answer
+    /// first, and the others are not the site's fault. Returns how many jobs went back.
+    pub fn requeue_skipped(&self, reason: &str) -> Result<usize> {
+        if !REQUEUE_REASONS.contains(&reason) {
+            return Err(Error::Value(format!(
+                "Only jobs skipped for a login or a CAPTCHA can go back, not {reason:?}."
+            )));
+        }
+        self.with_tx(|conn| {
+            Ok(conn.execute(
+                "UPDATE jobs SET status = 'new', updated_at = ? WHERE status = 'skipped' AND human_reason = ?",
+                rusqlite::params![time::now_iso(), reason],
+            )?)
+        })
     }
 
     /// Jobs the user has to finish: skipped at a gate, plus open NATO vacancies (closed ones left out).
@@ -754,6 +784,7 @@ impl JobDb {
             ("error_message = ?", &update.error_message),
             ("raw_output = ?", &update.raw_output),
             ("mode = ?", &update.mode),
+            ("ai_engine = ?", &update.ai_engine),
         ] {
             if let Some(v) = value {
                 sets.push(column);
@@ -883,6 +914,15 @@ impl JobDb {
                 for ats in expanded {
                     if !unique_ats.contains(&ats) {
                         unique_ats.push(ats);
+                    }
+                }
+            }
+            // The page saves its "Other feeds" box as the feeds' names. A list saved before the remote
+            // boards were added has the older names only, and still means them too.
+            if unique_ats.iter().any(|a| OLDER_OTHER_FEEDS.contains(&a.as_str())) {
+                for ats in REMOTE_BOARD_ATS {
+                    if !unique_ats.iter().any(|a| a == ats) {
+                        unique_ats.push(ats.to_string());
                     }
                 }
             }

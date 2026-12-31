@@ -17,7 +17,7 @@ use giga_core::automation_config::AutomationConfig;
 use giga_core::childenv::ChildEnv;
 use giga_core::config::Profile;
 use giga_core::db::JobDb;
-use giga_core::models::Job;
+use giga_core::models::{Job, JobUpdate};
 use giga_core::paths::Root;
 use giga_engine::AiEngine;
 use giga_engine::host::Host;
@@ -139,6 +139,9 @@ impl AutoApi for MockAuto {
     }
     fn discover_portal_sync(&self, r: &DiscoverRequest) -> Reply {
         self.answer("discover_portal_sync", discover_args(r))
+    }
+    fn answer_skipped(&self, job_id: i64, answer: &str) -> Reply {
+        self.answer("answer_skipped", json!({"job_id": job_id, "answer": answer}))
     }
     fn discover_portal_async(&self, r: &DiscoverRequest) -> Reply {
         self.answer("discover_portal_async", discover_args(r))
@@ -741,4 +744,30 @@ fn about_you_save_keeps_backups() {
         serde_json::from_str(&std::fs::read_to_string(s.root.join("config/profile.backup.json")).unwrap()).unwrap();
     assert_eq!(backup, serde_json::from_str::<Value>(&before).unwrap());
     assert_eq!(s.state.profile().identity_text("full_name"), "Deniz Ç. Fixture");
+}
+
+/// Apply yourself: an answer goes to the manager; whole groups go back in the queue (only login and
+/// CAPTCHA skips).
+#[test]
+fn apply_yourself_answer_and_requeue() {
+    let s = server();
+    assert_eq!(s.post("/api/human/answer", json!({"answer": "Yes"})).0, 400);
+    let (code, body) = s.post("/api/human/answer", json!({"job_id": 7, "answer": "Yes"}));
+    assert_eq!((code, keys(&body)), (200, vec!["ok", "stats"]));
+    assert_eq!(s.auto.last("answer_skipped"), Some(json!({"job_id": 7, "answer": "Yes"})));
+    s.auto.set("answer_skipped", json!({"ok": false, "error": "This job is not waiting for your answer."}));
+    assert_eq!(s.post("/api/human/answer", json!({"job_id": 7, "answer": "Yes"})).0, 400);
+
+    let db = &s.state.db;
+    let id = db.list_jobs("all", "", "", 0, "", 10).unwrap()[0].id;
+    let skip =
+        JobUpdate { status: Some("skipped".into()), human_reason: Some("paused_login".into()), ..Default::default() };
+    db.update_job(id, &skip).unwrap();
+    let (code, body) = s.post("/api/human/requeue", json!({"reason": "paused_login"}));
+    assert_eq!((code, body["ok"].clone(), body["count"].clone()), (200, json!(true), json!(1)));
+    assert_eq!(db.get_job(id).unwrap().unwrap().status, "new");
+    for bad in [json!({}), json!({"reason": "paused_question"}), json!({"reason": 1})] {
+        let (code, body) = s.post("/api/human/requeue", bad.clone());
+        assert_eq!((code, body["ok"].clone()), (400, json!(false)), "{bad}");
+    }
 }

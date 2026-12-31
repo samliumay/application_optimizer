@@ -36,6 +36,9 @@ pub trait AutoApi: Send + Sync {
     fn discover_portal_sync(&self, request: &DiscoverRequest) -> Reply;
     fn discover_portal_async(&self, request: &DiscoverRequest) -> Reply;
     fn resolve_cv_path(&self, job: &Job, cv_override: &str) -> Option<String>;
+    /// `answer_skipped(job_id, answer)`: save the user's answer to a skipped job's questions and put it
+    /// back in the queue.
+    fn answer_skipped(&self, job_id: i64, answer: &str) -> Reply;
     /// Held while qa_bank.json is written ("About you" save and learned answers).
     fn qa_file_lock(&self) -> &Mutex<()>;
 }
@@ -111,6 +114,9 @@ impl AutoApi for Arc<AutoApplyManager> {
     }
     fn discover_portal_sync(&self, request: &DiscoverRequest) -> Reply {
         AutoApplyManager::discover_portal_sync(self, request)
+    }
+    fn answer_skipped(&self, job_id: i64, answer: &str) -> Reply {
+        AutoApplyManager::answer_skipped(self, job_id, answer)
     }
     fn discover_portal_async(&self, request: &DiscoverRequest) -> Reply {
         AutoApplyManager::discover_portal_async(self, request)

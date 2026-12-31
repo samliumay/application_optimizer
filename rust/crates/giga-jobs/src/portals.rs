@@ -114,7 +114,12 @@ pub fn search_url(portal: &str, title: &str, turkey: bool, country: &str) -> Opt
     }
     Some(match portal {
         "indeed" if turkey => format!("https://tr.indeed.com/jobs?q={}&sort=date", quote_plus(title)),
-        "indeed" => format!("https://www.indeed.com/jobs?q={}&l={}&sort=date", quote_plus(title), quote_plus(country)),
+        "indeed" => match indeed_site(country) {
+            Some(site) => format!("https://{site}.indeed.com/jobs?q={}&sort=date", quote_plus(title)),
+            None => {
+                format!("https://www.indeed.com/jobs?q={}&l={}&sort=date", quote_plus(title), quote_plus(country))
+            }
+        },
         "yenibiris" => format!("https://www.yenibiris.com/is-ilanlari?q={}", quote_plus(title)),
         "secretcv" => format!("https://www.secretcv.com/is-ilanlari/{slug}-is-ilanlari"),
         "xing" => format!("https://www.xing.com/jobs/search?keywords={}", quote(title)),
@@ -123,6 +128,41 @@ pub fn search_url(portal: &str, title: &str, turkey: bool, country: &str) -> Opt
         "wellfound" => format!("https://wellfound.com/role/{slug}"),
         _ => return None,
     })
+}
+
+/// Indeed's country sites (`<code>.indeed.com`): searching the US site with another country as the
+/// place finds next to nothing, so a country with its own site is searched there.
+const INDEED_SITES: [(&str, &str); 24] = [
+    ("germany", "de"),
+    ("deutschland", "de"),
+    ("united kingdom", "uk"),
+    ("uk", "uk"),
+    ("england", "uk"),
+    ("netherlands", "nl"),
+    ("france", "fr"),
+    ("spain", "es"),
+    ("italy", "it"),
+    ("poland", "pl"),
+    ("austria", "at"),
+    ("switzerland", "ch"),
+    ("ireland", "ie"),
+    ("belgium", "be"),
+    ("sweden", "se"),
+    ("denmark", "dk"),
+    ("norway", "no"),
+    ("finland", "fi"),
+    ("portugal", "pt"),
+    ("canada", "ca"),
+    ("united arab emirates", "ae"),
+    ("india", "in"),
+    ("australia", "au"),
+    ("singapore", "sg"),
+];
+
+/// The Indeed country site for `country` (as written in the profile), if it has one of its own.
+fn indeed_site(country: &str) -> Option<&'static str> {
+    let key = ascii_fold(country.trim()).to_lowercase();
+    INDEED_SITES.iter().find(|(name, _)| *name == key).map(|(_, site)| *site)
 }
 
 /// The searches on `portal` that need no job title (Youthall's list of openings).
@@ -172,9 +212,18 @@ mod tests {
         assert_eq!(url("stepstone"), "https://www.stepstone.de/jobs/security-engineer");
         assert_eq!(url("wttj"), "https://www.welcometothejungle.com/en/jobs?query=Security%20Engineer");
         assert_eq!(url("wellfound"), "https://wellfound.com/role/security-engineer");
+        // A country with its own Indeed site is searched there; others on the US site, by place.
         assert_eq!(
             search_url("indeed", "Security Engineer", false, "Germany").unwrap(),
-            "https://www.indeed.com/jobs?q=Security+Engineer&l=Germany&sort=date"
+            "https://de.indeed.com/jobs?q=Security+Engineer&sort=date"
+        );
+        assert_eq!(
+            search_url("indeed", "Security Engineer", false, " United Kingdom ").unwrap(),
+            "https://uk.indeed.com/jobs?q=Security+Engineer&sort=date"
+        );
+        assert_eq!(
+            search_url("indeed", "Security Engineer", false, "Azerbaijan").unwrap(),
+            "https://www.indeed.com/jobs?q=Security+Engineer&l=Azerbaijan&sort=date"
         );
         assert_eq!(search_url("youthall", "Security Engineer", true, "Turkey"), None);
         assert_eq!(search_url("wellfound", "???", true, "Turkey"), None);

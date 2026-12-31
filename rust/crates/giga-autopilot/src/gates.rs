@@ -46,12 +46,24 @@ pub fn site_key(job: &Job) -> String {
     site_key_for(giga_jobs::playbooks::detect_job_portal(job), &job.url)
 }
 
+/// Portals where each company (or, on a remote board, each employer it links to) is a site of its
+/// own: a login wall or CAPTCHA at one says nothing about the others.
+pub const PER_COMPANY_PORTALS: [&str; 6] =
+    ["workable", "smartrecruiters", "recruitee", "personio", "teamtailor", "remote_board"];
+
 /// `site_key` once the portal is known: the portal itself, or for "generic" the host name of the job's
-/// address (lowercased), or "generic" when it has none.
+/// address (lowercased), or "generic" when it has none. On the [`PER_COMPANY_PORTALS`] it is the host
+/// and the first part of the path (`apply.workable.com/acme`), so each company counts on its own.
 ///
 /// Python lets the `ValueError` of a malformed address (`http://[x`) escape and end the round; here
 /// such an address counts as "generic", like an address without a host.
 pub fn site_key_for(portal: &str, url: &str) -> String {
+    if PER_COMPANY_PORTALS.contains(&portal) {
+        let Some(parts) = giga_core::pyurl::urlsplit(url).ok() else { return portal.to_string() };
+        let Some(host) = parts.hostname().filter(|h| !h.is_empty()) else { return portal.to_string() };
+        let first = parts.path.trim_start_matches('/').split('/').next().unwrap_or("").to_lowercase();
+        return if first.is_empty() { host } else { format!("{host}/{first}") };
+    }
     if portal != "generic" {
         return portal.to_string();
     }
@@ -103,6 +115,9 @@ impl GateTracker {
     fn count_gate(&mut self, portal: &str, status: &str, gate_site: &str) {
         let home = single_session_home(portal);
         let elsewhere = home.is_some_and(|h| !gate_site.is_empty() && !gate_site.contains(h));
+        // A remote board's jobs lead to many employers: a wall at one of them is not the board's.
+        let board = giga_jobs::playbooks::REMOTE_BOARD_HOSTS.iter().find(|h| portal.starts_with(*h));
+        let elsewhere = elsewhere || board.is_some_and(|h| !gate_site.is_empty() && !gate_site.contains(h));
         if matches!(status, "paused_login" | "paused_captcha") && !elsewhere {
             let count = self.gates.entry(portal.to_string()).or_insert(0);
             *count += 1;
@@ -214,6 +229,36 @@ mod tests {
             "interview_at": "", "cv_advice": "", "reasons": []});
         v["ats"] = json!(ats);
         serde_json::from_value(v).unwrap()
+    }
+
+    #[test]
+    fn each_company_on_a_shared_ats_or_remote_board_stands_alone() {
+        assert_eq!(site_key_for("workable", "https://apply.workable.com/acme/j/AB12/"), "apply.workable.com/acme");
+        assert_eq!(
+            site_key_for("smartrecruiters", "https://jobs.smartrecruiters.com/Acme/1"),
+            "jobs.smartrecruiters.com/acme"
+        );
+        assert_eq!(site_key_for("recruitee", "https://careers.firm.example/o/x"), "careers.firm.example/o");
+        assert_eq!(site_key_for("personio", "not a url"), "personio");
+        assert_eq!(site_key_for("greenhouse", "https://boards.greenhouse.io/x/jobs/1"), "greenhouse", "as before");
+
+        // Two walls at different employers linked from Himalayas do not block Himalayas.
+        let himalayas = site_key_for("remote_board", "https://himalayas.app/companies/peak/jobs/x");
+        assert_eq!(himalayas, "himalayas.app/companies");
+        let mut t = GateTracker::new();
+        for site in ["acme.myworkdayjobs.com", "jobs.lever.co"] {
+            rec(&mut t, &himalayas, json!({"status": "skipped", "gate": "paused_login", "gate_site": site}));
+        }
+        assert!(!t.blocked.contains_key(&himalayas), "{:?}", t.blocked);
+        // On the board itself they do.
+        for _ in 0..2 {
+            rec(
+                &mut t,
+                &himalayas,
+                json!({"status": "skipped", "gate": "paused_captcha", "gate_site": "himalayas.app"}),
+            );
+        }
+        assert_eq!(t.blocked[&himalayas], "paused_captcha");
     }
 
     #[test]

@@ -60,10 +60,15 @@ impl GuardCommand {
 
     /// The shell command line for hooks.json: each part quoted like Python's `shlex.quote`.
     pub fn command_line(&self, browser: bool) -> String {
+        self.command_line_for(if browser { "browser" } else { "none" })
+    }
+
+    /// The shell command line for the hook in `mode` ("browser", "none" or "claude").
+    pub fn command_line_for(&self, mode: &str) -> String {
         let program = self.program.to_string_lossy();
         std::iter::once(program.as_ref())
             .chain(self.args.iter().map(String::as_str))
-            .chain(std::iter::once(if browser { "browser" } else { "none" }))
+            .chain(std::iter::once(mode))
             .map(shlex_quote)
             .collect::<Vec<_>>()
             .join(" ")

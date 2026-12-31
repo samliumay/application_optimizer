@@ -416,7 +416,13 @@ impl Worker {
     }
 
     fn claude(&self, tools: crate::toolbox::Toolbox) -> ClaudeCodeRunner {
-        ClaudeCodeRunner { root: self.root.clone(), tools, slot: self.slot.clone(), target: Self::target() }
+        ClaudeCodeRunner {
+            root: self.root.clone(),
+            tools,
+            slot: self.slot.clone(),
+            target: Self::target(),
+            guard: None,
+        }
     }
 
     fn settings(&self) -> AutomationConfig {
@@ -1260,4 +1266,30 @@ fn host_limit_reset_reads_agy_usage() {
     assert_eq!(got, (now + 7200 + 60) as f64);
     assert_eq!(host.limit_reset("everything is fine", AiEngine::Antigravity, ""), None);
     assert_eq!(host.which("agy"), Some(kit.bin.join("agy")));
+}
+
+/// A Claude worker that may open Gmail gets the hook that keeps it out of Gmail's settings; without
+/// `email_codes`, without the guard, or on Claude in Chrome, the command is as before.
+#[test]
+fn claude_worker_gets_the_gmail_hook() {
+    let w = Worker::new();
+    std::fs::create_dir_all(&w.shots).unwrap();
+    let guard = GuardCommand { program: PathBuf::from("/opt/giga app/giga"), args: vec!["agy-guard".into()] };
+    let mut runner = w.claude(w.kit.tools());
+    runner.guard = Some(guard.clone());
+    runner.run("PROMPT", &w.shots, "playwright_mcp", None, &cfg(json!({}))).unwrap();
+    let argv = &w.kit.calls()[0].argv;
+    let settings: Value = serde_json::from_str(after(argv, "--settings")).unwrap();
+    let hook = &settings["hooks"]["PreToolUse"][0];
+    assert_eq!(hook["matcher"], "mcp__playwright__browser_navigate|mcp__playwright__browser_tabs");
+    assert_eq!(hook["hooks"][0]["command"], "'/opt/giga app/giga' agy-guard claude");
+    assert_eq!(after(argv, "--permission-mode"), "dontAsk", "still locked down");
+
+    runner.run("PROMPT", &w.shots, "playwright_mcp", None, &cfg(json!({"email_codes": false}))).unwrap();
+    runner.run("PROMPT", &w.shots, "chrome", None, &cfg(json!({}))).unwrap();
+    runner.guard = None;
+    runner.run("PROMPT", &w.shots, "playwright_mcp", None, &cfg(json!({}))).unwrap();
+    for call in &w.kit.calls()[1..] {
+        assert!(!call.argv.contains(&"--settings".to_string()), "{:?}", call.argv);
+    }
 }

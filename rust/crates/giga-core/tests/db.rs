@@ -128,6 +128,9 @@ fn schema_is_byte_identical_to_pythons() {
     let tmp = tempfile::tempdir().unwrap();
     let py_path = tmp.path().join("py.db");
     run_python(&repo, &py_path, "JobDB(DB)");
+    // `ai_engine` was added after the Python version.
+    let ours: Vec<_> =
+        ours.into_iter().map(|(t, n, sql)| (t, n, sql.replace(", ai_engine TEXT NOT NULL DEFAULT ''", ""))).collect();
     assert_eq!(sqlite_master(&py_path), ours);
 }
 
@@ -248,6 +251,7 @@ fn first_release_database_is_upgraded() {
     assert_eq!(job.reasons, json!([])); // broken reasons_json reads as []
     let run = db.get_run(1).unwrap().unwrap();
     assert_eq!((run.archived, run.steps.len()), (0, 0)); // a dict in steps_json reads as []
+    assert_eq!(run.ai_engine, ""); // the column was added; older runs did not record their engine
     // Opening again changes nothing (the back-fill ran when the column was added, never again).
     db.update_job(1, &JobUpdate { human_reason: Some(String::new()), ..Default::default() }).unwrap();
     let db = JobDb::open(&path).unwrap();
@@ -787,4 +791,73 @@ fn turkey_and_hidden_employer_rules() {
     assert!(db::is_hidden_employer("LinkedIn Employer"));
     assert!(!db::is_hidden_employer("Gizlice"));
     assert!(!db::is_hidden_employer("The Confidential Co"));
+}
+
+// ---------------------------------------------------------------- added after the Python version
+
+/// Login and CAPTCHA skips go back in the queue together; other reasons stay where they are.
+#[test]
+fn requeue_skipped_jobs() {
+    let c = case();
+    let mut ids = Vec::new();
+    for (company, reason) in
+        [("A", "paused_login"), ("B", "paused_login"), ("C", "paused_captcha"), ("D", "paused_question")]
+    {
+        let id = c.job(company, 80);
+        let update = JobUpdate {
+            status: Some("skipped".into()),
+            human_reason: Some(reason.into()),
+            human_detail: "x".into(),
+            ..Default::default()
+        };
+        c.db.update_job(id, &update).unwrap();
+        ids.push(id);
+    }
+    assert_eq!(c.db.requeue_skipped("paused_login").unwrap(), 2);
+    assert_eq!(c.db.requeue_skipped("paused_login").unwrap(), 0, "nothing left to put back");
+    let status = |id: i64| c.db.get_job(id).unwrap().unwrap().status;
+    assert_eq!([status(ids[0]), status(ids[1]), status(ids[2]), status(ids[3])], ["new", "new", "skipped", "skipped"]);
+    assert_eq!(c.db.requeue_skipped("paused_captcha").unwrap(), 1);
+    for bad in ["paused_question", "closed", "", "x' OR 1=1 --"] {
+        assert!(c.db.requeue_skipped(bad).is_err(), "{bad}");
+    }
+    assert_eq!(status(ids[3]), "skipped");
+    // Back in the queue means the autopilot can pick them again.
+    let queued = c.companies(&QueueFilter::default());
+    assert!(["A", "B", "C"].iter().all(|n| queued.contains(&n.to_string())), "{queued:?}");
+    assert!(!queued.contains(&"D".to_string()));
+}
+
+/// The AI engine of a run is stored and read back; a database from before it gets the column.
+#[test]
+fn runs_keep_their_ai_engine() {
+    let c = case();
+    let job = c.job("A", 80);
+    let run = c.db.create_run(job, "lever", "auto_submit", "playwright_mcp", "/cv.pdf").unwrap();
+    assert_eq!(run.ai_engine, "");
+    let update = RunUpdate { ai_engine: Some("antigravity".into()), ..Default::default() };
+    assert_eq!(c.db.update_run(run.id, &update).unwrap().unwrap().ai_engine, "antigravity");
+    assert_eq!(c.db.list_runs("", 10).unwrap()[0].ai_engine, "antigravity");
+    c.sql("ALTER TABLE automation_runs DROP COLUMN ai_engine");
+    let db = JobDb::open(&c.path).unwrap();
+    assert_eq!(db.get_run(run.id).unwrap().unwrap().ai_engine, "", "added back, empty for old runs");
+}
+
+/// A source list saved before the remote boards were added ("Other feeds" as its older names) still
+/// takes their jobs; a list without that box does not.
+#[test]
+fn older_other_feeds_list_takes_the_remote_boards() {
+    let c = case();
+    c.job_full("Board", 80, "Engineer", "himalayas", "https://himalayas.app/companies/x/jobs/1");
+    c.job_full("Feed", 80, "Engineer", "arbeitnow", "https://x.test/2");
+    c.job_full("Lev", 80, "Engineer", "lever", "https://x.test/3");
+    let pick = |sources: &[&str]| {
+        let sources: Vec<String> = sources.iter().map(|s| s.to_string()).collect();
+        let mut got = c.companies(&QueueFilter { sources: Some(sources), ..QueueFilter::default() });
+        got.sort();
+        got
+    };
+    assert_eq!(pick(&["ats", "arbeitnow", "remotive", "nato_unjobnet", "manual"]), ["Board", "Feed", "Lev"]);
+    assert_eq!(pick(&["ats"]), ["Lev"]);
+    assert_eq!(pick(&["himalayas"]), ["Board"]);
 }

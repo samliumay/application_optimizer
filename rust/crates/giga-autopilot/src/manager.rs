@@ -60,18 +60,18 @@ use giga_jobs::playbooks::{
 use giga_jobs::profile_sync::{MAX_TEXT, PROFILE_RESULT_END, PROFILE_RESULT_START, SITES, Site};
 use giga_jobs::setup::WANTED_MIN_SCORE;
 
+use crate::captcha_watch::CaptchaWatch;
 use crate::gates::{GateTracker, SKIP_REASONS, single_session_home, site_key_for, skip_reason};
 use crate::jobs::{JobsLib, PageStore, RealJobs, real_page_store};
 use crate::lockfile::AutomationLock;
 use crate::outcome::ApplyOutcome;
+pub use crate::searches::{INDEED_SEARCHES_PER_ROUND, KARIYER_SEARCHES_PER_ROUND, OTHER_SITE_SEARCHES_PER_ROUND};
 use crate::worker::{EngineWorker, Worker, WorkerCall};
 use crate::worker_output::{clean_worker_files, collect_screenshots, matching, parse_tagged_json};
 
 /// A manager's answer to "do this": `{"ok": bool, ...}` with Python's keys.
 pub type Reply = Map<String, Value>;
 
-/// `KARIYER_SEARCHES_PER_ROUND`: every browser search costs a session, so Kariyer.net searches take turns.
-pub const KARIYER_SEARCHES_PER_ROUND: usize = 2;
 pub const NATO_PREPARED_PER_ROUND: usize = 3;
 /// NATO vacancies are never filled in by the AI: the user applies on the NATO site.
 pub const NATO_REFUSAL: &str =
@@ -80,50 +80,6 @@ pub const NATO_REFUSAL: &str =
 /// Seconds added to an application's time limit when it may wait for an emailed code (3 checks of 20 s).
 pub const EMAIL_CODE_EXTRA_SECS: u64 = 60;
 
-/// While a worker runs: tells the user once (`notify-send`) when the worker saves
-/// `waiting_captcha.png`, the sign that it is waiting for them to solve a CAPTCHA in the browser.
-/// Stops when dropped.
-struct CaptchaWatch {
-    done: Arc<std::sync::atomic::AtomicBool>,
-    thread: Option<std::thread::JoinHandle<()>>,
-}
-
-impl CaptchaWatch {
-    fn start(shot: PathBuf, host: Arc<dyn Host>, job: String, wait_secs: u64) -> Self {
-        use std::sync::atomic::Ordering;
-        // A screenshot left over from an earlier attempt of this run is not a new CAPTCHA.
-        let _ = fs::remove_file(&shot);
-        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let stop = done.clone();
-        let thread = std::thread::spawn(move || {
-            while !stop.load(Ordering::Relaxed) {
-                if shot.exists() {
-                    host.notify(
-                        "Solve the CAPTCHA",
-                        &format!("{job}: the application waits up to {wait_secs} s for you in the browser window."),
-                    );
-                    return;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(250));
-            }
-        });
-        Self { done, thread: Some(thread) }
-    }
-}
-
-impl Drop for CaptchaWatch {
-    fn drop(&mut self) {
-        self.done.store(true, std::sync::atomic::Ordering::Relaxed);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
-    }
-}
-
-/// Indeed searches per round (each one is a browser session, like Kariyer.net's).
-pub const INDEED_SEARCHES_PER_ROUND: usize = 2;
-/// Searches per round on each opt-in sign-in portal (XING, StepStone, Yenibiriş, ...).
-pub const OTHER_SITE_SEARCHES_PER_ROUND: usize = 1;
 /// `BUSY_ERROR` (the server answers 409 when an error contains "already running", "lock" or "held by").
 pub const BUSY_ERROR: &str = "Another browser automation task is already running.";
 pub const CLOSE_BROWSER_HINT: &str = "Close that Brave window (or reopen via 'Login Browser' for live CDP attach)";
@@ -900,36 +856,10 @@ impl AutoApplyManager {
             return Ok(());
         }
         let portal_of = |q: &Map<String, Value>| str_or_empty(q.get("portal"));
-        // Opt-in sites (they need a sign-in first) only when the user picked them by name.
-        let queries: Vec<&Map<String, Value>> =
-            queries.iter().filter(|q| giga_jobs::portals::searched(&portal_of(q), &sources)).collect();
-        let linkedin: Vec<&Map<String, Value>> =
-            queries.iter().copied().filter(|q| portal_of(q) == "linkedin").collect();
-        let kariyer: Vec<&Map<String, Value>> = queries.iter().copied().filter(|q| portal_of(q) == "kariyer").collect();
-        // Every search costs a browser session, so Kariyer.net takes turns through its list.
         let start = self.settings().discover_index;
-        let turns = kariyer.len().min(KARIYER_SEARCHES_PER_ROUND);
-        let mut planned = linkedin;
-        for i in 0..turns {
-            let index = (start + i as i64).rem_euclid(kariyer.len() as i64) as usize;
-            planned.push(kariyer[index]);
-        }
-        // The sign-in portals take turns the same way, from the same counter: Indeed two searches per
-        // round, each other site one.
-        let mut most_turns = turns;
-        for site in &giga_jobs::portals::SIGN_IN_PORTALS {
-            let list: Vec<&Map<String, Value>> =
-                queries.iter().copied().filter(|q| portal_of(q) == site.portal).collect();
-            let per_round =
-                if site.portal == "indeed" { INDEED_SEARCHES_PER_ROUND } else { OTHER_SITE_SEARCHES_PER_ROUND };
-            let site_turns = list.len().min(per_round);
-            for i in 0..site_turns {
-                let index = (start + i as i64).rem_euclid(list.len() as i64) as usize;
-                planned.push(list[index]);
-            }
-            most_turns = most_turns.max(site_turns);
-        }
-        self.save_autopilot_one("discover_index", json!(start + most_turns as i64));
+        let plan = crate::searches::plan_searches(&queries, &sources, start);
+        self.save_autopilot_one("discover_index", json!(start + plan.advance));
+        let planned = plan.searches;
         for query in planned {
             if self.stop.is_set() || !tracker.limit.is_empty() {
                 return Ok(());
@@ -1272,6 +1202,36 @@ impl AutoApplyManager {
         self.worker.run(&call).map_err(|e| RunError::Failed(e.to_string()))
     }
 
+    /// The user's answer to the questions that made the autopilot skip a job: saved to the Q&A bank
+    /// (as a learned answer to the job's questions, so later forms asking the same reuse it) and the
+    /// job goes back in the queue.
+    pub fn answer_skipped(&self, job_id: i64, answer: &str) -> Reply {
+        let answer = py_strip(answer);
+        if answer.is_empty() {
+            return refuse("Write your answer first.");
+        }
+        let job = match self.deps.db.get_job(job_id) {
+            Ok(Some(job)) => job,
+            Ok(None) => return refuse(format!("Job {job_id} not found.")),
+            Err(e) => return refuse(e.to_string()),
+        };
+        if job.status != "skipped" || job.human_reason != "paused_question" {
+            return refuse("This job is not waiting for your answer.");
+        }
+        let question = py_strip(&job.human_detail);
+        if question.is_empty() {
+            return refuse("The form's questions were not saved for this job.");
+        }
+        let portal = self.jobs.detect_portal(&job);
+        let saved = self.append_learned_answer(question, answer, &portal).and_then(|()| {
+            self.deps.db.update_job(job.id, &JobUpdate { status: Some("new".into()), ..JobUpdate::default() })
+        });
+        match saved {
+            Ok(_) => reply(json!({"ok": true, "job_id": job.id})),
+            Err(e) => refuse(e.to_string()),
+        }
+    }
+
     /// `_append_learned_answer(question, answer, portal)`: save the user's answer to a form question,
     /// so the worker uses it next time (it replaces an older answer to the same question).
     fn append_learned_answer(&self, question: &str, answer: &str, portal: &str) -> Result<()> {
@@ -1490,6 +1450,7 @@ impl AutoApplyManager {
                 status: Some("running".into()),
                 mode: Some(mode.to_string()),
                 human_answer: human_answer.filter(|a| !a.is_empty()).map(str::to_string),
+                ai_engine: Some(self.deps.host.choose_engine(&self.automation_cfg()).as_str().to_string()),
                 ..RunUpdate::default()
             },
             "failed",

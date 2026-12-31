@@ -40,6 +40,8 @@ rust/target/release/giga serve
 3. Try one job first: open it under **Jobs** and press **Fill in, let me review**.
 4. Press **Turn on** under **Auto-Apply**. It applies on its own until you turn it off.
 
+**Apply yourself** lists the jobs the worker had to skip. After you sign in with **Login Browser**, put a whole group (login or robot test) back in the queue with one button. For a form question, write your answer under the job: it is saved for later forms too, and the job is tried again. **History** shows which AI engine ran each application and how long it took.
+
 To cover one company, paste its career page under **Career pages**, or add it to `ats_boards` in `config/companies.json` when it uses Greenhouse, Lever, Ashby, Workable (`"ats": "workable"`, `"slug"` from `apply.workable.com/<slug>`), SmartRecruiters, Recruitee, Personio or Teamtailor (the slug is the part before `.recruitee.com`, `.jobs.personio.de` or `.teamtailor.com`, or the company's own careers host). The remote boards are `public_feeds` with `"type": "remoteok"`, `"himalayas"` or `"weworkremotely"`.
 
 Yenibiriş, SecretCV, Youthall, XING, StepStone, Welcome to the Jungle and Wellfound are searched only when you tick them under **Also search and apply on** (each search is a browser session). Then press **Login Browser** and sign in on their tabs too.
