@@ -274,7 +274,7 @@ fn the_giga_crates_are_this_repositorys_and_pinned() {
             line.contains(&format!("path = \"../../rust/crates/{name}\"")),
             "{line}"
         );
-        assert!(line.contains("version = \"=0.1.1\""), "{line}");
+        assert!(line.contains("version = \"=0.1.2\""), "{line}");
         assert!(!line.contains("git ="), "{line}");
     }
     // A panic in one request must stay a 500, not end the app (and Auto-Apply) at once.
