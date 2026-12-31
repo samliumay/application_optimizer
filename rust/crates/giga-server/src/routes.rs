@@ -589,6 +589,16 @@ pub fn post_login_browser(state: &AppState, body: &Body) -> Result<HttpResponse>
             return Ok(HttpResponse::json(&json!({"ok": false, "error": "urls must be a list of URL strings"}), 400));
         }
     };
+    // No list given: the usual sites, plus the sign-in pages of the opt-in sites the user picked.
+    let picked: Option<Vec<Value>> = match urls {
+        Some(_) => None,
+        None => {
+            let sources = giga_core::autopilot_settings::load_autopilot_settings(&state.root.autopilot_path()).sources;
+            let extra = giga_jobs::portals::login_urls_for(&sources);
+            (!extra.is_empty()).then(|| mcp::DEFAULT_LOGIN_URLS.iter().chain(extra.iter()).map(|u| json!(u)).collect())
+        }
+    };
+    let urls = picked.as_deref().or(urls);
     let res = mcp::launch_login_browser(&state.tools, &state.root, &preferred, urls);
     let flag = |k: &str| res.get(k).is_some_and(truthy);
     Ok(HttpResponse::json(

@@ -19,6 +19,8 @@ use giga_core::text::{py_strip, take_chars};
 
 use giga_core::pyurl::urlsplit;
 
+use crate::portals::{on_domain, portal_for_host, sign_in_portal};
+
 pub const APPLY_RESULT_START: &str = "<<<APPLY_RESULT_JSON>>>";
 pub const APPLY_RESULT_END: &str = "<<<END_APPLY_RESULT_JSON>>>";
 pub const DISCOVER_RESULT_START: &str = "<<<DISCOVER_RESULT_JSON>>>";
@@ -36,8 +38,15 @@ pub const VALID_APPLY_STATUSES: [&str; 9] = [
     "failed",
 ];
 
-/// `detect_portal(job)` from `ats` and `url`: linkedin, kariyer, indeed, greenhouse, lever, ashby,
-/// baykar, workday or generic.
+/// The remote job boards the harvester reads (their `ats`) and their sites. Their job pages link on
+/// to the employer's own application.
+pub const REMOTE_BOARDS: [&str; 3] = ["remoteok", "himalayas", "weworkremotely"];
+const REMOTE_BOARD_HOSTS: [&str; 3] = ["remoteok.com", "himalayas.app", "weworkremotely.com"];
+
+/// `detect_portal(job)` from `ats` and `url`: linkedin, kariyer, a sign-in portal (indeed,
+/// yenibiris, secretcv, youthall, xing, stepstone, wttj, wellfound), greenhouse, lever, ashby,
+/// baykar, workday, workable, smartrecruiters, recruitee, personio, teamtailor, remote_board or
+/// generic.
 pub fn detect_portal(ats: &str, url: &str) -> &'static str {
     let ats = py_strip(ats).to_lowercase();
     let url = py_strip(url).to_lowercase();
@@ -54,8 +63,8 @@ pub fn detect_portal(ats: &str, url: &str) -> &'static str {
         || url.contains("kariyer.net/")
     {
         "kariyer"
-    } else if ats == "indeed" || host == "indeed.com" || host.ends_with(".indeed.com") {
-        "indeed"
+    } else if let Some(site) = sign_in_portal(&ats).or_else(|| portal_for_host(&host)) {
+        site.portal
     } else if ats == "greenhouse" || host.contains("greenhouse.io") || url.contains("gh_jid=") {
         "greenhouse"
     } else if ats == "lever" || host.contains("lever.co") {
@@ -66,6 +75,18 @@ pub fn detect_portal(ats: &str, url: &str) -> &'static str {
         "baykar"
     } else if ats == "workday" || host.contains("myworkdayjobs.com") || host.contains("workday.com") {
         "workday"
+    } else if ats == "workable" || on_domain(&host, "workable.com") {
+        "workable"
+    } else if ats == "smartrecruiters" || on_domain(&host, "smartrecruiters.com") {
+        "smartrecruiters"
+    } else if ats == "recruitee" || on_domain(&host, "recruitee.com") {
+        "recruitee"
+    } else if ats == "personio" || on_domain(&host, "jobs.personio.de") || on_domain(&host, "jobs.personio.com") {
+        "personio"
+    } else if ats == "teamtailor" || on_domain(&host, "teamtailor.com") {
+        "teamtailor"
+    } else if REMOTE_BOARDS.contains(&ats.as_str()) || REMOTE_BOARD_HOSTS.iter().any(|d| on_domain(&host, d)) {
+        "remote_board"
     } else {
         "generic"
     }
@@ -118,6 +139,80 @@ const PLAYBOOK_INDEED: &str = r#"PLATFORM PLAYBOOK — INDEED:
    - The "Relevant experience" step: pick the job from the CV that is closest to this role.
 6. If ONLY `Apply on company site` / `Şirket sitesinde başvur` exists: click it, switch to the new tab (`browser_tabs`) and follow the generic / ATS rules there. A login or account wall there is `paused_login` with `gate_site` set to that site.
 7. Follow the MODE RULES below at the final `Review your application` / `Submit your application` screen."#;
+
+/// The steps every sign-in portal shares after its own first steps.
+const SIGN_IN_PORTAL_TAIL: &str = r#"- If the site asks to sign in, or for a code sent by SMS: save `paused_login.png` and return `status: "paused_login"`. A code sent by email is handled by the EMAIL VERIFICATION CODE rule, if that rule is given.
+- If the page says the candidate already applied, return `status: "already_applied"`.
+- When a CV / resume step is shown, upload `CV_PATH` via `browser_file_upload` even if the site has a saved one, and check the selected file has the exact name of `CV_PATH`.
+- Answer the questions as the QUESTION POLICY says.
+- If the job is only applied for on the employer's own site (an external apply link): click it, switch to the new tab (`browser_tabs`) and follow the generic / ATS rules there. A login or account wall there is `paused_login` with `gate_site` set to that site.
+- Follow the MODE RULES below at the final review / send screen."#;
+
+const PLAYBOOK_YENIBIRIS: &str = r#"PLATFORM PLAYBOOK — YENİBİRİŞ:
+1. Navigate to the job URL and inspect it with `browser_snapshot`. Check that the candidate is signed in (account menu visible).
+2. Click `Başvur` / `Hemen Başvur` and go through the application screens (CV choice, `Ön Yazı`, the employer's questions)."#;
+
+const PLAYBOOK_SECRETCV: &str = r#"PLATFORM PLAYBOOK — SECRETCV:
+1. Navigate to the job URL and inspect it with `browser_snapshot`. Check that the candidate is signed in.
+2. Click `Başvur` / `Hemen Başvur`. SecretCV applies with the candidate's SecretCV CV; if it offers to attach a file, attach `CV_PATH`. Fill `Ön Yazı` and the employer's questions."#;
+
+const PLAYBOOK_YOUTHALL: &str = r#"PLATFORM PLAYBOOK — YOUTHALL:
+1. Navigate to the job URL and inspect it with `browser_snapshot`. Check that the candidate is signed in.
+2. Click `Başvur` / `Hemen Başvur` / `Apply`. Many Youthall listings are graduate programmes with their own steps; if it sends the candidate to the employer's site, follow the external apply rule below."#;
+
+const PLAYBOOK_XING: &str = r#"PLATFORM PLAYBOOK — XING:
+1. Navigate to the job URL and inspect it with `browser_snapshot`. Check that the candidate is signed in to XING.
+2. Use XING's own apply (`Schnellbewerbung` / `Quick apply` / `Jetzt bewerben`) when it is offered and step through it. Otherwise the job is applied for on the employer's site."#;
+
+const PLAYBOOK_STEPSTONE: &str = r#"PLATFORM PLAYBOOK — STEPSTONE:
+1. Navigate to the job URL and inspect it with `browser_snapshot`. A cookie banner: choose only the necessary cookies (`Nur notwendige` / `Necessary only`). Check that the candidate is signed in.
+2. Use StepStone's own apply (`Ich bin interessiert` / `Jetzt bewerben` / `Apply now`) and step through it. Otherwise the job is applied for on the employer's site."#;
+
+const PLAYBOOK_WTTJ: &str = r#"PLATFORM PLAYBOOK — WELCOME TO THE JUNGLE:
+1. Navigate to the job URL and inspect it with `browser_snapshot`. A cookie banner: refuse everything that is not necessary. Check that the candidate is signed in.
+2. Click `Apply` / `Postuler`. Welcome to the Jungle has its own short form for many jobs; others continue on the employer's site."#;
+
+const PLAYBOOK_WELLFOUND: &str = r#"PLATFORM PLAYBOOK — WELLFOUND:
+1. Navigate to the job URL and inspect it with `browser_snapshot`. Check that the candidate is signed in to Wellfound.
+2. Click `Apply`. Wellfound's form usually asks for a short note to the company: write a few specific sentences from verified facts about why this role fits, as the QUESTION POLICY says, then send it as the MODE RULES say."#;
+
+const PLAYBOOK_WORKABLE: &str = r#"PLATFORM PLAYBOOK — WORKABLE:
+1. Navigate to the job URL (apply.workable.com or the company's own Workable page). Click `Apply for this job` / `Application` if the form is not shown yet.
+2. Watch for hCaptcha / Turnstile; handle it ONLY as the CAPTCHA rule in the safety contract says.
+3. Upload `CV_PATH` via `browser_file_upload` to the Resume field first (Workable fills fields from it), then check and correct every parsed field against `CANDIDATE PROFILE`.
+4. Answer the custom questions as the QUESTION POLICY says; voluntary EEO / diversity questions: `Decline to self-identify` / `Prefer not to say`.
+5. Follow the MODE RULES below at `Submit application`."#;
+
+const PLAYBOOK_SMARTRECRUITERS: &str = r#"PLATFORM PLAYBOOK — SMARTRECRUITERS:
+1. Navigate to the job URL (jobs.smartrecruiters.com). Click `I'm interested` / `Apply`.
+2. Watch for CAPTCHA / Turnstile; handle it ONLY as the CAPTCHA rule in the safety contract says.
+3. Upload `CV_PATH` via `browser_file_upload` (`Upload resume`); never sign in with LinkedIn, Google or Facebook. Check and correct the parsed fields against `CANDIDATE PROFILE`.
+4. Answer the screening questions as the QUESTION POLICY says; voluntary EEO questions: `Prefer not to answer`.
+5. Follow the MODE RULES below at `Submit`."#;
+
+const PLAYBOOK_RECRUITEE: &str = r#"PLATFORM PLAYBOOK — RECRUITEE:
+1. Navigate to the job URL (the company's Recruitee careers page). Click `Apply` / `Apply now` / `Solliciteer`.
+2. Watch for CAPTCHA; handle it ONLY as the CAPTCHA rule in the safety contract says.
+3. Fill name, email and phone from `CANDIDATE PROFILE`, upload `CV_PATH` via `browser_file_upload`, and answer the open questions as the QUESTION POLICY says.
+4. Follow the MODE RULES below at `Send` / `Submit application`."#;
+
+const PLAYBOOK_PERSONIO: &str = r#"PLATFORM PLAYBOOK — PERSONIO:
+1. Navigate to the job URL (`<company>.jobs.personio.de/job/<id>`). Click `Apply for this position` / `Jetzt bewerben` if the form is not shown.
+2. Watch for CAPTCHA; handle it ONLY as the CAPTCHA rule in the safety contract says.
+3. Fill the personal fields from `CANDIDATE PROFILE`, upload `CV_PATH` via `browser_file_upload` to the CV / `Lebenslauf` field, and answer the employer's questions as the QUESTION POLICY says. The privacy consent needed to send the form may be accepted; talent-pool opt-ins: decline.
+4. Follow the MODE RULES below at `Send application` / `Bewerbung absenden`."#;
+
+const PLAYBOOK_TEAMTAILOR: &str = r#"PLATFORM PLAYBOOK — TEAMTAILOR:
+1. Navigate to the job URL (the company's Teamtailor career site). A cookie banner: refuse everything that is not necessary. Click `Apply for this job` / `Ansök` / `Bewerben`.
+2. Watch for CAPTCHA; handle it ONLY as the CAPTCHA rule in the safety contract says. Never sign in with LinkedIn.
+3. Fill the fields from `CANDIDATE PROFILE`, upload `CV_PATH` via `browser_file_upload`, and answer the questions as the QUESTION POLICY says.
+4. Follow the MODE RULES below at `Send application`."#;
+
+const PLAYBOOK_REMOTE_BOARD: &str = r#"PLATFORM PLAYBOOK — REMOTE JOB BOARD (Remote OK, Himalayas, We Work Remotely):
+1. Navigate to the job URL. This page describes the job; it is not the application form.
+2. Click the board's `Apply` / `Apply for this position` link and switch to the new tab (`browser_tabs`) if one opens. If the board itself asks the candidate to sign up, sign in or pay, save `paused_login.png` and return `status: "paused_login"`.
+3. On the employer's site follow the generic / ATS rules: CAPTCHA and login walls as the safety contract says, upload `CV_PATH` via `browser_file_upload`, answer as the QUESTION POLICY says.
+4. Follow the MODE RULES below at the final review / submit step."#;
 
 const PLAYBOOK_GREENHOUSE: &str = r#"PLATFORM PLAYBOOK — GREENHOUSE:
 1. Navigate to the job URL. Locate the application form (either embedded below the job description or behind an "Apply for this job" button).
@@ -209,12 +304,26 @@ const DISCOVER_NOTES_INDEED: &str = r#"PORTAL EXTRACTION HINTS — INDEED:
 - Set `easy_apply: true` ONLY when the card shows "Easily apply" / "Kolayca başvurun" / "Hemen başvur".
 - Include the work model in `location` when the card shows it (e.g. "İstanbul (Hybrid)", "Remote")."#;
 
+const DISCOVER_NOTES_SIGN_IN_PORTAL: &str = r#"PORTAL EXTRACTION HINTS — JOB SITE SEARCH RESULTS:
+- Extract the job cards directly from the search results list; do NOT open individual job pages.
+- A cookie banner: refuse everything that is not necessary, then read the list.
+- `url` must be the absolute URL of the job's own page on this site, without tracking parameters (`utm_*`, `ref`, `tk`, `from`, `sid` and similar).
+- Leave out ads and sponsored cards that do not link to a job page on this site.
+- Set `easy_apply: true` ONLY when the card shows the site's own quick apply (for example "Hızlı Başvur", "Kolay Başvuru", "Schnellbewerbung", "Easy apply", "Quick apply").
+- Include the work model in `location` when the card shows it (e.g. "İstanbul (Hybrid)", "Berlin (Remote)")."#;
+
 /// `_portal_playbook(portal)`: the steps for one portal (generic for anything unknown).
 fn portal_playbook(portal: &str) -> &'static str {
     match portal {
         "linkedin" => PLAYBOOK_LINKEDIN,
         "kariyer" => PLAYBOOK_KARIYER,
         "indeed" => PLAYBOOK_INDEED,
+        "workable" => PLAYBOOK_WORKABLE,
+        "smartrecruiters" => PLAYBOOK_SMARTRECRUITERS,
+        "recruitee" => PLAYBOOK_RECRUITEE,
+        "personio" => PLAYBOOK_PERSONIO,
+        "teamtailor" => PLAYBOOK_TEAMTAILOR,
+        "remote_board" => PLAYBOOK_REMOTE_BOARD,
         "greenhouse" => PLAYBOOK_GREENHOUSE,
         "lever" => PLAYBOOK_LEVER,
         "ashby" => PLAYBOOK_ASHBY,
@@ -222,6 +331,20 @@ fn portal_playbook(portal: &str) -> &'static str {
         "workday" => PLAYBOOK_WORKDAY,
         _ => PLAYBOOK_GENERIC,
     }
+}
+
+/// The first steps on the opt-in sign-in portals; [`SIGN_IN_PORTAL_TAIL`] follows them.
+fn sign_in_playbook(portal: &str) -> Option<&'static str> {
+    Some(match portal {
+        "yenibiris" => PLAYBOOK_YENIBIRIS,
+        "secretcv" => PLAYBOOK_SECRETCV,
+        "youthall" => PLAYBOOK_YOUTHALL,
+        "xing" => PLAYBOOK_XING,
+        "stepstone" => PLAYBOOK_STEPSTONE,
+        "wttj" => PLAYBOOK_WTTJ,
+        "wellfound" => PLAYBOOK_WELLFOUND,
+        _ => return None,
+    })
 }
 
 /// `shot_dir / name` as Python prints the path.
@@ -567,7 +690,14 @@ If the listing is closed ("No longer accepting applications", "İlan yayından k
 
 "#,
     );
-    out.push_str(portal_playbook(portal));
+    match sign_in_playbook(portal) {
+        Some(head) => {
+            out.push_str(head);
+            out.push_str("\n3. Then:\n");
+            out.push_str(SIGN_IN_PORTAL_TAIL);
+        }
+        None => out.push_str(portal_playbook(portal)),
+    }
     out.push_str(
         r#"
 
@@ -679,6 +809,7 @@ pub fn build_discover_prompt(portal: &str, query_url: &str, query_name: &str, ma
     let portal_notes = match portal_norm.as_str() {
         "kariyer" => DISCOVER_NOTES_KARIYER,
         "indeed" => DISCOVER_NOTES_INDEED,
+        p if crate::portals::sign_in_portal(p).is_some() => DISCOVER_NOTES_SIGN_IN_PORTAL,
         "career_page" => DISCOVER_NOTES_CAREER_PAGE,
         _ => DISCOVER_NOTES_LINKEDIN,
     };

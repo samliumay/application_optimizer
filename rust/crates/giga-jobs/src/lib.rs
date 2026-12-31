@@ -10,6 +10,7 @@ pub mod career_pages;
 pub mod discovery;
 pub mod harvester;
 pub mod playbooks;
+pub mod portals;
 pub mod profile_sync;
 pub mod pyre;
 pub mod scorer;

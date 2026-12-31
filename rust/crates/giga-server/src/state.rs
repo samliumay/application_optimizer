@@ -140,25 +140,22 @@ impl Core {
     }
 
     /// `discover_queries()`: the searches that need the signed-in browser (LinkedIn Easy Apply,
-    /// Kariyer.net and Indeed presets, with the user's own titles), each with its `portal`.
+    /// Kariyer.net and the sign-in portals, with the user's own titles), each with its `portal`.
     pub fn discover_queries(&self) -> Vec<Map<String, Value>> {
         let profile = self.profile();
         let companies = giga_jobs::setup::with_own_searches(&self.companies(), &profile);
-        let indeed = giga_jobs::setup::indeed_searches(&self.companies(), &profile);
+        let mut groups: Vec<(&str, Value)> = Vec::new();
+        for (portal, key) in [("linkedin", "linkedin_easy_apply_queries"), ("kariyer", "kariyer_queries")] {
+            groups.extend(companies.sources(key).iter().map(|q| (portal, q.clone())));
+        }
+        groups.extend(giga_jobs::setup::browser_searches(&self.companies(), &profile));
         let mut out = Vec::new();
-        let groups = [
-            ("linkedin", companies.sources("linkedin_easy_apply_queries")),
-            ("kariyer", companies.sources("kariyer_queries")),
-            ("indeed", indeed.as_slice()),
-        ];
-        for (portal, queries) in groups {
-            for query in queries {
-                // `{**query, "portal": portal}`; a query that is not an object cannot be searched.
-                if let Some(map) = query.as_object() {
-                    let mut entry = map.clone();
-                    entry.insert("portal".into(), json!(portal));
-                    out.push(entry);
-                }
+        for (portal, query) in groups {
+            // `{**query, "portal": portal}`; a query that is not an object cannot be searched.
+            if let Some(map) = query.as_object() {
+                let mut entry = map.clone();
+                entry.insert("portal".into(), json!(portal));
+                out.push(entry);
             }
         }
         out

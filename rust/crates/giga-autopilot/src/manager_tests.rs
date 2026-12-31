@@ -2104,3 +2104,44 @@ fn indeed_searches_take_turns_too() {
     c.until("the second search round", || lock_or_recover(&names).len() == 6);
     assert_eq!(lock_or_recover(&names)[3..], ["E", "I2", "I0"]);
 }
+
+#[test]
+fn opt_in_sites_are_searched_only_when_picked() {
+    let c = Case::new();
+    *lock_or_recover(&c.s.queries) = vec![
+        reply(json!({"portal": "linkedin", "name": "E"})),
+        reply(json!({"portal": "xing", "name": "X0"})),
+        reply(json!({"portal": "xing", "name": "X1"})),
+        reply(json!({"portal": "wellfound", "name": "W0"})),
+    ];
+    let names = Arc::new(Mutex::new(Vec::<String>::new()));
+    let n = names.clone();
+    *lock_or_recover(&c.s.other) = Some(Arc::new(move |call: &WorkerCall<'_>| {
+        let name = call.prompt.rsplit(' ').nth(1).unwrap_or_default().to_string();
+        lock_or_recover(&n).push(name);
+        out(0, &discover_answer(json!([]), "ok"))
+    }));
+    c.run_round();
+    assert_eq!(*lock_or_recover(&names), ["E"], "nothing picked: no opt-in site");
+    assert_eq!(c.configure(json!({"sources": ["linkedin", "xing"]}))["ok"], true);
+    // A change of focus starts a new search round.
+    assert_eq!(c.configure(json!({"easy_apply_first": true}))["ok"], true);
+    c.until("the second search round", || lock_or_recover(&names).len() == 3);
+    assert_eq!(lock_or_recover(&names)[1..], ["E", "X0"], "one XING search per round, no Wellfound");
+}
+
+#[test]
+fn a_login_wall_on_a_sign_in_site_blocks_it_for_the_round() {
+    let c = Case::new();
+    *lock_or_recover(&c.s.queries) =
+        vec![reply(json!({"portal": "indeed", "name": "I0"})), reply(json!({"portal": "indeed", "name": "I1"}))];
+    let names = Arc::new(Mutex::new(Vec::<String>::new()));
+    let n = names.clone();
+    *lock_or_recover(&c.s.other) = Some(Arc::new(move |call: &WorkerCall<'_>| {
+        let name = call.prompt.rsplit(' ').nth(1).unwrap_or_default().to_string();
+        lock_or_recover(&n).push(name);
+        out(0, &discover_answer(json!([]), "paused_login"))
+    }));
+    c.run_round();
+    assert_eq!(*lock_or_recover(&names), ["I0"], "the second Indeed search is not tried");
+}

@@ -38,7 +38,7 @@ pub const ACTIVE_RUN_STATUSES: [&str; 7] =
 
 /// `db.SOURCE_ATS_MAP`: a source name in a filter and the `ats` values it stands for.
 pub const SOURCE_ATS_MAP: [(&str, &[&str]); 4] = [
-    ("ats", &["greenhouse", "lever", "ashby"]),
+    ("ats", &["greenhouse", "lever", "ashby", "workable", "smartrecruiters", "recruitee", "personio", "teamtailor"]),
     ("linkedin", &["linkedin"]),
     ("kariyer", &["kariyer"]),
     ("baykar", &["baykar"]),

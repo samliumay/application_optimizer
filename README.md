@@ -8,7 +8,7 @@
   <b>Clone the repo, drop in your CV, and apply to jobs across the world while sleeping like a giga.</b>
 </p>
 
-A side project I built for my own job search. It harvests engineering jobs, scores them against your profile, picks the right CV, and applies through a real browser using Claude Code or Antigravity (LinkedIn, Kariyer.net, Indeed, Lever, Greenhouse, Ashby, and custom career pages).
+A side project I built for my own job search. It harvests engineering jobs, scores them against your profile, picks the right CV, and applies through a real browser using Claude Code or Antigravity (LinkedIn, Kariyer.net, Indeed, the company boards Lever, Greenhouse, Ashby, Workable, SmartRecruiters, Recruitee, Personio and Teamtailor, the remote boards Remote OK, Himalayas and We Work Remotely, custom career pages, and if you pick them Yenibiriş, SecretCV, Youthall, XING, StepStone, Welcome to the Jungle and Wellfound).
 
 It works for me, on Linux. No promises beyond that.
 
@@ -40,7 +40,9 @@ rust/target/release/giga serve
 3. Try one job first: open it under **Jobs** and press **Fill in, let me review**.
 4. Press **Turn on** under **Auto-Apply**. It applies on its own until you turn it off.
 
-To cover one company, paste its career page under **Career pages**.
+To cover one company, paste its career page under **Career pages**, or add it to `ats_boards` in `config/companies.json` when it uses Greenhouse, Lever, Ashby, Workable (`"ats": "workable"`, `"slug"` from `apply.workable.com/<slug>`), SmartRecruiters, Recruitee, Personio or Teamtailor (the slug is the part before `.recruitee.com`, `.jobs.personio.de` or `.teamtailor.com`, or the company's own careers host). The remote boards are `public_feeds` with `"type": "remoteok"`, `"himalayas"` or `"weworkremotely"`.
+
+Yenibiriş, SecretCV, Youthall, XING, StepStone, Welcome to the Jungle and Wellfound are searched only when you tick them under **Also search and apply on** (each search is a browser session). Then press **Login Browser** and sign in on their tabs too.
 
 Two settings in `config/automation.json`: `"captcha_wait_seconds"` (default 120, `0` skips a CAPTCHA at once) and `"email_codes"` (default `true`; `false` stops the worker from opening Gmail).
 

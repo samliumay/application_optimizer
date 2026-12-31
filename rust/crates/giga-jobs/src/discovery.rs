@@ -84,9 +84,9 @@ fn job_url(portal: &str, target_url: &str, raw_url: &str) -> Option<String> {
         let joined = urljoin(target_url, raw_url).ok()?;
         return clean_page_url_str(&joined).ok();
     }
-    // Indeed has a site per country (tr.indeed.com, de.indeed.com, ...): relative links belong to the
-    // search page's own site.
-    if portal == "indeed" {
+    // The sign-in portals (Indeed has a site per country): relative links belong to the search page's
+    // own site.
+    if crate::portals::sign_in_portal(portal).is_some() {
         let joined = urljoin(target_url, raw_url).ok()?;
         return if raw_url.is_empty() { Some(String::new()) } else { clean_page_url_str(&joined).ok() };
     }
@@ -95,12 +95,17 @@ fn job_url(portal: &str, target_url: &str, raw_url: &str) -> Option<String> {
     if url.is_empty() { Some(url) } else { clean_page_url_str(&url).ok() }
 }
 
+/// Yenibiriş, SecretCV and Youthall: every job is in Turkey, like on Kariyer.net.
+fn turkish_site(portal: &str) -> bool {
+    crate::portals::sign_in_portal(portal).is_some_and(|p| p.turkish)
+}
+
 /// `_region(portal, location)`: `(region, tier)`: Turkey (every Kariyer.net job is), Europe, or
 /// anywhere else.
 fn region(portal: &str, location: &str) -> (&'static str, &'static str) {
     // "İstanbul" lowercases to a dotted i.
     let loc_low = location.to_lowercase().replace("i\u{307}", "i");
-    if portal == "kariyer" || TURKEY_WORDS.iter().any(|w| loc_low.contains(w)) {
+    if portal == "kariyer" || turkish_site(portal) || TURKEY_WORDS.iter().any(|w| loc_low.contains(w)) {
         return ("TR", "general");
     }
     (if loc_low.contains("europe") || loc_low.contains("emea") { "EU" } else { "Global" }, "global")
@@ -139,7 +144,7 @@ pub fn jobs_from_discovery(
         }
         let location_raw = match item.get("location") {
             Some(v) if truthy(v) => py_str(v),
-            _ if portal == "kariyer" => "Turkey".into(),
+            _ if portal == "kariyer" || turkish_site(portal) => "Turkey".into(),
             _ => String::new(),
         };
         let mut location = py_strip(&location_raw).to_string();

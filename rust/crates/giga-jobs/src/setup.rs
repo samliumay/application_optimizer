@@ -721,11 +721,10 @@ pub fn with_own_searches(companies: &Companies, profile: &Profile) -> Companies 
     Companies(out)
 }
 
-/// The Indeed searches to run in the signed-in browser: the user's own `indeed_queries` from
-/// companies.json, then one per own job title (`search_titles`). Indeed has a site per country:
-/// Turkey uses tr.indeed.com; anywhere else uses www.indeed.com with the country as the place.
-pub fn indeed_searches(companies: &Companies, profile: &Profile) -> Vec<Value> {
-    let mut out: Vec<Value> = companies.sources("indeed_queries").to_vec();
+/// The searches to run on the sign-in portals ([`crate::portals::SIGN_IN_PORTALS`]), as
+/// `(portal, query)`: for each portal the user's own `<portal>_queries` from companies.json, its
+/// fixed searches, then one per own job title (`search_titles`).
+pub fn browser_searches(companies: &Companies, profile: &Profile) -> Vec<(&'static str, Value)> {
     let titles: Vec<&Value> = profile.guidance_list("search_titles").iter().take(MAX_SEARCH_TITLES).collect();
     let country_text = profile
         .identity()
@@ -734,17 +733,24 @@ pub fn indeed_searches(companies: &Companies, profile: &Profile) -> Vec<Value> {
         .map(py_str)
         .unwrap_or_else(|| "Turkey".into());
     let turkey = matches!(casefold(&ascii_fold(&country_text)).as_str(), "turkey" | "turkiye");
-    for t in titles {
-        let title = py_str(t);
-        let url = if turkey {
-            format!("https://tr.indeed.com/jobs?q={}&sort=date", quote_plus(&title))
-        } else {
-            format!("https://www.indeed.com/jobs?q={}&l={}&sort=date", quote_plus(&title), quote_plus(&country_text))
-        };
-        let mut m = Map::new();
-        m.insert("name".into(), Value::String(format!("Indeed · {title}")));
-        m.insert("url".into(), Value::String(url));
-        out.push(Value::Object(m));
+    let mut out = Vec::new();
+    for site in &crate::portals::SIGN_IN_PORTALS {
+        let p = site.portal;
+        out.extend(companies.sources(&format!("{p}_queries")).iter().map(|q| (p, q.clone())));
+        for (name, url) in crate::portals::fixed_searches(p) {
+            let mut m = Map::new();
+            m.insert("name".into(), Value::String((*name).into()));
+            m.insert("url".into(), Value::String((*url).into()));
+            out.push((p, Value::Object(m)));
+        }
+        for t in &titles {
+            let title = py_str(t);
+            let Some(url) = crate::portals::search_url(p, &title, turkey, &country_text) else { continue };
+            let mut m = Map::new();
+            m.insert("name".into(), Value::String(format!("{} · {title}", site.label)));
+            m.insert("url".into(), Value::String(url));
+            out.push((p, Value::Object(m)));
+        }
     }
     out
 }
