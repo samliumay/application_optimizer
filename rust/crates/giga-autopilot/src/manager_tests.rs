@@ -554,7 +554,8 @@ fn harvests_then_applies_and_passes_over_jobs_that_need_the_user() {
         c.statuses(),
         HashMap::from([("A".into(), "skipped".into()), ("B".into(), "applied".into()), ("C".into(), "applied".into())])
     );
-    assert!(c.mgr.autopilot_state()["next_cycle_at"].as_f64().unwrap() > unix_now() + 3000.0);
+    let next = c.mgr.autopilot_state()["next_cycle_at"].as_f64().unwrap();
+    assert!((next - (unix_now() + 1800.0)).abs() < 60.0, "the next round in 30 minutes (the default)");
     assert!(c.mgr.get_status().last_event.contains("Round finished: 2 sent, 0 already applied, 1 skipped."));
     let notes = lock_or_recover(&c.host.notes).clone();
     assert_eq!(notes.len(), 1, "one popup per round, not per job: {notes:?}");
@@ -1657,7 +1658,7 @@ fn status_keys_and_daily_cap() {
             "only_shortlisted",
             "easy_apply_first",
             "region",
-            "interval_hours",
+            "interval_minutes",
             "max_per_day",
             "max_per_company",
             "discover",
@@ -2179,4 +2180,27 @@ fn a_run_records_its_ai_engine() {
     let runs = c.db.list_runs("", 10).unwrap();
     assert_eq!(runs.len(), 1);
     assert_eq!((runs[0].status.as_str(), runs[0].ai_engine.as_str()), ("applied", "claude"));
+}
+
+#[test]
+fn short_rounds_apply_again_without_searching_again() {
+    let c = Case::new();
+    assert_eq!(c.configure(json!({"interval_minutes": 10}))["ok"], true);
+    c.job("A", 90);
+    c.run_round();
+    let next = c.mgr.autopilot_state()["next_cycle_at"].as_f64().unwrap();
+    assert!((next - (unix_now() + 600.0)).abs() < 60.0, "the next round in 10 minutes");
+    assert_eq!(c.s.harvests.load(Ordering::SeqCst), 1);
+
+    // The next round comes (10 minutes later): it applies to the new job, but the search ran less than an
+    // hour ago, so it does not run again.
+    c.job("B", 85);
+    c.mgr.st().next_cycle_at = 0.0;
+    c.mgr.start_autopilot();
+    c.until("B", || c.seen().contains(&"B".to_string()));
+    c.until("the round to end", || c.mgr.autopilot_state()["phase"] == "waiting");
+    assert_eq!(c.s.harvests.load(Ordering::SeqCst), 1);
+    for bad in [json!({"interval_minutes": 9}), json!({"interval_minutes": 61})] {
+        assert_eq!(c.configure(bad.clone())["ok"], false, "{bad}");
+    }
 }

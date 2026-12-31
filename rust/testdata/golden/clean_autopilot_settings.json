@@ -63,12 +63,12 @@
   },
   {
     "raw": {
-      "interval_hours": 0
+      "interval_minutes": 0
     },
     "result": {
       "error": [
         "ValueError",
-        "interval_hours must be between 1 and 48."
+        "interval_minutes must be between 10 and 60."
       ]
     }
   },

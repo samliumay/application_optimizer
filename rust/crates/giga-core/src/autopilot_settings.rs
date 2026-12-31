@@ -15,12 +15,16 @@ use crate::pyjson::{py_float, py_int, py_str, truthy};
 use crate::text::py_strip;
 
 pub const BOOKKEEPING_KEYS: [&str; 2] = ["last_harvest_at", "discover_index"];
+/// The wait between Auto-Apply rounds, in minutes: at least 10, at most an hour (job searches still run at
+/// most once an hour, see the manager's JOB_SEARCH_EVERY).
+pub const MIN_ROUND_MINUTES: i64 = 10;
+pub const MAX_ROUND_MINUTES: i64 = 60;
 pub const REGIONS: [&str; 3] = ["all", "turkey_first", "turkey"];
 /// Whole-number settings and their allowed range, both ends included.
 pub const NUMBER_LIMITS: [(&str, i64, i64); 5] = [
     ("min_score", 0, 100),
     ("kariyer_min_score", 0, 100),
-    ("interval_hours", 1, 48),
+    ("interval_minutes", MIN_ROUND_MINUTES, MAX_ROUND_MINUTES),
     ("max_per_day", 0, 1000),
     ("max_per_company", 0, 50),
 ];
@@ -39,7 +43,8 @@ pub struct AutopilotSettings {
     pub easy_apply_first: bool,
     /// "all", "turkey_first" or "turkey".
     pub region: String,
-    pub interval_hours: i64,
+    /// Minutes from the end of one round to the start of the next ([`MIN_ROUND_MINUTES`]..=[`MAX_ROUND_MINUTES`]).
+    pub interval_minutes: i64,
     /// 0: use `max_per_day` from the automation config.
     pub max_per_day: i64,
     pub max_per_company: i64,
@@ -62,7 +67,7 @@ impl Default for AutopilotSettings {
             only_shortlisted: false,
             easy_apply_first: false,
             region: "all".into(),
-            interval_hours: 3,
+            interval_minutes: 30,
             max_per_day: 0,
             max_per_company: 3,
             discover: true,
@@ -146,7 +151,16 @@ impl AutopilotSettings {
                 "prepare_nato" => self.prepare_nato = truthy(value),
                 "min_score" => self.min_score = int().unwrap_or(self.min_score),
                 "kariyer_min_score" => self.kariyer_min_score = int().unwrap_or(self.kariyer_min_score),
-                "interval_hours" => self.interval_hours = int().unwrap_or(self.interval_hours),
+                "interval_minutes" => {
+                    self.interval_minutes =
+                        int().map_or(self.interval_minutes, |m| m.clamp(MIN_ROUND_MINUTES, MAX_ROUND_MINUTES));
+                }
+                // Saved before rounds were set in minutes: hours, read as minutes up to the hour.
+                "interval_hours" if !changes.contains_key("interval_minutes") => {
+                    if let Some(h) = int() {
+                        self.interval_minutes = h.saturating_mul(60).clamp(MIN_ROUND_MINUTES, MAX_ROUND_MINUTES);
+                    }
+                }
                 "max_per_day" => self.max_per_day = int().unwrap_or(self.max_per_day),
                 "max_per_company" => self.max_per_company = int().unwrap_or(self.max_per_company),
                 "discover_index" => self.discover_index = int().unwrap_or(self.discover_index),
