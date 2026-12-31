@@ -88,7 +88,7 @@ fn run<R: Runtime>(
                     return Err(error(
                         &format!("{} is not an app folder", checkout::HOME_ENV),
                         &format!(
-                            "It points to {}, which has no config/profile.json, config/profile.example.json or app.py. Fix or unset the variable.",
+                            "It points to {}, which has no config/profile.json or config/profile.example.json. Fix or unset the variable.",
                             dir.display()
                         ),
                         "",

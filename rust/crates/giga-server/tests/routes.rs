@@ -1,7 +1,7 @@
 //! The routes with the manager replaced by a mock (tests/test_characterisation.py `TestRoutesToday`,
 //! tests/test_autopilot.py `TestServerSecurity`, tests/test_auto_applier.py
 //! `TestHttpServerSmokeAndSecurity`, tests/test_fixes.py `TestRequestBodyMustBeAnObject`), on a
-//! temporary copy of the parity fixture. Nothing real starts: the manager is a mock, the computer is a
+//! temporary copy of the test fixture. Nothing real starts: the manager is a mock, the computer is a
 //! fake [`Host`], the AI is a [`FakeTextModel`] and the network a fetch that refuses.
 
 use std::collections::HashMap;
@@ -245,7 +245,7 @@ fn copy_fixture(from: &Path, to: &Path, root: &Path) {
 fn server() -> Server {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().canonicalize().unwrap();
-    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../parity/fixture");
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/fixture");
     copy_fixture(&fixture.join("config"), &root.join("config"), &root);
     copy_fixture(&fixture.join("data"), &root.join("data"), &root);
     std::fs::create_dir_all(root.join("data/cvs")).unwrap();

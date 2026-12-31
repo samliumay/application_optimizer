@@ -48,7 +48,7 @@ fn choose(app: AppHandle, dir: PathBuf) {
         shared.set_view(LauncherView::Error {
             title: "That is not an app folder".into(),
             detail: format!(
-                "{} has no config/profile.json, config/profile.example.json or app.py. Choose the folder you cloned the repository into.",
+                "{} has no config/profile.json or config/profile.example.json. Choose the folder you cloned the repository into.",
                 dir.display()
             ),
             log: String::new(),

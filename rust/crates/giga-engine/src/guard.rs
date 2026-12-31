@@ -233,7 +233,7 @@ mod tests {
     /// golden/agy.json "guard": core/agy_guard.decide on odd payloads.
     #[test]
     fn decisions_match_python() {
-        let golden: Value = serde_json::from_str(include_str!("../../../parity/golden/agy.json")).unwrap();
+        let golden: Value = serde_json::from_str(include_str!("../../../testdata/golden/agy.json")).unwrap();
         for case in golden["guard"].as_array().unwrap() {
             let mode = case["mode"].as_str().unwrap();
             assert_eq!(decide(&case["payload"], mode), case["decision"], "{case}");

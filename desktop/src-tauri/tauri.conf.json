@@ -44,7 +44,7 @@
     "targets": ["deb", "appimage"],
     "category": "Productivity",
     "shortDescription": "Unemployment Solver Giga on your desktop",
-    "longDescription": "Unemployment Solver Giga as a desktop app: the server is built in (no Python), it keeps your settings and data in your folder's config/ and data/, shows its page in a window on a private port, keeps Auto-Apply visible in the tray and stops it when you quit.",
+    "longDescription": "Unemployment Solver Giga as a desktop app: the server is built in, it keeps your settings and data in your folder's config/ and data/, shows its page in a window on a private port, keeps Auto-Apply visible in the tray and stops it when you quit.",
     "copyright": "MIT License",
     "publisher": "samliumay",
     "homepage": "https://github.com/samliumay/unemployment_solver_giga",

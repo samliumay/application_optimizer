@@ -1,5 +1,5 @@
--- Fake jobs and runs for the parity fixture. Run once after the schema exists; the database file is
--- then copied to both servers, so "now" is the same for both.
+-- Fake jobs and runs for the test fixture. Run once after the schema exists; the database file is
+-- then used as it is, so "now" is when the test seeded it.
 INSERT INTO jobs (external_id, company, ats, title, location, region, url, description, score, track, tier,
                   cv_path, reasons_json, status, notes, created_at, updated_at, applied_at, human_reason, human_detail, interview_at)
 VALUES

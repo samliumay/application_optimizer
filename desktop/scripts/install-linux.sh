@@ -1,21 +1,17 @@
 #!/usr/bin/env bash
-# Installs the Unemployment Solver Giga desktop AppImage (the Rust build: the server is built in, no
-# Python) for this user. No root, no system files:
+# Installs the Unemployment Solver Giga desktop AppImage (the server is built in) for this user. No
+# root, no system files:
 #   ~/Applications/Unemployment-Solver-Giga-<version>-x86_64.AppImage   the app (newest version wins)
 #   ~/.local/bin/unemployment-solver-giga                               the command that starts it
 #   ~/.local/share/applications/unemployment-solver-giga.desktop        the menu entry
 #   ~/.local/share/icons/hicolor/128x128/apps/unemployment-solver-giga.png
-# and, if they are free or already point here, the familiar commands
+# and the familiar commands, if they are free, point here or are this app's older launcher
 #   ~/.local/bin/unemployment-defeater-giga  and  ~/.local/bin/appopt   (symlinks to the command above)
 #
-# It never replaces the Python-based Application Optimizer app: that one keeps its AppImage, menu
-# entry and settings. If `unemployment-defeater-giga` / `appopt` still start the Python app, they are
-# left alone unless you pass --switch-command. Switching back: delete those two symlinks and rerun
-# the Python app's installer (it refuses to replace a command it did not write).
 # On first install it also remembers the clone this script sits in, so the app finds your config/
 # and data/ without asking (only if the app has no folder remembered yet).
 #
-#   desktop/scripts/install-linux.sh [--switch-command] path/to/Unemployment-Solver-Giga_0.1.2_amd64.AppImage [SHA256SUMS.txt]
+#   desktop/scripts/install-linux.sh path/to/Unemployment-Solver-Giga_0.1.2_amd64.AppImage [SHA256SUMS.txt]
 #   desktop/scripts/install-linux.sh --uninstall
 #
 # Re-run it with a newer AppImage to update.
@@ -29,9 +25,9 @@ DESKTOP="$HOME/.local/share/applications/unemployment-solver-giga.desktop"
 ICON="$HOME/.local/share/icons/hicolor/128x128/apps/unemployment-solver-giga.png"
 SETTINGS="${XDG_CONFIG_HOME:-$HOME/.config}/io.github.samliumay.unemploymentsolvergiga/settings.json"
 MARKER="# Installed by desktop/scripts/install-linux.sh (Unemployment Solver Giga, Rust build)"
-# What the Python-based app's installer writes into its launcher.
-PYTHON_APP_MARKER="# Installed by application_optimizer/desktop/scripts/install-linux.sh"
-PYTHON_APP_BIN="$BIN_DIR/unemployment-defeater-giga"
+# What this app's older installer (before the move to Rust) wrote into its launcher.
+OLD_LAUNCHER_MARKER="# Installed by application_optimizer/desktop/scripts/install-linux.sh"
+OLD_LAUNCHER="$BIN_DIR/unemployment-defeater-giga"
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 CHECKOUT="$(cd -- "$HERE/../.." && pwd)"
 
@@ -39,28 +35,26 @@ CHECKOUT="$(cd -- "$HERE/../.." && pwd)"
 is_ours() { [[ -f "$1" && ! -L "$1" ]] && grep -qxF -- "$MARKER" "$1"; }
 # True if $1 is a symlink to our command.
 links_here() { [[ -L "$1" && "$(readlink -- "$1")" == "$BIN" ]]; }
-# True if $1 starts the Python-based app: its launcher, or a symlink to that launcher.
-is_python_apps() {
-  if [[ -L "$1" ]]; then [[ "$(readlink -- "$1")" == "$PYTHON_APP_BIN" ]] && is_python_apps "$PYTHON_APP_BIN"; return; fi
-  [[ -f "$1" ]] && grep -qxF -- "$PYTHON_APP_MARKER" "$1"
+# True if $1 is the older launcher, or a symlink to it: replaced by this one.
+is_old_launcher() {
+  if [[ -L "$1" ]]; then [[ "$(readlink -- "$1")" == "$OLD_LAUNCHER" ]] && is_old_launcher "$OLD_LAUNCHER"; return; fi
+  [[ -f "$1" ]] && grep -qxF -- "$OLD_LAUNCHER_MARKER" "$1"
 }
 
 if [[ "${1:-}" == "--uninstall" ]]; then
   if is_ours "$BIN"; then rm -f -- "$BIN"; else [[ -e "$BIN" ]] && echo "Left $BIN alone: not ours."; fi
   for c in "${COMMANDS[@]}"; do
-    if links_here "$c"; then rm -f -- "$c"; echo "Removed $c (the Python app's installer can put its own back)."; fi
+    if links_here "$c"; then rm -f -- "$c"; echo "Removed $c."; fi
   done
   if is_ours "$DESKTOP"; then rm -f -- "$DESKTOP"; fi
   rm -f -- "$ICON" "$APPS"/Unemployment-Solver-Giga-*-x86_64.AppImage
   command -v update-desktop-database >/dev/null && update-desktop-database "$(dirname -- "$DESKTOP")" >/dev/null 2>&1 || true
-  echo "Removed the app, its command and its menu entry. The Python-based app, if installed, is untouched."
+  echo "Removed the app, its command and its menu entry."
   echo "Kept: your clone (config/, data/) and the app's settings in $(dirname -- "$SETTINGS")."
   exit 0
 fi
 
-switch=0
-if [[ "${1:-}" == "--switch-command" ]]; then switch=1; shift; fi
-src="${1:?usage: install-linux.sh [--switch-command] <AppImage> [SHA256SUMS.txt] | --uninstall}"
+src="${1:?usage: install-linux.sh <AppImage> [SHA256SUMS.txt] | --uninstall}"
 sums="${2:-}"
 [[ -f "$src" ]] || { echo "No such file: $src" >&2; exit 1; }
 
@@ -81,8 +75,7 @@ done
 # Decide about the familiar commands before changing anything.
 take=() keep=()
 for c in "${COMMANDS[@]}"; do
-  if [[ ! -e "$c" && ! -L "$c" ]] || links_here "$c"; then take+=("$c")
-  elif is_python_apps "$c" && (( switch )); then take+=("$c")
+  if [[ ! -e "$c" && ! -L "$c" ]] || links_here "$c" || is_old_launcher "$c"; then take+=("$c")
   else keep+=("$c")
   fi
 done
@@ -115,7 +108,7 @@ cat > "$DESKTOP" <<ENTRY
 $MARKER
 Type=Application
 Name=Unemployment Solver Giga
-Comment=Job search and Auto-Apply in a window (AppImage, no Python needed)
+Comment=Job search and Auto-Apply in a window
 Exec=$BIN
 Icon=unemployment-solver-giga
 Terminal=false
@@ -124,10 +117,10 @@ StartupWMClass=unemployment-solver-giga
 ENTRY
 command -v update-desktop-database >/dev/null && update-desktop-database "$(dirname -- "$DESKTOP")" >/dev/null 2>&1 || true
 
-# Remember this clone for the app, unless it already has a folder. A root has config/profile.json,
-# config/profile.example.json or app.py (Root::looks_like_root).
+# Remember this clone for the app, unless it already has a folder. A root has config/profile.json
+# or config/profile.example.json (Root::looks_like_root).
 remembered=""
-if [[ ! -e "$SETTINGS" ]] && [[ -f "$CHECKOUT/config/profile.json" || -f "$CHECKOUT/config/profile.example.json" || -f "$CHECKOUT/app.py" ]]; then
+if [[ ! -e "$SETTINGS" ]] && [[ -f "$CHECKOUT/config/profile.json" || -f "$CHECKOUT/config/profile.example.json" ]]; then
   if [[ "$CHECKOUT" != *[[:cntrl:]]* ]]; then
     escaped="${CHECKOUT//\\/\\\\}"; escaped="${escaped//\"/\\\"}"
     mkdir -p -- "$(dirname -- "$SETTINGS")"
@@ -140,16 +133,7 @@ echo "Installed Unemployment Solver Giga $version:"
 echo "  $dest"
 echo "  command: $BIN"
 for c in "${take[@]}"; do echo "  command: $c -> $BIN"; done
-if (( switch )) && (( ${#take[@]} )); then
-  echo "  to switch back: rm ${take[*]}, then rerun the Python app's installer"
-fi
-for c in "${keep[@]}"; do
-  if is_python_apps "$c"; then
-    echo "  kept $c: it still starts the Python-based app (pass --switch-command to point it here)"
-  else
-    echo "  kept $c: it exists and is not ours"
-  fi
-done
+for c in "${keep[@]}"; do echo "  kept $c: it exists and is not ours"; done
 echo "  menu entry: $DESKTOP"
 if [[ -n "$remembered" ]]; then
   echo "  runs on the folder: $remembered"

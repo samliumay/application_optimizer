@@ -359,7 +359,7 @@ mod tests {
     /// golden/text.json "json_dumps": Python's json.dumps on the same values.
     #[test]
     fn json_dumps_golden() {
-        let golden: Value = serde_json::from_str(include_str!("../../../parity/golden/text.json")).unwrap();
+        let golden: Value = serde_json::from_str(include_str!("../../../testdata/golden/text.json")).unwrap();
         for case in golden["json_dumps"].as_array().unwrap() {
             assert_eq!(to_string(&case["value"]).unwrap(), case["compact"].as_str().unwrap(), "{case}");
             assert_eq!(to_string_pretty(&case["value"]).unwrap(), case["pretty"].as_str().unwrap(), "{case}");

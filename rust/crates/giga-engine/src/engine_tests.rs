@@ -32,7 +32,7 @@ fn cfg(value: Value) -> AutomationConfig {
 }
 
 fn agy_golden() -> Value {
-    serde_json::from_str(include_str!("../../../parity/golden/agy.json")).expect("golden/agy.json")
+    serde_json::from_str(include_str!("../../../testdata/golden/agy.json")).expect("golden/agy.json")
 }
 
 // ----------------------------------------------------------------------

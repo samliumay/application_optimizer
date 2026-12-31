@@ -249,7 +249,8 @@ fn spawn_waiter(mut child: Child, exited: Arc<Event>, notify: Option<mpsc::Sende
 }
 
 /// Starts an engine child (own session, parent-death signal) without pipes and waits for it on a
-/// helper thread. For [`ProcessSlot`] tests and anything that only needs the process to run.
+/// helper thread. For the [`ProcessSlot`] tests.
+#[cfg(test)]
 pub fn spawn_watched(spec: &CommandSpec, cwd: Option<&Path>) -> std::io::Result<RunningChild> {
     let child = spawn(build_command(spec, cwd, true).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))?;
     guard_group(child.id());
@@ -511,7 +512,8 @@ impl ProcessSlot {
         }
     }
 
-    /// The pid of the process held now, if any (for tests and the status page).
+    /// The pid of the process held now, if any (for tests).
+    #[cfg(test)]
     pub fn current_pid(&self) -> Option<u32> {
         lock_or_recover(&self.current).as_ref().map(|c| c.pid)
     }

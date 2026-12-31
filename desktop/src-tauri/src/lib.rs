@@ -1,12 +1,11 @@
 //! Unemployment Solver Giga Desktop: a window around the app's server, which runs inside this
-//! process (`giga_server::serve`, the Rust port in `rust/`). No Python is needed.
+//! process (`giga_server::serve`, from `rust/`).
 //!
 //! The Tauri layer is thin on purpose; each module does one thing:
 //! * `checkout`, `settings`: which root folder (`config/`, `data/`) to run (and remembering a chosen one);
 //! * `startup`, `secret`: bind `127.0.0.1:0`, make a per-launch secret, start the built-in server on
 //!   that socket, open the window;
-//! * `running`: notice a server someone already started on the same folder (`python3 app.py`,
-//!   `giga serve`), and check that it really holds its port before talking to it;
+//! * `running`: notice a server someone already started on the same folder (`giga serve`), and check that it really holds its port before talking to it;
 //! * `http`: a tiny loopback client (opening a CV PDF, a hand-started server's status);
 //! * `logs`: `server.log` (the shell's and the server's `tracing` output);
 //! * `web_guard`: keep the main window on the server's origin, send other links to the browser;

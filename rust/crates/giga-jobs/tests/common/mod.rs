@@ -1,4 +1,4 @@
-//! Shared helpers of the golden tests: the golden files of `rust/parity/golden/` and job rows built
+//! Shared helpers of the golden tests: the golden files of `rust/testdata/golden/` and job rows built
 //! from the partial job dicts they use.
 
 #![allow(dead_code)]
@@ -7,9 +7,9 @@ use serde_json::{Map, Value, json};
 
 use giga_core::models::Job;
 
-/// `rust/parity/golden/<name>`.
+/// `rust/testdata/golden/<name>`.
 pub fn golden(name: &str) -> Value {
-    let path = format!("{}/../../parity/golden/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/../../testdata/golden/{name}", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}"))
 }

@@ -18,7 +18,6 @@ tracing.workspace = true
 regex.workspace = true
 jiff.workspace = true
 glob.workspace = true
-getrandom.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true

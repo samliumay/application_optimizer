@@ -1,7 +1,7 @@
 # Unemployment Solver Giga Desktop
 
 The desktop app, built with [Tauri 2](https://tauri.app). The app's server (the Rust code in
-[`rust/`](../rust)) is built into it, so **no Python is needed**:
+[`rust/`](../rust)) is built into it. The app:
 
 1. finds your app folder (your clone of this repository, with `config/` and `data/`);
 2. binds a free port on `127.0.0.1` itself and starts the server inside the app on it
@@ -11,28 +11,10 @@ The desktop app, built with [Tauri 2](https://tauri.app). The app's server (the 
 5. stops the server, and the browser worker it may be running, when you quit.
 
 v0.1.2 is for Linux. The window and the menu entry are called "Unemployment Solver Giga"; the command
-is `unemployment-solver-giga`, and `unemployment-defeater-giga` / `appopt` once you switch them over
-(below).
+is `unemployment-solver-giga`, also as `unemployment-defeater-giga` and `appopt`.
 
-## Next to the Python-based app
-
-Before the Rust port, the desktop app ("Application Optimizer", v0.1.0) started `python3 app.py`
-(the Python code is no longer in this repository; its last commit is `47d1bc0`). The
-Rust build is a separate app, so both can be installed at once and nothing of the old one is changed:
-
-| | Python-based app ("Application Optimizer" 0.1.0, retired) | Rust build ("Unemployment Solver Giga" 0.1.2) |
-|---|---|---|
-| App id (settings, logs, single instance) | `io.github.samliumay.applicationoptimizer` | `io.github.samliumay.unemploymentsolvergiga` |
-| AppImage | `~/Applications/Application-Optimizer-*-x86_64.AppImage` | `~/Applications/Unemployment-Solver-Giga-*-x86_64.AppImage` |
-| Command | `unemployment-defeater-giga`, `appopt` | `unemployment-solver-giga` (+ the two old names, if you switch) |
-| Menu entry | `application-optimizer.desktop` | `unemployment-solver-giga.desktop` |
-| Settings | `~/.config/io.github.samliumay.applicationoptimizer/settings.json` | `~/.config/io.github.samliumay.unemploymentsolvergiga/settings.json` |
-| Log | `~/.local/share/io.github.samliumay.applicationoptimizer/logs/server.log` | `~/.local/share/io.github.samliumay.unemploymentsolvergiga/logs/server.log` |
-
-Both use the same `config/` and `data/` in your clone. **Do not run them at the same time on one
-folder.** The Rust build notices a server the Python-based app (or `python3 app.py`, or `giga serve`)
-runs on the folder and offers to use it instead of starting a second one; the Python-based app does not
-notice the Rust build.
+Do not run two servers on one folder (the app and `giga serve`): the app notices a server already
+running on its folder and offers to use it instead.
 
 ## Install
 
@@ -51,21 +33,16 @@ home folder:
 |---|---|
 | The app (the newest version is started) | `~/Applications/Unemployment-Solver-Giga-<version>-x86_64.AppImage` |
 | The command | `~/.local/bin/unemployment-solver-giga` |
-| The old command names, as symlinks to it (see below) | `~/.local/bin/unemployment-defeater-giga`, `~/.local/bin/appopt` |
+| The other command names, as symlinks to it | `~/.local/bin/unemployment-defeater-giga`, `~/.local/bin/appopt` |
 | The menu entry | `~/.local/share/applications/unemployment-solver-giga.desktop` |
 | The icon | `~/.local/share/icons/hicolor/128x128/apps/unemployment-solver-giga.png` |
 
-- **`unemployment-defeater-giga` and `appopt`:** made if they do not exist yet. If they still start the
-  Python-based app, the installer **leaves them alone** and says so. To point them at the Rust build:
-  `scripts/install-linux.sh --switch-command <AppImage>`. To switch back: `rm
-  ~/.local/bin/unemployment-defeater-giga ~/.local/bin/appopt`, then rerun the Python-based app's
-  installer: `desktop/scripts/install-linux.sh` as of commit `31741da` (the last `main` before the
-  port; `git show 31741da:desktop/scripts/install-linux.sh > /tmp/install-python-app.sh`), with the
-  Python app's AppImage, which stays in `~/Applications`. A file of those names that neither installer wrote is never touched.
+- **`unemployment-defeater-giga` and `appopt`:** made, or pointed here if an older launcher of this
+  app has them. A file of those names that the installer did not write is never touched.
 - Pass a `SHA256SUMS.txt` as the last argument to check the AppImage before installing it.
 - Run it again with a newer AppImage to update.
 - `scripts/install-linux.sh --uninstall` removes the Rust build's files above (the command names only if
-  they point at it). It never touches the Python-based app, your clone, `config/` or `data/`.
+  they point at it). It never touches your clone, `config/` or `data/`.
 - On first install the script also tells the app which folder to run: the clone the script sits in.
 
 ## Which folder it runs on
@@ -78,19 +55,17 @@ found in this order:
 2. The folder the app is in, or one above it: a build inside the clone
    (`desktop/src-tauri/target/release/`) or an AppImage saved inside the clone. Only a folder that is
    yours (or root's) and that other accounts cannot write to counts, and the same goes for its `config/`,
-   `data/`, `app.py` and profile files, so an AppImage started from `/tmp/x/` never runs on settings
+   `data/` and profile files, so an AppImage started from `/tmp/x/` never runs on settings
    someone else put there.
 3. The folder remembered in `~/.config/io.github.samliumay.unemploymentsolvergiga/settings.json`
-   (written by **Choose folder…** and by `install-linux.sh`). The Python-based app's remembered folder
-   is not read.
+   (written by **Choose folder…** and by `install-linux.sh`).
 4. Otherwise the app asks: **Choose folder…**, and remembers the answer.
 
-A folder counts if it has `config/profile.json`, `config/profile.example.json` or `app.py`
+A folder counts if it has `config/profile.json` or `config/profile.example.json`
 (`Root::looks_like_root`, the same rule as `giga`). Missing `config/*.json` files are made from the
-examples on first start, as before.
+examples on first start.
 
-Node.js, the browser and the AI engine are still needed for Auto-Apply; the page shows what is
-missing, as before.
+Node.js, the browser and the AI engine are needed for Auto-Apply; the page shows what is missing.
 
 The log (the app's and the server's, through `tracing`; `GIGA_LOG=debug` for more) goes to
 `~/.local/share/io.github.samliumay.unemploymentsolvergiga/logs/server.log`, readable only by you. It
@@ -98,13 +73,13 @@ starts fresh at each launch. If the server cannot start, the window shows the en
 
 ## If a server is already running
 
-If a server already runs on the same folder (`python3 app.py`, `giga serve`, or the Python-based
-desktop app), the app does not start a second one on the same data. It offers **Use the running
+If a server already runs on the same folder (`giga serve`), the app does not start a second one on the
+same data. It offers **Use the running
 server** (the window then shows it; quitting the window leaves it running) or **Quit**. It finds such a
-server through `/proc`: a process of yours running that folder's `app.py`, or `giga serve` whose root
-(`--root`, `APPLICATION_OPTIMIZER_HOME`, its current folder) is that folder, and reads its `--port`. It
-talks to it only once `/proc` shows that this very process holds the port. A server that answers only
-its own window (403: the Python-based desktop app) is reported as such.
+server through `/proc`: a process of yours running `giga serve` whose root (`--root`,
+`APPLICATION_OPTIMIZER_HOME`, its current folder) is that folder, and reads its `--port`. It talks to it
+only once `/proc` shows that this very process holds the port. A server that answers only its own
+window (403: another desktop app's server) is reported as such.
 
 Starting the app a second time only brings the open window forward.
 
@@ -167,9 +142,8 @@ sites, so the app treats it as untrusted:
   inside the app: it is in no environment variable, file or log, so the AI engine and the browser never
   see it.
 - **No port race.** The app binds the port itself and gives the bound socket to the server, so no other
-  program can take the port between choosing and binding it (the Python-based app had to check through
-  `/proc` who listened before it sent the secret; that check is now needed only for a server found
-  running, above).
+  program can take the port between choosing and binding it (the `/proc` check of who listens is needed
+  only for a server found running, above).
 - **Outside the AppImage's environment.** Programs the app starts (the AI engine, `npx
   @playwright/mcp`, the browser, `xdg-open`) get your own environment (`giga_core::childenv`), not the
   AppImage's library paths and GTK theme.
@@ -196,13 +170,8 @@ root folder come from `rust/crates/` (`giga-server`, `giga-engine`, `giga-core`,
 pinned to the workspace version). `ui/` is the launcher page (plain HTML, CSS and JS, no build step).
 `src-tauri/tests/security_config.rs` fails if someone gives the main window a capability, adds a plugin
 permission or a remote URL, loosens the launcher's CSP, turns on devtools in release, adds an unpinned
-dependency, gives the build the Python-based app's identity back, or puts the secret into the
-environment.
-
-Removed with the move to Rust: `python.rs` (finding Python), the child-process half of `server.rs`
-(spawning `app.py`, readiness polling, process-group signals), `listener.rs` (its `/proc` listener check
-now lives in `running.rs`, for servers found running), `child_env.rs` (moved to `giga_core::childenv`),
-the fake Python server used by the tests, and the `.deb`'s `python3` dependency.
+dependency, gives the build the old app's identity (`applicationoptimizer`) back, or puts the secret
+into the environment.
 
 Every crate and npm package is pinned to an exact version.
 

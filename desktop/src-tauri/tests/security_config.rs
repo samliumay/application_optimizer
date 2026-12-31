@@ -282,9 +282,9 @@ fn the_giga_crates_are_this_repositorys_and_pinned() {
 }
 
 #[test]
-fn the_rust_build_never_shares_the_python_apps_identity() {
-    // The Python-based desktop app is io.github.samliumay.applicationoptimizer, installed as
-    // Application-Optimizer-*.AppImage; its settings, logs and single-instance lock must stay its own.
+fn the_build_never_takes_the_old_apps_identity() {
+    // The app before the move to Rust was io.github.samliumay.applicationoptimizer, installed as
+    // Application-Optimizer-*.AppImage; its settings, logs and single-instance lock are not this app's.
     let conf = json("tauri.conf.json");
     assert_eq!(
         conf["identifier"],
@@ -297,17 +297,11 @@ fn the_rust_build_never_shares_the_python_apps_identity() {
     let text = read("tauri.conf.json") + &read("tauri.appimage.conf.json");
     assert!(!text.to_lowercase().contains("applicationoptimizer"));
     assert!(!text.contains("Application-Optimizer"));
-    // No Python anywhere: the server is built in.
+    // The server is built in: the bundle depends on no interpreter.
     assert!(
         !text.contains("python"),
         "a python dependency in the bundle"
     );
-    for module in ["python.rs", "listener.rs", "child_env.rs", "server.rs"] {
-        assert!(
-            !root().join("src").join(module).exists(),
-            "{module} is back"
-        );
-    }
 }
 
 #[test]

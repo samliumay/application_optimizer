@@ -177,7 +177,7 @@ mod tests {
     /// golden/gates.json: every record sequence and the tracker's state afterwards, in key order.
     #[test]
     fn gates_golden() {
-        let golden: Value = serde_json::from_str(include_str!("../../../parity/golden/gates.json")).unwrap();
+        let golden: Value = serde_json::from_str(include_str!("../../../testdata/golden/gates.json")).unwrap();
         for (name, case) in golden.as_object().unwrap() {
             let mut t = GateTracker::new();
             for pair in case["records"].as_array().unwrap() {
@@ -200,7 +200,7 @@ mod tests {
     /// `detect_portal` itself; the full `site_key` is checked in `site_key_golden_with_detect_portal`).
     #[test]
     fn site_key_golden_from_portal() {
-        let golden: Value = serde_json::from_str(include_str!("../../../parity/golden/detect_portal.json")).unwrap();
+        let golden: Value = serde_json::from_str(include_str!("../../../testdata/golden/detect_portal.json")).unwrap();
         for case in golden.as_array().unwrap() {
             let url = case["job"]["url"].as_str().unwrap_or("");
             assert_eq!(
@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn site_key_golden_with_detect_portal() {
-        let golden: Value = serde_json::from_str(include_str!("../../../parity/golden/detect_portal.json")).unwrap();
+        let golden: Value = serde_json::from_str(include_str!("../../../testdata/golden/detect_portal.json")).unwrap();
         for case in golden.as_array().unwrap() {
             let job = job(case["job"]["ats"].as_str().unwrap_or(""), case["job"]["url"].as_str().unwrap_or(""));
             assert_eq!(site_key(&job), case["site_key"].as_str().unwrap(), "{case}");

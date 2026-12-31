@@ -117,9 +117,6 @@ pub fn py_ignorecase(pattern: &str) -> Regex {
     }
 }
 
-/// `str.isspace()`-like class for patterns: Python's `\s` also matches U+001C..U+001F.
-pub const PY_SPACE: &str = r"[\s\x1c-\x1f]";
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -15,7 +15,7 @@ pub const AGY_FALLBACKS: [&str; 5] =
 
 /// Test-only switch: `GIGA_NO_TOOL_FALLBACKS=1` in the environment turns the fallbacks above off, so
 /// `find_engine` only looks on PATH. This machine may have a real `/usr/bin/claude` or `/usr/bin/agy`;
-/// the giga-cli tests and the parity harness set it so their PATH without the engines really means
+/// the giga-cli tests set it so their PATH without the engines really means
 /// "no engine". Not meant for normal use (the fallbacks exist for desktop launchers with a short PATH).
 pub const NO_FALLBACKS_ENV: &str = "GIGA_NO_TOOL_FALLBACKS";
 

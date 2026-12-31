@@ -30,8 +30,6 @@ pub const SENIORITY_HEAVY_PATTERN: &str = r#"(?i)\b(principal|distinguished|fell
 pub const SENIORITY_SENIOR_PATTERN: &str = r#"(?i)\b(senior|sr\.?)\b"#;
 /// `scorer.SENIORITY_FIT` (verbatim, `re.I` as `(?i)`).
 pub const SENIORITY_FIT_PATTERN: &str = r#"(?i)\b(junior|associate|mid[- ]?level|early career|new grad|graduate|entry|ii\b|i\b|level\s*[123]|engineer\b)\b"#;
-/// `scorer.LOCATION_STRONG` (verbatim, `re.I` as `(?i)`).
-pub const LOCATION_STRONG_PATTERN: &str = r#"(?i)\b(turkey|türkiye|ankara|istanbul|izmir|emea|europe|eu\b|remote|belgium|brussels|mons|netherlands|amsterdam|hague|germany|berlin|munich|united kingdom|london|uk\b|ireland|dublin|portugal|lisbon|spain|madrid|france|paris|switzerland|zurich|poland|warsaw|romania|bucharest|austria|vienna|estonia|tallinn|sweden|stockholm|czech|prague|distributed|anywhere|global)\b"#;
 /// `scorer.LOCATION_NON_EMEA` (verbatim, `re.I` as `(?i)`).
 pub const LOCATION_NON_EMEA_PATTERN: &str = r#"(?i)\b(united states|usa|\bus\b|san francisco|new york|seattle|austin|washington,?\s*dc|boston|california|texas|virginia|colorado|los angeles|chicago|atlanta|denver|mountain view|palo alto|menlo park|redmond|costa mesa|el segundo|arlington|reston|sunnyvale|san jose|santa clara|canada|toronto|vancouver|montreal|costa rica|brazil|mexico|latam|malaysia|vietnam|singapore|japan|tokyo|korea|australia|sydney|india|bengaluru|bangalore|apac)\b"#;
 /// `scorer.LOCATION_EMEA_EXPLICIT` (verbatim, `re.I` as `(?i)`).

@@ -46,42 +46,4 @@ mod tests {
         other.unlock().unwrap();
         assert!(AutomationLock::try_acquire(&path).unwrap().is_some());
     }
-
-    /// The Python app's lock (`fcntl.flock`) and this one exclude each other. Runs only where python3
-    /// exists; Python runs isolated (`-I`) and touches only the temporary file.
-    #[test]
-    fn python_flock_excludes_rust_and_back() {
-        let Ok(python) = which_python() else { return };
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("automation.lock");
-        let held = AutomationLock::try_acquire(&path).unwrap().unwrap();
-        let script = "import fcntl,sys\nf=open(sys.argv[1],'a')\ntry:\n fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);print('free')\nexcept OSError:\n print('busy')";
-        let run = || {
-            let out = std::process::Command::new(&python).args(["-I", "-c", script]).arg(&path).output().unwrap();
-            String::from_utf8_lossy(&out.stdout).trim().to_string()
-        };
-        assert_eq!(run(), "busy");
-        drop(held);
-        assert_eq!(run(), "free");
-
-        let mut child = std::process::Command::new(&python)
-            .args(["-I", "-c", "import fcntl,sys,time\nf=open(sys.argv[1],'a')\nfcntl.flock(f,fcntl.LOCK_EX)\nprint('held',flush=True)\nsys.stdin.read()"])
-            .arg(&path)
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .spawn()
-            .unwrap();
-        let mut line = String::new();
-        io::BufRead::read_line(&mut io::BufReader::new(child.stdout.take().unwrap()), &mut line).unwrap();
-        assert_eq!(line.trim(), "held");
-        assert!(AutomationLock::try_acquire(&path).unwrap().is_none(), "the Python app holds it");
-        drop(child.stdin.take());
-        child.wait().unwrap();
-        assert!(AutomationLock::try_acquire(&path).unwrap().is_some());
-    }
-
-    fn which_python() -> Result<std::path::PathBuf, ()> {
-        let path = std::env::var_os("PATH").ok_or(())?;
-        std::env::split_paths(&path).map(|d| d.join("python3")).find(|p| p.is_file()).ok_or(())
-    }
 }
