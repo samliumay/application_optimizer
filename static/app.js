@@ -187,7 +187,7 @@ function fillSettings(st) {
   if (e) { f.ai_engine.value = e.chosen || ''; f.agy_model.value = e.agy_model_set || ''; f.agy_model.placeholder = e.agy_model; }
   $('engineState').textContent = engineText(e);
   f.region.value = ap.region; f.min_score.value = ap.min_score; f.kariyer_min_score.value = ap.kariyer_min_score ?? 55; f.max_per_day.value = st.max_per_day;
-  f.max_per_company.value = ap.max_per_company; f.interval_hours.value = ap.interval_hours;
+  f.max_per_company.value = ap.max_per_company; f.interval_minutes.value = ap.interval_minutes;
   f.only_shortlisted.checked = ap.only_shortlisted; f.discover.checked = ap.discover; f.prepare_nato.checked = ap.prepare_nato; f.easy_apply_first.checked = ap.easy_apply_first;
   for (const box of f.source) {
     box.checked = !ap.sources.length || ap.sources.includes(box.value === 'other' ? OTHER[0] : box.value);
@@ -902,7 +902,7 @@ $('settings').addEventListener('submit', (e) => {
     // Every standard source and no extra site is saved as "all" ([]); an extra site needs the full list.
     const all = on.length === SOURCES.length + 1 && !sites.length;
     await api('/api/auto/autopilot', { settings: {
-      region: f.region.value, min_score: f.min_score.value, kariyer_min_score: f.kariyer_min_score.value, max_per_day: f.max_per_day.value, max_per_company: f.max_per_company.value, interval_hours: f.interval_hours.value,
+      region: f.region.value, min_score: f.min_score.value, kariyer_min_score: f.kariyer_min_score.value, max_per_day: f.max_per_day.value, max_per_company: f.max_per_company.value, interval_minutes: f.interval_minutes.value,
       sources: all ? [] : [...on.flatMap((s) => (s === 'other' ? OTHER : [s])), ...sites], only_shortlisted: f.only_shortlisted.checked, discover: f.discover.checked, prepare_nato: f.prepare_nato.checked, easy_apply_first: f.easy_apply_first.checked,
     } });
     await api('/api/settings/engine', { ai_engine: f.ai_engine.value, agy_model: f.agy_model.value });

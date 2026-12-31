@@ -65,6 +65,10 @@ use crate::gates::{GateTracker, SKIP_REASONS, single_session_home, site_key_for,
 use crate::jobs::{JobsLib, PageStore, RealJobs, real_page_store};
 use crate::lockfile::AutomationLock;
 use crate::outcome::ApplyOutcome;
+/// Job searches (the public harvest and the signed-in browser searches) run at most this often, in
+/// seconds: rounds may be as short as 10 minutes, but searching that often would only cost browser sessions
+/// and LinkedIn's patience. The rounds in between apply to what is already found.
+pub const JOB_SEARCH_EVERY: f64 = 3600.0;
 pub use crate::searches::{INDEED_SEARCHES_PER_ROUND, KARIYER_SEARCHES_PER_ROUND, OTHER_SITE_SEARCHES_PER_ROUND};
 use crate::worker::{EngineWorker, Worker, WorkerCall};
 use crate::worker_output::{clean_worker_files, collect_screenshots, matching, parse_tagged_json};
@@ -779,10 +783,10 @@ impl AutoApplyManager {
             return Ok(remaining);
         }
 
-        let interval = self.settings().interval_hours as f64 * 3600.0;
+        let interval = self.settings().interval_minutes as f64 * 60.0;
         self.st().blocked_portals = IndexMap::new();
         self.read_due_pages(&mut tracker)?;
-        self.refresh_jobs(interval, &mut tracker)?;
+        self.refresh_jobs(JOB_SEARCH_EVERY, &mut tracker)?;
         self.prepare_nato(&mut tracker)?;
         let (applied, already, skipped) = self.apply_until_done(&mut tracker)?;
 

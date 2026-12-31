@@ -52,16 +52,17 @@ fn golden_clean_autopilot_settings() {
 /// `TestAutopilotSettingsCheck.test_good_settings` and `test_bad_settings`.
 #[test]
 fn autopilot_settings_check() {
-    let raw = json!({"min_score": "70", "interval_hours": 2, "max_per_day": 1000, "discover": false, "region": "turkey",
+    let raw = json!({"min_score": "70", "interval_minutes": 20, "max_per_day": 1000, "discover": false, "region": "turkey",
                      "sources": [" LinkedIn ", ""], "unknown": 1});
     assert_eq!(
         Value::Object(clean_autopilot_settings(&obj(&raw)).unwrap()),
-        json!({"min_score": 70, "interval_hours": 2, "max_per_day": 1000, "discover": false, "region": "turkey", "sources": ["linkedin"]})
+        json!({"min_score": 70, "interval_minutes": 20, "max_per_day": 1000, "discover": false, "region": "turkey", "sources": ["linkedin"]})
     );
     for bad in [
         json!({"min_score": 101}),
         json!({"min_score": "x"}),
-        json!({"interval_hours": 0}),
+        json!({"interval_minutes": 9}),
+        json!({"interval_minutes": 61}),
         json!({"max_per_day": 1001}),
         json!({"max_per_company": 51}),
         json!({"discover": "yes"}),
@@ -85,12 +86,12 @@ fn autopilot_settings_file() {
     std::fs::write(
         &path,
         r#"{"enabled": true, "min_score": 70, "sources": ["ats"], "region": "turkey", "last_harvest_at": 17.5,
-            "discover_index": 3, "unknown": 1, "interval_hours": "x", "max_per_day": "7"}"#,
+            "discover_index": 3, "unknown": 1, "interval_minutes": "x", "max_per_day": "7"}"#,
     )
     .unwrap();
     let mut s = load_autopilot_settings(&path);
     assert!(s.enabled);
-    assert_eq!((s.min_score, s.interval_hours, s.max_per_day), (70, 3, 7)); // "x" keeps the default
+    assert_eq!((s.min_score, s.interval_minutes, s.max_per_day), (70, 30, 7)); // "x" keeps the default
     assert_eq!(
         (s.sources.clone(), s.region.as_str(), s.last_harvest_at, s.discover_index),
         (vec!["ats".into()], "turkey", 17.5, 3)
@@ -107,7 +108,7 @@ fn autopilot_settings_file() {
             "only_shortlisted",
             "easy_apply_first",
             "region",
-            "interval_hours",
+            "interval_minutes",
             "max_per_day",
             "max_per_company",
             "discover",
@@ -118,7 +119,7 @@ fn autopilot_settings_file() {
     );
     assert_eq!(
         giga_core::pyjson::to_string(&AutopilotSettings::default().to_map()).unwrap(),
-        r#"{"enabled": false, "min_score": 65, "kariyer_min_score": 55, "sources": [], "only_shortlisted": false, "easy_apply_first": false, "region": "all", "interval_hours": 3, "max_per_day": 0, "max_per_company": 3, "discover": true, "prepare_nato": true, "last_harvest_at": 0.0, "discover_index": 0}"#
+        r#"{"enabled": false, "min_score": 65, "kariyer_min_score": 55, "sources": [], "only_shortlisted": false, "easy_apply_first": false, "region": "all", "interval_minutes": 30, "max_per_day": 0, "max_per_company": 3, "discover": true, "prepare_nato": true, "last_harvest_at": 0.0, "discover_index": 0}"#
     );
     let public = s.public_view();
     assert!(!public.contains_key("last_harvest_at") && !public.contains_key("discover_index"));
@@ -278,4 +279,25 @@ fn netloc_and_bad_addresses() {
     assert_eq!(pyurl::urljoin("http://[::1/", "x"), "");
     let err = pyurl::urlsplit("http://[::1/").unwrap_err();
     assert_eq!((err.to_string(), err.http_status()), ("Invalid IPv6 URL".into(), 400));
+}
+
+/// Rounds were set in hours before: a saved `interval_hours` is read as minutes up to the hour, and a
+/// saved `interval_minutes` out of range is brought back into 10..=60.
+#[test]
+fn round_interval_from_older_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("autopilot.json");
+    let minutes = |text: &str| {
+        std::fs::write(&path, text).unwrap();
+        load_autopilot_settings(&path).interval_minutes
+    };
+    assert_eq!(minutes(r#"{"interval_hours": 3}"#), 60);
+    assert_eq!(minutes(r#"{"interval_hours": 0}"#), 10);
+    assert_eq!(minutes(r#"{"interval_hours": 3, "interval_minutes": 15}"#), 15, "minutes win");
+    assert_eq!(minutes(r#"{"interval_minutes": 15, "interval_hours": 3}"#), 15, "in either order");
+    assert_eq!(minutes(r#"{"interval_minutes": 5}"#), 10);
+    assert_eq!(minutes(r#"{"interval_minutes": 500}"#), 60);
+    let mut s = AutopilotSettings::default();
+    s.apply(&serde_json::from_str(r#"{"interval_hours": 2}"#).unwrap());
+    assert!(!s.to_map().contains_key("interval_hours"), "saved as minutes from now on");
 }
