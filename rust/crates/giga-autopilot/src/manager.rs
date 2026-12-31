@@ -122,6 +122,8 @@ impl Drop for CaptchaWatch {
 
 /// Indeed searches per round (each one is a browser session, like Kariyer.net's).
 pub const INDEED_SEARCHES_PER_ROUND: usize = 2;
+/// Searches per round on each opt-in sign-in portal (XING, StepStone, Yenibiriş, ...).
+pub const OTHER_SITE_SEARCHES_PER_ROUND: usize = 1;
 /// `BUSY_ERROR` (the server answers 409 when an error contains "already running", "lock" or "held by").
 pub const BUSY_ERROR: &str = "Another browser automation task is already running.";
 pub const CLOSE_BROWSER_HINT: &str = "Close that Brave window (or reopen via 'Login Browser' for live CDP attach)";
@@ -898,8 +900,9 @@ impl AutoApplyManager {
             return Ok(());
         }
         let portal_of = |q: &Map<String, Value>| str_or_empty(q.get("portal"));
+        // Opt-in sites (they need a sign-in first) only when the user picked them by name.
         let queries: Vec<&Map<String, Value>> =
-            queries.iter().filter(|q| sources.is_empty() || sources.contains(&portal_of(q))).collect();
+            queries.iter().filter(|q| giga_jobs::portals::searched(&portal_of(q), &sources)).collect();
         let linkedin: Vec<&Map<String, Value>> =
             queries.iter().copied().filter(|q| portal_of(q) == "linkedin").collect();
         let kariyer: Vec<&Map<String, Value>> = queries.iter().copied().filter(|q| portal_of(q) == "kariyer").collect();
@@ -911,14 +914,22 @@ impl AutoApplyManager {
             let index = (start + i as i64).rem_euclid(kariyer.len() as i64) as usize;
             planned.push(kariyer[index]);
         }
-        // Indeed takes turns the same way, from the same counter.
-        let indeed: Vec<&Map<String, Value>> = queries.iter().copied().filter(|q| portal_of(q) == "indeed").collect();
-        let indeed_turns = indeed.len().min(INDEED_SEARCHES_PER_ROUND);
-        for i in 0..indeed_turns {
-            let index = (start + i as i64).rem_euclid(indeed.len() as i64) as usize;
-            planned.push(indeed[index]);
+        // The sign-in portals take turns the same way, from the same counter: Indeed two searches per
+        // round, each other site one.
+        let mut most_turns = turns;
+        for site in &giga_jobs::portals::SIGN_IN_PORTALS {
+            let list: Vec<&Map<String, Value>> =
+                queries.iter().copied().filter(|q| portal_of(q) == site.portal).collect();
+            let per_round =
+                if site.portal == "indeed" { INDEED_SEARCHES_PER_ROUND } else { OTHER_SITE_SEARCHES_PER_ROUND };
+            let site_turns = list.len().min(per_round);
+            for i in 0..site_turns {
+                let index = (start + i as i64).rem_euclid(list.len() as i64) as usize;
+                planned.push(list[index]);
+            }
+            most_turns = most_turns.max(site_turns);
         }
-        self.save_autopilot_one("discover_index", json!(start + turns.max(indeed_turns) as i64));
+        self.save_autopilot_one("discover_index", json!(start + most_turns as i64));
         for query in planned {
             if self.stop.is_set() || !tracker.limit.is_empty() {
                 return Ok(());

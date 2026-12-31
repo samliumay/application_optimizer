@@ -29,7 +29,7 @@ const badge = (text, kind = '') => `<span class="badge ${kind}">${esc(text)}</sp
 const CHEV = '<span class="chev" aria-hidden="true"></span>';
 
 // "other" expands to every feed that has no checkbox of its own.
-const OTHER = ['arbeitnow', 'remotive', 'nato_unjobnet', 'manual'];
+const OTHER = ['arbeitnow', 'remotive', 'remoteok', 'himalayas', 'weworkremotely', 'nato_unjobnet', 'manual'];
 const SOURCES = ['ats', 'linkedin', 'kariyer', 'indeed', 'baykar'];
 
 // Finished runs in History: [label, badge kind]
@@ -192,6 +192,7 @@ function fillSettings(st) {
   for (const box of f.source) {
     box.checked = !ap.sources.length || ap.sources.includes(box.value === 'other' ? OTHER[0] : box.value);
   }
+  for (const box of f.site) box.checked = ap.sources.includes(box.value);
 }
 
 /** Save the engine choice right away, so switching between Claude Code and Antigravity is one click. */
@@ -678,7 +679,7 @@ const actions = {
     $(el.dataset.dialog).showModal();
   },
   close(el) { el.closest('dialog').close(); },
-  async login() { await api('/api/auto/login-browser', {}); toast('Sign in to LinkedIn, Kariyer.net, Indeed, Gmail and Baykar in the new window (one tab each), then close it.'); },
+  async login() { await api('/api/auto/login-browser', {}); toast('Sign in on every tab of the new window (LinkedIn, Kariyer.net, Indeed, Gmail, Baykar and the sites you picked), then close it.'); },
 
   // Auto-Apply
   async power(el) {
@@ -859,10 +860,12 @@ $('settings').addEventListener('submit', (e) => {
     const f = e.target.elements;
     const on = [...f.source].filter((b) => b.checked).map((b) => b.value);
     if (!on.length) throw new Error('Choose at least one source.');
-    const all = on.length === SOURCES.length + 1;
+    const sites = [...f.site].filter((b) => b.checked).map((b) => b.value);
+    // Every standard source and no extra site is saved as "all" ([]); an extra site needs the full list.
+    const all = on.length === SOURCES.length + 1 && !sites.length;
     await api('/api/auto/autopilot', { settings: {
       region: f.region.value, min_score: f.min_score.value, kariyer_min_score: f.kariyer_min_score.value, max_per_day: f.max_per_day.value, max_per_company: f.max_per_company.value, interval_hours: f.interval_hours.value,
-      sources: all ? [] : on.flatMap((s) => (s === 'other' ? OTHER : [s])), only_shortlisted: f.only_shortlisted.checked, discover: f.discover.checked, prepare_nato: f.prepare_nato.checked, easy_apply_first: f.easy_apply_first.checked,
+      sources: all ? [] : [...on.flatMap((s) => (s === 'other' ? OTHER : [s])), ...sites], only_shortlisted: f.only_shortlisted.checked, discover: f.discover.checked, prepare_nato: f.prepare_nato.checked, easy_apply_first: f.easy_apply_first.checked,
     } });
     await api('/api/settings/engine', { ai_engine: f.ai_engine.value, agy_model: f.agy_model.value });
     state.settingsDirty = false; toast('Settings saved.'); await refresh();

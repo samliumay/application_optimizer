@@ -11,7 +11,11 @@ use giga_jobs::discovery::{jobs_from_discovery, make_discover_external_id};
 use giga_jobs::playbooks::{
     ApplyPrompt, WAITING_CAPTCHA_SHOT, build_apply_prompt, build_discover_prompt, detect_portal,
 };
-use giga_jobs::setup::indeed_searches;
+use giga_jobs::setup::browser_searches;
+
+fn indeed_searches(companies: &Companies, profile: &giga_core::config::Profile) -> Vec<Value> {
+    browser_searches(companies, profile).into_iter().filter(|(p, _)| *p == "indeed").map(|(_, q)| q).collect()
+}
 
 const SHOT_DIR: &str = "/tmp/giga-golden/run_7";
 

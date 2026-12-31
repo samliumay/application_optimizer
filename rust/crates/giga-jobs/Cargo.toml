@@ -16,6 +16,7 @@ tracing.workspace = true
 regex.workspace = true
 fancy-regex.workspace = true
 htmlize.workspace = true
+roxmltree.workspace = true
 sha1.workspace = true
 base64.workspace = true
 jiff.workspace = true

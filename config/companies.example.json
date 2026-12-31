@@ -295,6 +295,28 @@
         "software",
         "ai"
       ]
+    },
+    {
+      "name": "Hugging Face",
+      "ats": "workable",
+      "slug": "huggingface",
+      "region": "Global",
+      "tier": "global",
+      "focus": [
+        "ai",
+        "software"
+      ]
+    },
+    {
+      "name": "bunq",
+      "ats": "recruitee",
+      "slug": "bunq",
+      "region": "EU",
+      "tier": "global",
+      "focus": [
+        "software",
+        "cyber"
+      ]
     }
   ],
   "linkedin_queries": [
@@ -467,6 +489,24 @@
       "name": "Arbeitnow EU",
       "type": "arbeitnow",
       "region": "EU",
+      "tier": "global"
+    },
+    {
+      "name": "Remote OK",
+      "type": "remoteok",
+      "region": "Global",
+      "tier": "global"
+    },
+    {
+      "name": "Himalayas",
+      "type": "himalayas",
+      "region": "Global",
+      "tier": "global"
+    },
+    {
+      "name": "We Work Remotely",
+      "type": "weworkremotely",
+      "region": "Global",
       "tier": "global"
     }
   ],

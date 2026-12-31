@@ -371,6 +371,383 @@ fn fetch_ashby(fetch: &dyn Fetch, board: &Map<String, Value>) -> SourceResult<Ve
     Ok(out)
 }
 
+// ---------------------------------------------------------------------------
+// More company boards (Workable, SmartRecruiters, Recruitee, Personio, Teamtailor) and remote job
+// boards (Remote OK, Himalayas, We Work Remotely). Added after the Python version, so there is no
+// Python counterpart to match; the rows have the same keys as the Lever / Greenhouse ones.
+
+/// At most this many SmartRecruiters postings per board get their description fetched (one request
+/// each; the list has none).
+const SMARTRECRUITERS_DETAILS: usize = 25;
+
+/// The board's `slug`, refused unless it is a plain name or host (letters, digits, `.`, `-`, `_`), so
+/// it cannot change the address it is put into.
+fn board_slug(board: &Map<String, Value>) -> SourceResult<String> {
+    let slug = py_strip(&py_str(key(board, "slug")?)).to_string();
+    let plain = !slug.is_empty() && slug.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'));
+    if !plain || slug.starts_with('.') || slug.contains("..") {
+        return Err(format!("Bad slug: {slug:?}").into());
+    }
+    Ok(slug)
+}
+
+/// `slug` as a host: as given when it has a dot (a company's own domain), else `<slug><suffix>`.
+fn board_host(slug: &str, suffix: &str) -> String {
+    if slug.contains('.') { slug.to_string() } else { format!("{slug}{suffix}") }
+}
+
+/// `place`, marked remote or hybrid: "Berlin (Remote)", or "Remote" alone.
+fn with_work_mode(place: &str, mode: &str) -> String {
+    let place = py_strip(place);
+    match (place.is_empty(), mode) {
+        (true, "") => String::new(),
+        (true, mode) => mode.to_string(),
+        (false, "") => place.to_string(),
+        (false, mode) => format!("{place} ({mode})"),
+    }
+}
+
+/// The non-empty parts, joined with ", ".
+fn join_parts(parts: &[String]) -> String {
+    parts.iter().map(|p| py_strip(p)).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ")
+}
+
+/// A company board's job row (the Lever / Greenhouse keys and order).
+fn board_job(
+    board: &Map<String, Value>,
+    ats: &str,
+    id: &str,
+    title: String,
+    location: String,
+    url: String,
+    desc: &str,
+) -> SourceResult<RawJob> {
+    let slug = py_str(key(board, "slug")?);
+    let mut j = RawJob::new();
+    j.insert("external_id".into(), s(format!("{ats}:{slug}:{id}")));
+    j.insert("company".into(), key(board, "name")?.clone());
+    j.insert("ats".into(), s(ats));
+    j.insert("title".into(), s(title));
+    j.insert("location".into(), if location.is_empty() { get_or(board, "region", "") } else { s(location) });
+    j.insert("region".into(), get_or(board, "region", "Global"));
+    j.insert("url".into(), s(url));
+    j.insert("description".into(), s(take_chars(desc, 8000)));
+    j.insert("company_tier".into(), get_or(board, "tier", "global"));
+    Ok(j)
+}
+
+/// A remote board's job row (the Remotive keys and order).
+fn remote_job(ats: &str, id: &str, company: String, title: String, location: &str, url: String, desc: &str) -> RawJob {
+    let place = py_strip(location);
+    let mut j = RawJob::new();
+    j.insert("external_id".into(), s(format!("{ats}:{id}")));
+    j.insert("company".into(), s(or_default(company, "Remote Employer")));
+    j.insert("ats".into(), s(ats));
+    j.insert("title".into(), s(title));
+    j.insert("location".into(), s(format!("Remote ({})", if place.is_empty() { "Worldwide" } else { place })));
+    j.insert("region".into(), s("Global"));
+    j.insert("url".into(), s(url));
+    j.insert("description".into(), s(take_chars(desc, 8000)));
+    j.insert("company_tier".into(), s("global"));
+    j
+}
+
+/// The text of the first child element called `name` (any namespace), all its text joined.
+fn xml_text(node: roxmltree::Node<'_, '_>, name: &str) -> String {
+    node.children()
+        .find(|c| c.is_element() && c.tag_name().name() == name)
+        .map(|c| c.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect::<String>())
+        .map(|t| py_strip(&t).to_string())
+        .unwrap_or_default()
+}
+
+/// The element children of `node` called `name` (any namespace).
+fn xml_children<'a, 'input>(
+    node: roxmltree::Node<'a, 'input>,
+    name: &'static str,
+) -> impl Iterator<Item = roxmltree::Node<'a, 'input>> {
+    node.children().filter(move |c| c.is_element() && c.tag_name().name() == name)
+}
+
+/// Parse an XML feed. roxmltree refuses DTDs by default, so no entity can be expanded.
+fn parse_xml(body: &str) -> SourceResult<roxmltree::Document<'_>> {
+    roxmltree::Document::parse(body).map_err(|e| SourceError::from(format!("Not a valid feed: {e}")))
+}
+
+/// The address without its query and fragment (tracking parameters).
+fn without_query(url: &str) -> String {
+    url.split(['?', '#']).next().unwrap_or("").to_string()
+}
+
+/// The last non-empty path segment of an address (a stable id for boards whose pages are named).
+fn last_segment(url: &str) -> String {
+    without_query(url).trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string()
+}
+
+/// Workable: `apply.workable.com/api/v1/widget/accounts/<slug>?details=true`.
+fn fetch_workable(fetch: &dyn Fetch, board: &Map<String, Value>) -> SourceResult<Vec<RawJob>> {
+    let slug = board_slug(board)?;
+    let data =
+        fetch_json(fetch, &format!("https://apply.workable.com/api/v1/widget/accounts/{slug}?details=true"), 16)?;
+    let jobs = match &data {
+        Value::Object(m) => items(m.get("jobs"))?,
+        _ => &[],
+    };
+    let mut out = Vec::new();
+    for item in jobs {
+        let item = as_dict(item)?;
+        let title = text(item, "title");
+        if title.is_empty() || !is_engineering_role(&title) {
+            continue;
+        }
+        let place = join_parts(&[text(item, "city"), text(item, "country")]);
+        let mode = if item.get("telecommuting").is_some_and(truthy) { "Remote" } else { "" };
+        let id = first_text(item, &["shortcode", "url"]);
+        let url = first_text(item, &["url", "shortlink", "application_url"]);
+        let desc = strip_html(&str_or_empty(item.get("description")));
+        out.push(board_job(board, "workable", &id, title, with_work_mode(&place, mode), url, &desc)?);
+    }
+    Ok(out)
+}
+
+/// SmartRecruiters: the postings list, then each engineering posting's description (first
+/// [`SMARTRECRUITERS_DETAILS`]; a posting whose details fail keeps an empty description).
+fn fetch_smartrecruiters(fetch: &dyn Fetch, board: &Map<String, Value>) -> SourceResult<Vec<RawJob>> {
+    let slug = board_slug(board)?;
+    let base = format!("https://api.smartrecruiters.com/v1/companies/{slug}/postings");
+    let data = fetch_json(fetch, &format!("{base}?limit=100"), 16)?;
+    let postings = match &data {
+        Value::Object(m) => items(m.get("content"))?,
+        _ => &[],
+    };
+    let empty = Map::new();
+    let mut out = Vec::new();
+    for item in postings {
+        let item = as_dict(item)?;
+        let title = text(item, "name");
+        if title.is_empty() || !is_engineering_role(&title) {
+            continue;
+        }
+        let id = text(item, "id");
+        let loc = dict_or_empty(item, "location", &empty)?;
+        let place = match text(loc, "fullLocation") {
+            full if !full.is_empty() => full,
+            _ => join_parts(&[text(loc, "city"), text(loc, "country").to_uppercase()]),
+        };
+        let mode = if loc.get("remote").is_some_and(truthy) {
+            "Remote"
+        } else if loc.get("hybrid").is_some_and(truthy) {
+            "Hybrid"
+        } else {
+            ""
+        };
+        let mut url = format!("https://jobs.smartrecruiters.com/{slug}/{id}");
+        let mut desc = String::new();
+        if out.len() < SMARTRECRUITERS_DETAILS
+            && !id.is_empty()
+            && let Ok(Value::Object(detail)) = fetch_json(fetch, &format!("{base}/{id}"), 12)
+        {
+            if let Some(posting) = detail.get("postingUrl").and_then(Value::as_str).filter(|u| !u.is_empty()) {
+                url = posting.to_string();
+            }
+            let sections = detail.get("jobAd").and_then(|a| a.get("sections")).and_then(Value::as_object);
+            let parts: Vec<String> = sections
+                .map(|m| m.values().filter_map(|v| v.get("text")).map(|t| strip_html(&py_str(t))).collect())
+                .unwrap_or_default();
+            desc = parts.join(" ");
+        }
+        out.push(board_job(board, "smartrecruiters", &id, title, with_work_mode(&place, mode), url, &desc)?);
+    }
+    Ok(out)
+}
+
+/// Recruitee: `<slug>.recruitee.com/api/offers/` (or the company's own host), published offers.
+fn fetch_recruitee(fetch: &dyn Fetch, board: &Map<String, Value>) -> SourceResult<Vec<RawJob>> {
+    let slug = board_slug(board)?;
+    let host = board_host(&slug, ".recruitee.com");
+    let data = fetch_json(fetch, &format!("https://{host}/api/offers/"), 16)?;
+    let offers = match &data {
+        Value::Object(m) => items(m.get("offers"))?,
+        _ => &[],
+    };
+    let mut out = Vec::new();
+    for item in offers {
+        let item = as_dict(item)?;
+        let title = text(item, "title");
+        let status = text(item, "status");
+        if title.is_empty() || !is_engineering_role(&title) || !(status.is_empty() || status == "published") {
+            continue;
+        }
+        let place = match text(item, "location") {
+            loc if !loc.is_empty() => loc,
+            _ => join_parts(&[text(item, "city"), text(item, "country")]),
+        };
+        let mode = if item.get("remote").is_some_and(truthy) {
+            "Remote"
+        } else if item.get("hybrid").is_some_and(truthy) {
+            "Hybrid"
+        } else {
+            ""
+        };
+        let id = py_str(item.get("id").unwrap_or(&Value::Null));
+        let desc = strip_html(&format!(
+            "{} {}",
+            str_or_empty(item.get("description")),
+            str_or_empty(item.get("requirements"))
+        ));
+        let url = first_text(item, &["careers_url", "careers_apply_url"]);
+        out.push(board_job(board, "recruitee", &id, title, with_work_mode(&place, mode), url, &desc)?);
+    }
+    Ok(out)
+}
+
+/// Personio: the XML feed `<slug>.jobs.personio.de/xml?language=en` (or the company's own host).
+fn fetch_personio(fetch: &dyn Fetch, board: &Map<String, Value>) -> SourceResult<Vec<RawJob>> {
+    let slug = board_slug(board)?;
+    let host = board_host(&slug, ".jobs.personio.de");
+    let body = fetch.text(&format!("https://{host}/xml?language=en"), 16, "application/xml, text/xml")?;
+    let doc = parse_xml(&body)?;
+    let mut out = Vec::new();
+    for position in xml_children(doc.root_element(), "position") {
+        let title = xml_text(position, "name");
+        if title.is_empty() || !is_engineering_role(&title) {
+            continue;
+        }
+        let id = xml_text(position, "id");
+        let mut offices = vec![xml_text(position, "office")];
+        if let Some(more) = xml_children(position, "additionalOffices").next() {
+            offices.extend(xml_children(more, "office").map(|o| py_strip(o.text().unwrap_or("")).to_string()));
+        }
+        let mut desc_parts = Vec::new();
+        if let Some(descs) = xml_children(position, "jobDescriptions").next() {
+            for d in xml_children(descs, "jobDescription") {
+                desc_parts.push(strip_html(&format!("{} {}", xml_text(d, "name"), xml_text(d, "value"))));
+            }
+        }
+        let url = match xml_text(position, "applyUrl") {
+            u if !u.is_empty() => u,
+            _ => format!("https://{host}/job/{id}"),
+        };
+        out.push(board_job(board, "personio", &id, title, join_parts(&offices), url, &desc_parts.join(" "))?);
+    }
+    Ok(out)
+}
+
+/// Teamtailor: the career site's RSS feed `<slug>.teamtailor.com/jobs.rss` (or the company's own host).
+fn fetch_teamtailor(fetch: &dyn Fetch, board: &Map<String, Value>) -> SourceResult<Vec<RawJob>> {
+    let slug = board_slug(board)?;
+    let host = board_host(&slug, ".teamtailor.com");
+    let body = fetch.text(&format!("https://{host}/jobs.rss"), 16, "application/rss+xml, application/xml")?;
+    let doc = parse_xml(&body)?;
+    let mut out = Vec::new();
+    for channel in xml_children(doc.root_element(), "channel") {
+        for item in xml_children(channel, "item") {
+            let title = xml_text(item, "title");
+            if title.is_empty() || !is_engineering_role(&title) {
+                continue;
+            }
+            let mut places = Vec::new();
+            if let Some(locations) = xml_children(item, "locations").next() {
+                for loc in xml_children(locations, "location") {
+                    places.push(join_parts(&[xml_text(loc, "city"), xml_text(loc, "country")]));
+                }
+            }
+            let mode = match xml_text(item, "remoteStatus").as_str() {
+                "fully" | "remote" => "Remote",
+                "hybrid" => "Hybrid",
+                _ => "",
+            };
+            let url = xml_text(item, "link");
+            let id = match xml_text(item, "guid") {
+                g if !g.is_empty() => g,
+                _ => last_segment(&url),
+            };
+            let desc = strip_html(&xml_text(item, "description"));
+            out.push(board_job(
+                board,
+                "teamtailor",
+                &id,
+                title,
+                with_work_mode(&join_parts(&places), mode),
+                url,
+                &desc,
+            )?);
+        }
+    }
+    Ok(out)
+}
+
+/// Remote OK: `remoteok.com/api` (the first item is the API's legal notice, not a job).
+fn fetch_remoteok(fetch: &dyn Fetch) -> SourceResult<Vec<RawJob>> {
+    let data = fetch_json(fetch, "https://remoteok.com/api", 16)?;
+    let mut out = Vec::new();
+    for item in data.as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        let Some(item) = item.as_object() else { continue };
+        let title = text(item, "position");
+        if title.is_empty() || !is_engineering_role(&title) {
+            continue;
+        }
+        let id = py_str(item.get("id").unwrap_or(&Value::Null));
+        let desc = strip_html(&str_or_empty(item.get("description")));
+        let url = first_text(item, &["url", "apply_url"]);
+        out.push(remote_job("remoteok", &id, text(item, "company"), title, &text(item, "location"), url, &desc));
+    }
+    Ok(out)
+}
+
+/// Himalayas: `himalayas.app/jobs/api?limit=100`. The page without the API's `utm_source` is the job.
+fn fetch_himalayas(fetch: &dyn Fetch) -> SourceResult<Vec<RawJob>> {
+    let data = fetch_json(fetch, "https://himalayas.app/jobs/api?limit=100", 16)?;
+    let mut out = Vec::new();
+    for item in items(as_dict(&data)?.get("jobs"))? {
+        let item = as_dict(item)?;
+        let title = text(item, "title");
+        if title.is_empty() || !is_engineering_role(&title) {
+            continue;
+        }
+        let url = without_query(&first_text(item, &["guid", "applicationLink"]));
+        let places: Vec<String> = items(item.get("locationRestrictions"))?.iter().map(py_str).collect();
+        let desc = strip_html(&first_text(item, &["description", "excerpt"]));
+        out.push(remote_job(
+            "himalayas",
+            &last_segment(&url),
+            text(item, "companyName"),
+            title,
+            &join_parts(&places),
+            url,
+            &desc,
+        ));
+    }
+    Ok(out)
+}
+
+/// We Work Remotely: the RSS feed of all jobs. Titles are "Company: Title".
+fn fetch_weworkremotely(fetch: &dyn Fetch) -> SourceResult<Vec<RawJob>> {
+    let body = fetch.text("https://weworkremotely.com/remote-jobs.rss", 16, "application/rss+xml, application/xml")?;
+    let doc = parse_xml(&body)?;
+    let mut out = Vec::new();
+    for channel in xml_children(doc.root_element(), "channel") {
+        for item in xml_children(channel, "item") {
+            let full = xml_text(item, "title");
+            let (company, title) = match full.split_once(": ") {
+                Some((c, t)) => (py_strip(c).to_string(), py_strip(t).to_string()),
+                None => (String::new(), full.clone()),
+            };
+            if title.is_empty() || !is_engineering_role(&title) {
+                continue;
+            }
+            let url = without_query(&match xml_text(item, "guid") {
+                g if g.starts_with("http") => g,
+                _ => xml_text(item, "link"),
+            });
+            let desc = strip_html(&xml_text(item, "description"));
+            let region = xml_text(item, "region");
+            out.push(remote_job("weworkremotely", &last_segment(&url), company, title, &region, url, &desc));
+        }
+    }
+    Ok(out)
+}
+
 /// `_fetch_linkedin_query(q, pages)`: LinkedIn's public guest search (no sign-in).
 fn fetch_linkedin_query(fetch: &dyn Fetch, q: &Map<String, Value>, pages: usize) -> SourceResult<Vec<RawJob>> {
     let mut out = Vec::new();
@@ -788,6 +1165,11 @@ pub fn harvest_board(
         Some("lever") => fetch_lever(fetch, board),
         Some("greenhouse") => fetch_greenhouse(fetch, board),
         Some("ashby") => fetch_ashby(fetch, board),
+        Some("workable") => fetch_workable(fetch, board),
+        Some("smartrecruiters") => fetch_smartrecruiters(fetch, board),
+        Some("recruitee") => fetch_recruitee(fetch, board),
+        Some("personio") => fetch_personio(fetch, board),
+        Some("teamtailor") => fetch_teamtailor(fetch, board),
         _ => return (name, Vec::new(), Some(format!("Unsupported ATS: {}", py_str(&ats)))),
     };
     match raw {
@@ -884,8 +1266,14 @@ fn tasks<'a>(
             let Some(pf) = pf.as_object() else { continue };
             tasks.push(Box::new(move || {
                 let name = pf.get("name").map(py_str).unwrap_or_default();
-                let remotive = pf.get("type").and_then(Value::as_str) == Some("remotive");
-                match fetch_public(fetch, remotive) {
+                let raw = match pf.get("type").and_then(Value::as_str) {
+                    Some("remotive") => fetch_public(fetch, true),
+                    Some("remoteok") => fetch_remoteok(fetch),
+                    Some("himalayas") => fetch_himalayas(fetch),
+                    Some("weworkremotely") => fetch_weworkremotely(fetch),
+                    _ => fetch_public(fetch, false),
+                };
+                match raw {
                     Ok(raw) => (name, score_list(raw, profile, min_score), None),
                     Err(e) => (name, Vec::new(), Some(e.message)),
                 }

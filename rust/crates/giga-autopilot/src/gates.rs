@@ -30,9 +30,14 @@ pub fn skip_reason(gate: &str) -> Option<&'static str> {
     SKIP_REASONS.iter().find(|(g, _)| *g == gate).map(|(_, r)| *r)
 }
 
-/// The home domain of a single-session portal.
+/// The home domain of a single-session portal: LinkedIn, Kariyer.net, or one of the sign-in portals
+/// (Indeed, XING, ...), where every job also shares one signed-in account.
 pub fn single_session_home(portal: &str) -> Option<&'static str> {
-    SINGLE_SESSION_PORTALS.iter().find(|(p, _)| *p == portal).map(|(_, h)| *h)
+    SINGLE_SESSION_PORTALS
+        .iter()
+        .find(|(p, _)| *p == portal)
+        .map(|(_, h)| *h)
+        .or_else(|| giga_jobs::portals::sign_in_portal(portal).map(|p| p.home))
 }
 
 /// `site_key(job)`: the site whose login wall or robot test counts for this job; each company's own
@@ -209,6 +214,20 @@ mod tests {
             "interview_at": "", "cv_advice": "", "reasons": []});
         v["ats"] = json!(ats);
         serde_json::from_value(v).unwrap()
+    }
+
+    #[test]
+    fn sign_in_portals_share_one_session() {
+        let mut t = GateTracker::new();
+        rec(&mut t, "indeed", json!({"status": "paused_captcha"}));
+        assert_eq!(t.blocked["indeed"], "paused_captcha", "one wall blocks the whole site");
+        let mut t = GateTracker::new();
+        rec(&mut t, "xing", json!({"status": "skipped", "gate": "paused_login", "gate_site": "jobs.firm.example"}));
+        assert!(!t.blocked.contains_key("xing"), "the employer's site says nothing about XING");
+        rec(&mut t, "xing", json!({"status": "skipped", "gate": "paused_login", "gate_site": "www.xing.com"}));
+        assert_eq!(t.blocked["xing"], "paused_login");
+        assert_eq!(single_session_home("wttj"), Some("welcometothejungle.com"));
+        assert_eq!(single_session_home("lever"), None);
     }
 
     // TestGateTrackerToday.

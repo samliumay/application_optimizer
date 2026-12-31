@@ -86,6 +86,9 @@ pub fn decide(payload: &Value, mode: &str) -> Value {
         && call.get("name") == Some(&json!("call_mcp_tool"))
         && args.get("ServerName") == Some(&json!(PLAYWRIGHT_SERVER))
         && !tool.is_empty()
+        // A plain tool name only ("browser_click"): anything with spaces, dots or other text in it is
+        // not one of Playwright's tools, and must not slip past the blocked list.
+        && tool.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
         && !BLOCKED_PLAYWRIGHT_TOOLS.contains(&tool.as_str())
     {
         if call_url(args).is_some_and(|url| google_url_refused(&url)) {
@@ -153,6 +156,10 @@ mod tests {
             mcp("playwright", "browser_run_code_unsafe"),
             mcp("planning", "get_today"),
             mcp("playwright", ""),
+            mcp("playwright", "browser_run_code_unsafe x"),
+            mcp("playwright", "browser_run_code_unsafe\n"),
+            mcp("playwright", "Browser_Run_Code_Unsafe"),
+            mcp("playwright", "browser_navigate https://x.test"),
             json!({"toolCall": {"name": "run_command", "args": {"CommandLine": "id"}}}).to_string(),
             json!({"toolCall": {"name": "write_file", "args": {"Path": "/tmp/x", "Content": "x"}}}).to_string(),
             json!({"toolCall": {"name": "search_web", "args": {"query": "x"}}}).to_string(),
