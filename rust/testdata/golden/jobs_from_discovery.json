@@ -96,14 +96,14 @@
         "region": "Global",
         "url": "https://www.linkedin.com/jobs/view/4100000003/",
         "description": "Discovered via LinkedIn · X (linkedin).",
-        "score": 51,
+        "score": 36,
         "track": "software",
         "tier": "global",
         "cv_path": "/cv/global_software.pdf",
         "reasons": [
           "Track SOFTWARE: rust",
           "+4 Rust match",
-          "+15 Remote, open from Türkiye"
+          "Remote, country not given"
         ],
         "easy_apply": false
       },
@@ -201,12 +201,12 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "score": 5,
+        "score": 0,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-28 Staff/Principal/Director seniority"
         ],
         "easy_apply": false
@@ -220,13 +220,13 @@
         "region": "Global",
         "url": "https://firm.example/careers/backend",
         "description": "Discovered via firm.example (career_page).",
-        "score": 45,
+        "score": 30,
         "track": "software",
         "tier": "global",
         "cv_path": "/cv/global_software.pdf",
         "reasons": [
           "Track SOFTWARE: backend",
-          "+15 Remote, open from Türkiye"
+          "Remote, country not given"
         ],
         "easy_apply": false
       },
@@ -239,12 +239,12 @@
         "region": "Global",
         "url": "https://firm.example/careers/",
         "description": "Discovered via firm.example (career_page).",
-        "score": 33,
+        "score": 18,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+15 Remote, open from Türkiye"
+          "Remote, country not given"
         ],
         "easy_apply": false
       },
@@ -257,12 +257,12 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "score": 33,
+        "score": 18,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+15 Remote, open from Türkiye"
+          "Remote, country not given"
         ],
         "easy_apply": false
       },
@@ -275,12 +275,12 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "score": 33,
+        "score": 18,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+15 Remote, open from Türkiye"
+          "Remote, country not given"
         ],
         "easy_apply": false
       }
@@ -323,7 +323,7 @@
         "reasons": [
           "Track SOFTWARE: rust",
           "+4 Rust match",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "A job title you asked for"
         ],
         "easy_apply": false
@@ -423,12 +423,12 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "score": 5,
+        "score": 0,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-28 Staff/Principal/Director seniority"
         ],
         "easy_apply": false
@@ -442,13 +442,13 @@
         "region": "Global",
         "url": "https://firm.example/careers/backend",
         "description": "Discovered via firm.example (career_page).",
-        "score": 45,
+        "score": 30,
         "track": "software",
         "tier": "global",
         "cv_path": "/cv/global_software.pdf",
         "reasons": [
           "Track SOFTWARE: backend",
-          "+15 Remote, open from Türkiye"
+          "Remote, country not given"
         ],
         "easy_apply": false
       },
@@ -461,12 +461,12 @@
         "region": "Global",
         "url": "https://firm.example/careers/",
         "description": "Discovered via firm.example (career_page).",
-        "score": 33,
+        "score": 18,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+15 Remote, open from Türkiye"
+          "Remote, country not given"
         ],
         "easy_apply": false
       },
@@ -479,12 +479,12 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "score": 33,
+        "score": 18,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+15 Remote, open from Türkiye"
+          "Remote, country not given"
         ],
         "easy_apply": false
       },
@@ -497,12 +497,12 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "score": 33,
+        "score": 18,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+15 Remote, open from Türkiye"
+          "Remote, country not given"
         ],
         "easy_apply": false
       }

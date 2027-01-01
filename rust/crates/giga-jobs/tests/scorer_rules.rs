@@ -83,14 +83,18 @@ fn ankara_and_remote_from_turkiye_are_the_places_that_count() {
         assert!(s.reasons.contains(&"+18 Ankara".to_string()), "{place}: {:?}", s.reasons);
         assert!(s.score >= 80, "{place}: {}", s.score);
     }
-    for place in ["Uzaktan", "Türkiye (Remote)", "Istanbul, Türkiye (Remote)", "Remote - EMEA", "Remote", "Anywhere"]
-    {
+    for place in ["Uzaktan", "Türkiye (Remote)", "Istanbul, Türkiye (Remote)", "Remote - EMEA", "Anywhere"] {
         let s = at("Security Engineer", place);
         assert!(s.reasons.contains(&"+15 Remote, open from Türkiye".to_string()), "{place}: {:?}", s.reasons);
         assert!(s.score >= 80, "{place}: {}", s.score);
     }
-    // "Remote" in the title counts too.
-    let s = at("Security Engineer (Remote)", "");
+    // Plain "Remote" (in the place or the title) names no country: no plus, no penalty.
+    for (title, place) in [("Security Engineer", "Remote"), ("Security Engineer (Remote)", "")] {
+        let s = at(title, place);
+        assert!(s.reasons.contains(&"Remote, country not given".to_string()), "{title} {place}: {:?}", s.reasons);
+    }
+    // "Remote" in the title of a Turkish company's job counts.
+    let s = score("Security Engineer (Remote)", "", DESCRIPTION, "", "TR");
     assert!(s.reasons.contains(&"+15 Remote, open from Türkiye".to_string()), "{:?}", s.reasons);
 }
 
@@ -137,4 +141,33 @@ fn abroad_counts_only_with_visa_sponsorship() {
     // NATO posts need no visa: they keep the EMEA plus.
     let nato = score("Cyber Security Officer", "Mons, Belgium", DESCRIPTION, "", "NATO");
     assert!(nato.reasons.contains(&"+12 NATO post in EMEA".to_string()), "{:?}", nato.reasons);
+}
+
+/// Places the place lists do not know are still abroad; jobs for citizens or cleared people only get
+/// no visa credit; remote counts as open from Türkiye only when the ad says so.
+#[test]
+fn unknown_places_citizens_only_and_unclear_remote() {
+    for place in
+        ["Bremen", "Leerdam, NL", "Woerden, Utrecht, Nederland", "Toulouse, Occitanie", "Zürich", "Washington, D.C."]
+    {
+        let s = at("Security Engineer", place);
+        assert!(s.reasons.contains(&"-40 Abroad without visa sponsorship".to_string()), "{place}: {:?}", s.reasons);
+        assert!(s.score < 50, "{place}: {}", s.score);
+    }
+    let gov = format!("{DESCRIPTION} We sponsor visas for many roles. U.S. citizenship is required for this role.");
+    assert!(score("Security Engineer", "Washington, D.C.", &gov, "", "").score < 50);
+    let cleared = format!("{DESCRIPTION} Visa sponsorship available. Active TS/SCI clearance required.");
+    assert!(score("Security Engineer", "Remote - US", &cleared, "", "").score < 50);
+
+    let unclear = score("Security Engineer", "Homeoffice (Remote)", DESCRIPTION, "", "EU");
+    assert!(unclear.reasons.contains(&"Remote, country not given".to_string()), "{:?}", unclear.reasons);
+    for open in ["Home based - Worldwide", "Remote (EMEA)", "Remote, Europe", "Türkiye (Remote)", "Anywhere"] {
+        let s = at("Security Engineer", open);
+        assert!(s.reasons.contains(&"+15 Remote, open from Türkiye".to_string()), "{open}: {:?}", s.reasons);
+    }
+    // A Turkish company's job with only a work mode as its place is in Türkiye.
+    let hybrid = score("Security Engineer", "Hybrid", DESCRIPTION, "", "TR");
+    assert!(hybrid.reasons.contains(&"+8 Turkey (no city given)".to_string()), "{:?}", hybrid.reasons);
+    let remote_tr = score("Security Engineer", "Remote", DESCRIPTION, "", "TR");
+    assert!(remote_tr.reasons.contains(&"+15 Remote, open from Türkiye".to_string()), "{:?}", remote_tr.reasons);
 }
