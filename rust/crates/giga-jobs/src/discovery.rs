@@ -17,13 +17,14 @@ use crate::scorer::{ScoreInput, is_engineering_role, matches_own_title, score_an
 use giga_core::pyurl::{try_urljoin as urljoin, urlsplit};
 
 /// `DEFAULT_DISCOVER_URLS`: the search to run when none is given, `(portal, address, label)`.
-pub const DEFAULT_DISCOVER_URLS: [(&str, &str, &str); 2] = [
+pub const DEFAULT_DISCOVER_URLS: [(&str, &str, &str); 3] = [
     ("kariyer", "https://www.kariyer.net/is-ilanlari?kw=siber+guvenlik", "Kariyer.net · Siber Güvenlik"),
     (
         "linkedin",
         "https://www.linkedin.com/jobs/search/?keywords=cyber%20security%20engineer&location=Turkey&f_AL=true",
         "LinkedIn Easy Apply · Cyber Security (TR)",
     ),
+    ("indeed", "https://tr.indeed.com/jobs?q=cyber+security+engineer&sort=date", "Indeed TR · Cyber Security"),
 ];
 pub const TURKEY_WORDS: [&str; 5] = ["turkey", "türkiye", "ankara", "istanbul", "izmir"];
 
@@ -100,12 +101,22 @@ fn turkish_site(portal: &str) -> bool {
     crate::portals::sign_in_portal(portal).is_some_and(|p| p.turkish)
 }
 
-/// `_region(portal, location)`: `(region, tier)`: Turkey (every Kariyer.net job is), Europe, or
-/// anywhere else.
-fn region(portal: &str, location: &str) -> (&'static str, &'static str) {
+/// Whether `target_url` is Turkey's own Indeed site (`tr.indeed.com`).
+fn is_turkey_indeed(portal: &str, target_url: &str) -> bool {
+    portal == "indeed"
+        && urlsplit(target_url).ok().and_then(|s| s.hostname()).is_some_and(|h| h.eq_ignore_ascii_case("tr.indeed.com"))
+}
+
+/// `_region(portal, target_url, location)`: `(region, tier)`: Turkey (every Kariyer.net, Turkish
+/// portal, and `tr.indeed.com` job is), Europe, or anywhere else.
+fn region(portal: &str, target_url: &str, location: &str) -> (&'static str, &'static str) {
     // "İstanbul" lowercases to a dotted i.
     let loc_low = location.to_lowercase().replace("i\u{307}", "i");
-    if portal == "kariyer" || turkish_site(portal) || TURKEY_WORDS.iter().any(|w| loc_low.contains(w)) {
+    if portal == "kariyer"
+        || turkish_site(portal)
+        || is_turkey_indeed(portal, target_url)
+        || TURKEY_WORDS.iter().any(|w| loc_low.contains(w))
+    {
         return ("TR", "general");
     }
     (if loc_low.contains("europe") || loc_low.contains("emea") { "EU" } else { "Global" }, "global")
@@ -160,7 +171,7 @@ pub fn jobs_from_discovery(
             continue;
         }
 
-        let (region, tier) = region(portal, &location);
+        let (region, tier) = region(portal, target_url, &location);
         if location.is_empty() {
             location = if region == "TR" { "Turkey".into() } else { "Remote".into() };
         }

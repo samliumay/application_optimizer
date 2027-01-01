@@ -121,6 +121,48 @@ fn indeed_discovery() {
     assert_eq!(jobs[0].ats, "indeed");
     assert_eq!(jobs[0].external_id, "indeed:0123456789abcdef");
     assert_eq!(jobs[0].region, "TR");
+
+    // tr.indeed.com listings without a major city name ("Remote", "Kocaeli", or blank) still belong to TR.
+    let tr_extra: Vec<Value> = vec![
+        json!({"title": "Backend Engineer", "company": "A", "location": "Remote", "url": "/viewjob?jk=1111111111111111"}),
+        json!({"title": "Security Engineer", "company": "B", "location": "Kocaeli", "url": "/viewjob?jk=2222222222222222"}),
+        json!({"title": "Software Engineer", "company": "C", "location": "", "url": "/viewjob?jk=3333333333333333"}),
+    ];
+    let tr_jobs =
+        jobs_from_discovery(&tr_extra, "indeed", "https://tr.indeed.com/jobs?q=x", "Indeed TR · x", 15, &profile);
+    assert_eq!(tr_jobs.len(), 3);
+    for j in &tr_jobs {
+        assert_eq!(j.region, "TR", "tr.indeed.com job should be TR: {j:?}");
+        assert_eq!(j.tier, "general");
+    }
+    assert_eq!(tr_jobs[2].location, "Turkey");
+
+    // Non-Turkish Indeed sites are not forced into TR.
+    let de_jobs = jobs_from_discovery(
+        &[
+            json!({"title": "Backend Engineer", "company": "D", "location": "Berlin", "url": "/viewjob?jk=4444444444444444"}),
+        ],
+        "indeed",
+        "https://de.indeed.com/jobs?q=x",
+        "Indeed · x",
+        15,
+        &profile,
+    );
+    assert_eq!(de_jobs[0].region, "Global");
+
+    let (default_url, _) = giga_jobs::discovery::default_discover_url("indeed");
+    assert!(default_url.starts_with("https://tr.indeed.com/jobs?"), "{default_url}");
+}
+
+#[test]
+fn companies_example_includes_default_indeed_queries() {
+    let example: Value = serde_json::from_str(include_str!("../../../../config/companies.example.json"))
+        .expect("companies.example.json");
+    let companies = Companies::from_value(example);
+    let profile = common::profile("plain");
+    let found = indeed_searches(&companies, &profile);
+    assert!(!found.is_empty(), "default companies.example.json must seed Indeed discovery");
+    assert!(found.iter().all(|q| q["url"].as_str().unwrap_or("").starts_with("https://tr.indeed.com/")));
 }
 
 #[test]

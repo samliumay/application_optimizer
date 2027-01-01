@@ -468,6 +468,28 @@
       "track": "devsecops"
     }
   ],
+  "indeed_queries": [
+    {
+      "name": "Indeed TR · Cyber Security",
+      "url": "https://tr.indeed.com/jobs?q=cyber+security+engineer&sort=date"
+    },
+    {
+      "name": "Indeed TR · AI / LLM Engineer",
+      "url": "https://tr.indeed.com/jobs?q=AI+engineer+OR+LLM&sort=date"
+    },
+    {
+      "name": "Indeed TR · Software Engineer (Ankara)",
+      "url": "https://tr.indeed.com/jobs?q=software+engineer&l=Ankara&sort=date"
+    },
+    {
+      "name": "Indeed TR · Embedded Software",
+      "url": "https://tr.indeed.com/jobs?q=embedded+software+engineer&sort=date"
+    },
+    {
+      "name": "Indeed TR · DevSecOps / Backend",
+      "url": "https://tr.indeed.com/jobs?q=devsecops+OR+backend+engineer&sort=date"
+    }
+  ],
   "nato_feeds": [
     {
       "org": "NATO",

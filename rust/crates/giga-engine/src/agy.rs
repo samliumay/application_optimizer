@@ -24,12 +24,28 @@ pub const AGENTS_DIR: &str = ".agents";
 pub const HOOK_NAME: &str = "application-optimizer-guard";
 
 /// `AGY_BROWSER_PREAMBLE`: told to the Antigravity browser worker before the shared playbooks, which
-/// name Claude Code's tool names. Verbatim from core/engine.py (pinned by golden/prompts.json).
+/// name Claude Code's tool names. Includes exact Playwright MCP argument schemas because `read_file`
+/// is denied in Antigravity browser sessions (so lazy MCP schema files cannot be read from disk).
 pub const AGY_BROWSER_PREAMBLE: &str = "ANTIGRAVITY SESSION RULES (READ FIRST):
-- Your only tools are the Playwright MCP browser tools of the MCP server named `playwright`. Call them with `call_mcp_tool`, ServerName `playwright` and ToolName set to the Playwright tool, for example `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_file_upload`, `browser_take_screenshot`, `browser_wait_for`, `browser_evaluate`.
+- Your only tools are the Playwright MCP browser tools of the MCP server named `playwright`. Call them with `call_mcp_tool`, ServerName `playwright` and ToolName set to the Playwright tool.
 - Where the instructions below say `mcp__playwright__<name>` or just `<name>`, they mean that Playwright tool through `call_mcp_tool`.
+- Exact `Arguments` schemas (do NOT try `read_file` to inspect MCP schemas — it is denied):
+  - `browser_navigate`: `{\"url\": \"https://...\"}`
+  - `browser_snapshot`: `{}`
+  - `browser_click`: `{\"element\": \"short label\", \"ref\": \"e12\"}`
+  - `browser_type`: `{\"element\": \"short label\", \"ref\": \"e12\", \"text\": \"...\", \"submit\": false}`
+  - `browser_fill_form`: `{\"fields\": [{\"name\": \"label\", \"type\": \"textbox|checkbox|radio|combobox|slider\", \"ref\": \"e12\", \"value\": \"...\"}]}`
+  - `browser_select_option`: `{\"element\": \"short label\", \"ref\": \"e12\", \"values\": [\"option\"]}`
+  - `browser_file_upload`: `{\"paths\": [\"/abs/path/to/file.pdf\"]}`
+  - `browser_take_screenshot`: `{\"filename\": \"/abs/path/to/name.png\"}`
+  - `browser_wait_for`: `{\"time\": 3}` or `{\"text\": \"...\"}`
+  - `browser_tabs`: `{\"action\": \"list|new|close|select\", \"index\": 0}`
+  - `browser_press_key`: `{\"key\": \"Enter\"}`
+  - `browser_hover`: `{\"element\": \"short label\", \"ref\": \"e12\"}`
+  - `browser_evaluate`: `{\"function\": \"() => { ... }\"}`
+  - `browser_mouse_click_xy`: `{\"element\": \"short label\", \"x\": 100, \"y\": 200}`
 - Antigravity's own browser_* tools, the terminal, file reading and writing, web search and URL reading, subagents and every other MCP server are switched off for this session. Do not try them: they are denied.
-- If a `browser_snapshot` result is too large and saved to a file, do NOT try `read_file` (it is denied). Use a compact read-only `browser_evaluate` DOM query or `browser_take_screenshot` instead.
+- If a `browser_snapshot` result is too large and saved to a file, do NOT try `read_file` (it is denied). Immediately call a compact read-only `browser_evaluate` DOM query (e.g. listing visible buttons, links, form fields, or job cards) or `browser_take_screenshot` instead.
 
 ";
 
@@ -624,11 +640,20 @@ mod tests {
         assert!(wire.violations.is_empty());
     }
 
-    /// golden/prompts.json "agy_browser_preamble" (generated from core/engine.py).
+    /// Antigravity browser preamble stays locked down and documents exact Playwright MCP arguments
+    /// inline so the worker never wastes turns trying denied `read_file` on MCP schema files.
     #[test]
-    fn preamble_is_verbatim() {
-        let golden: serde_json::Value =
-            serde_json::from_str(include_str!("../../../testdata/golden/prompts.json")).expect("golden/prompts.json");
-        assert_eq!(golden["agy_browser_preamble"].as_str(), Some(AGY_BROWSER_PREAMBLE));
+    fn preamble_documents_playwright_schemas_and_lockdown() {
+        for needle in [
+            "ServerName `playwright`",
+            "`browser_navigate`: `{\"url\":",
+            "`browser_click`: `{\"element\":",
+            "`browser_file_upload`: `{\"paths\":",
+            "`browser_take_screenshot`: `{\"filename\":",
+            "`browser_evaluate`: `{\"function\":",
+            "do NOT try `read_file`",
+        ] {
+            assert!(AGY_BROWSER_PREAMBLE.contains(needle), "missing {needle:?} in AGY_BROWSER_PREAMBLE");
+        }
     }
 }
