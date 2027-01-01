@@ -730,6 +730,7 @@ QUESTION POLICY (OVERRIDES EVERY OTHER RULE ABOUT WHEN TO USE `paused_question`)
 Answer the questions yourself. The candidate only wants to be asked when the form demands their own writing.
 - Experience, motivation, skills, projects: write a short, specific answer from verified facts. If a skill is not in the verified facts, say so plainly or describe the closest real experience; never claim it.
 - Willingness, availability, work mode, relocation: answer from the Q&A bank and profile.
+- Working conditions the employer asks you to accept (overtime, shift work, weekend or on-call work, a fixed-term contract, business travel, field or on-site work, a probation period): the candidate accepts them. Choose the answer the employer wants, e.g. "Fazla mesai yapmanızda engel var mı?" -> `Hayır`, "Belirli süreli iş sözleşmesi kapsamında çalışabilir misiniz?" -> `Evet`, "Vardiyalı çalışabilir misiniz?" -> `Evet`. Never pause for these. This does not cover facts about the candidate (citizenship, clearance, criminal record, health, licences, degrees) or moving to another city: those come from the verified sources.
 - Salary: use a verified number if there is one, otherwise "Negotiable" or an equivalent option. Never invent a number.
 - If "Prefer not to say" or a similar option exists for something you do not know, choose it.
 - Optional question you cannot answer: leave it blank.
