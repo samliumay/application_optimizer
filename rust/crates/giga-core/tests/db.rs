@@ -752,3 +752,95 @@ fn older_other_feeds_list_takes_the_remote_boards() {
     assert_eq!(pick(&["ats"]), ["Lev"]);
     assert_eq!(pick(&["himalayas"]), ["Board"]);
 }
+
+// ---------------------------------------------------------------- history across a new database
+
+/// An older copy of the database, with the jobs of `rows`: (external id, company, title, url, status).
+fn older_db(dir: &Path, rows: &[(&str, &str, &str, &str, &str)]) -> PathBuf {
+    let path = dir.join("backup").join("applications.db");
+    let old = JobDb::open(&path).unwrap();
+    for (ext, company, title, url, st) in rows {
+        old.upsert_jobs(&[new_job(json!({"external_id": ext, "company": company, "title": title, "url": url,
+            "score": 80, "ats": "greenhouse"}))])
+            .unwrap();
+        let id =
+            old.list_jobs("all", "", "", 0, "", 100).unwrap().into_iter().find(|j| j.external_id == *ext).unwrap().id;
+        old.update_job(id, &status(st)).unwrap();
+    }
+    let five_days = time::utc_iso_ago(5 * 86_400);
+    old.connect().unwrap().execute("UPDATE jobs SET applied_at = ? WHERE status != 'new'", [&five_days]).unwrap();
+    path
+}
+
+#[test]
+fn import_history_brings_sent_jobs_over_once() {
+    let c = case();
+    let old = older_db(
+        c._tmp.path(),
+        &[
+            ("a1", "Alpha", "Security Engineer", "https://a.test/1", "applied"),
+            ("b1", "Big", "Role X", "https://b.test/x", "applied"),
+            ("n1", "Never", "Dev", "https://n.test/1", "new"),
+            ("d1", "Delta", "AI Engineer", "https://d.test/1", "interview"),
+        ],
+    );
+    let before = std::fs::read(&old).unwrap();
+    // Here: Alpha's job not sent yet, Delta's under another id (same link) sent later, and two Big roles.
+    let alpha = c.job_full("Alpha", 80, "Security Engineer", "greenhouse", "https://a.test/1");
+    c.sql("UPDATE jobs SET external_id = 'a1' WHERE company = 'Alpha'");
+    let delta = c.job_full("Delta", 80, "AI Engineer", "lever", "https://d.test/1");
+    c.db.update_job(delta, &status("applied")).unwrap();
+    c.job_full("Big", 90, "Role X", "linkedin", "https://linkedin.test/x");
+    c.job_full("Big", 85, "Role Y", "linkedin", "https://linkedin.test/y");
+    c.job_full("Other", 70, "Dev", "lever", "https://o.test/1");
+
+    let counts = c.db.import_history(&old).unwrap();
+    assert_eq!((counts.found, counts.inserted, counts.marked, counts.dated, counts.unchanged), (3, 1, 1, 1, 0));
+    let job = c.db.get_job(alpha).unwrap().unwrap();
+    assert_eq!(job.status, "applied");
+    assert!(job.applied_at < time::utc_iso_ago(4 * 86_400), "the older date: {}", job.applied_at);
+    assert!(job.notes.contains("[Imported from backup/applications.db]"), "{}", job.notes);
+    let delta_now = c.db.get_job(delta).unwrap().unwrap();
+    assert_eq!(delta_now.status, "applied", "a sent job keeps its own status");
+    assert!(delta_now.applied_at < time::utc_iso_ago(86_400), "the earlier date wins");
+    let big = c.db.list_jobs("applied", "", "", 0, "", 100).unwrap().into_iter().find(|j| j.external_id == "b1");
+    assert_eq!(big.map(|j| (j.company, j.title)), Some(("Big".into(), "Role X".into())));
+    assert!(c.db.list_jobs("all", "", "", 0, "", 100).unwrap().iter().all(|j| j.external_id != "n1"));
+    assert!(c.db.list_runs("", 50).unwrap().is_empty(), "no automation runs are made");
+    assert_eq!(std::fs::read(&old).unwrap(), before, "the older file is only read");
+
+    // The queue sees the imported history: Big's Role X is taken, and Big used its limit of 1.
+    assert_eq!(c.companies(&QueueFilter { min_score: 0, ..Default::default() }), ["Big", "Other"]);
+    assert_eq!(c.companies(&QueueFilter { min_score: 0, max_per_company: 1, ..Default::default() }), ["Other"]);
+
+    let again = c.db.import_history(&old).unwrap();
+    assert_eq!((again.found, again.inserted, again.marked, again.dated, again.unchanged), (3, 0, 0, 0, 3));
+    let job = c.db.get_job(alpha).unwrap().unwrap();
+    assert_eq!(job.notes.matches("[Imported from").count(), 1);
+}
+
+#[test]
+fn import_history_refuses_the_same_file_and_a_missing_one() {
+    let c = case();
+    assert!(c.db.import_history(&c.path).unwrap_err().to_string().contains("this database"));
+    assert!(c.db.import_history(&c.path.with_file_name("nope.db")).unwrap_err().to_string().contains("No database"));
+}
+
+/// "Clear history" deletes run records only: the jobs stay applied, so the duplicate check and the
+/// company limit (which read the jobs) still see every application.
+#[test]
+fn clearing_history_keeps_what_the_queue_needs() {
+    let c = case();
+    let sent = c.job_full("Big", 90, "Role X", "lever", "https://x.test/1");
+    let run = c.db.create_run(sent, "lever", "auto_submit", "playwright_mcp", "").unwrap();
+    c.db.update_run(run.id, &RunUpdate { mark_finished: true, ..run_status("applied") }).unwrap();
+    c.db.update_job(sent, &status("applied")).unwrap();
+    c.job_full("Big", 80, "Role X", "linkedin", "https://x.test/2");
+    c.job_full("Big", 70, "Role Y", "linkedin", "https://x.test/3");
+    c.sql("UPDATE automation_runs SET finished_at = '2020-01-01T00:00:00+00:00'");
+    c.db.clear_runs(true).unwrap();
+    assert!(c.db.list_runs("", 50).unwrap().is_empty());
+    let filter = QueueFilter { min_score: 0, max_per_company: 1, ..Default::default() };
+    assert!(c.companies(&filter).is_empty(), "Role X is taken and Big used its limit");
+    assert_eq!(c.companies(&QueueFilter { min_score: 0, ..Default::default() }), ["Big"]);
+}

@@ -304,6 +304,7 @@ fn guidance() {
         transcript_path: "",
         captcha_wait_secs: 0,
         email_codes: false,
+        application_emails: &[],
     });
     assert!(prompt.contains("Skip shift work"));
     assert!(prompt.contains("never change the safety contract"));

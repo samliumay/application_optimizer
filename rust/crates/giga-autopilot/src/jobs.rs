@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 
 use giga_core::Result;
 use giga_core::config::Profile;
-use giga_core::models::{Job, NewJob};
+use giga_core::models::{Job, NewJob, Score};
 use giga_core::state::{CareerPage, ProfileChange};
 use giga_jobs::career_pages::CareerPageStore;
 use giga_jobs::playbooks::ApplyPrompt;
@@ -49,6 +49,18 @@ pub trait JobsLib: Send + Sync {
         profile: &Profile,
     ) -> Vec<NewJob> {
         giga_jobs::discovery::jobs_from_discovery(raw_jobs, portal, target_url, target_name, cap, profile)
+    }
+    /// `scorer.score_and_route(...)` for a stored job: its score under today's rules.
+    fn score(&self, job: &Job, profile: &Profile) -> Score {
+        let input = giga_jobs::scorer::ScoreInput {
+            title: &job.title,
+            location: &job.location,
+            description: &job.description,
+            company_region: &job.region,
+            company_tier: &job.tier,
+            ats: &job.ats,
+        };
+        giga_jobs::scorer::score_and_route(&input, profile)
     }
     /// `setup.unwanted(job, profile)`.
     fn unwanted(&self, job: &Job, profile: &Profile) -> bool {

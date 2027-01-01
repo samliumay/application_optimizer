@@ -37,7 +37,7 @@ use giga_core::autopilot_settings::{AutopilotSettings, clean_autopilot_settings,
 use giga_core::config::{Profile, QaBank};
 use giga_core::db::JobDb;
 use giga_core::jsonfile::{atomic_write_json, read_json_object};
-use giga_core::models::{Job, JobUpdate, NATO_ATS, NewJob, QueueFilter, Run, RunUpdate};
+use giga_core::models::{Job, JobTest, JobUpdate, NATO_ATS, NewJob, QueueFilter, Run, RunUpdate, Score};
 use giga_core::paths::Root;
 use giga_core::pyjson::{py_int, py_str, str_or_empty, truthy};
 use giga_core::state::{CareerPage, ProfileChange, SiteProfile};
@@ -83,6 +83,9 @@ pub const NATO_REFUSAL: &str =
 
 /// Seconds added to an application's time limit when it may wait for an emailed code (3 checks of 20 s).
 pub const EMAIL_CODE_EXTRA_SECS: u64 = 60;
+
+/// Why an "applied" answer without a confirmation text was not believed.
+pub const UNCONFIRMED_SEND: &str = "The AI said it sent the application but gave no confirmation text. Check the site or your email, then mark it applied or apply again.";
 
 /// `BUSY_ERROR` (the server answers 409 when an error contains "already running", "lock" or "held by").
 pub const BUSY_ERROR: &str = "Another browser automation task is already running.";
@@ -287,6 +290,36 @@ pub struct AutoApplyManager {
 }
 
 /// `_append_note(existing, line)`.
+/// The queue filter of an Auto-Apply round, from the autopilot settings: `skip` drops a job, `wanted`
+/// lowers the score it needs. The preview uses it too, so it shows what a round would pick.
+fn round_filter<'a>(
+    settings: &AutopilotSettings,
+    skip: JobTest<'a>,
+    wanted: JobTest<'a>,
+    limit: usize,
+) -> QueueFilter<'a> {
+    // The user added career pages one by one, so the list of sources does not hide them.
+    let sources = (!settings.sources.is_empty()).then(|| {
+        let mut s = settings.sources.clone();
+        s.push(CAREER_PAGE.to_string());
+        s
+    });
+    QueueFilter {
+        sources,
+        min_score: settings.min_score,
+        kariyer_min_score: Some(settings.kariyer_min_score),
+        only_shortlisted: settings.only_shortlisted,
+        limit,
+        max_per_company: settings.max_per_company,
+        region: settings.region.clone(),
+        easy_apply_first: settings.easy_apply_first,
+        skip: Some(skip),
+        wanted: Some(wanted),
+        wanted_min_score: WANTED_MIN_SCORE,
+        ..QueueFilter::default()
+    }
+}
+
 fn append_note(existing: &str, line: &str) -> String {
     let clean = py_strip(existing);
     if clean.is_empty() {
@@ -595,6 +628,30 @@ impl AutoApplyManager {
         self.deps.db.count_automated_applied_today()
     }
 
+    /// The next `limit` jobs an Auto-Apply round would pick under the saved settings, every job scored
+    /// again with today's scorer first. Reads only: no score is saved and nothing is sent. A site that
+    /// asks for a login or a CAPTCHA during a round is not known here, so a round may skip some.
+    /// Score every waiting job again with today's scorer and profile, and save what changed. Jobs keep
+    /// the score they got when found, so without this a change to the scorer or the profile (a new
+    /// city rule, a seniority cap) would reach only jobs found after it.
+    fn rescore_queue(&self) -> Result<()> {
+        let profile = (self.deps.profile)();
+        let fresh: Vec<(i64, Score)> =
+            self.deps.db.queued_jobs()?.iter().map(|j| (j.id, self.jobs.score(j, &profile))).collect();
+        self.deps.db.save_scores(&fresh)?;
+        Ok(())
+    }
+
+    pub fn preview_queue(&self, limit: usize) -> Result<Vec<Job>> {
+        let settings = self.settings();
+        let profile = (self.deps.profile)();
+        let skip = |j: &Job| self.resolve_cv_path(j, "").is_none() || self.jobs.unwanted(j, &profile);
+        let wanted = |j: &Job| self.jobs.wanted(j, &profile);
+        let rescore = |j: &Job| self.jobs.score(j, &profile);
+        let filter = QueueFilter { rescore: Some(&rescore), ..round_filter(&settings, &skip, &wanted, limit) };
+        self.deps.db.get_queue_candidates(&filter)
+    }
+
     // ------------------------------------------------------------------
     // Autopilot loop
     // ------------------------------------------------------------------
@@ -787,6 +844,7 @@ impl AutoApplyManager {
         self.st().blocked_portals = IndexMap::new();
         self.read_due_pages(&mut tracker)?;
         self.refresh_jobs(JOB_SEARCH_EVERY, &mut tracker)?;
+        self.rescore_queue()?;
         self.prepare_nato(&mut tracker)?;
         let (applied, already, skipped) = self.apply_until_done(&mut tracker)?;
 
@@ -961,27 +1019,7 @@ impl AutoApplyManager {
                         || self.jobs.unwanted(j, &profile)
                 };
                 let wanted = |j: &Job| self.jobs.wanted(j, &profile);
-                // The user added career pages one by one, so the list of sources does not hide them.
-                let sources = (!settings.sources.is_empty()).then(|| {
-                    let mut s = settings.sources.clone();
-                    s.push(CAREER_PAGE.to_string());
-                    s
-                });
-                let filter = QueueFilter {
-                    sources,
-                    min_score: settings.min_score,
-                    kariyer_min_score: Some(settings.kariyer_min_score),
-                    only_shortlisted: settings.only_shortlisted,
-                    limit: 1,
-                    max_per_company: settings.max_per_company,
-                    region: settings.region.clone(),
-                    easy_apply_first: settings.easy_apply_first,
-                    skip: Some(&skip),
-                    wanted: Some(&wanted),
-                    wanted_min_score: WANTED_MIN_SCORE,
-                    ..QueueFilter::default()
-                };
-                self.deps.db.get_queue_candidates(&filter)?
+                self.deps.db.get_queue_candidates(&round_filter(&settings, &skip, &wanted, 1))?
             };
             let Some(job) = picked.into_iter().next() else {
                 break;
@@ -1343,6 +1381,12 @@ impl AutoApplyManager {
         // Waiting for the user only makes sense when they can see the browser.
         let captcha_wait = if cfg.flag("headless") { 0 } else { cfg.captcha_wait_secs() };
         let email_codes = cfg.email_codes();
+        // Taken by code from the ad as it was stored, so a page seen during the run cannot add one.
+        let application_emails = if cfg.email_applications() {
+            giga_jobs::playbooks::application_emails(&job.description)
+        } else {
+            Vec::new()
+        };
         let prompt = self.jobs.build_apply_prompt(&ApplyPrompt {
             job,
             profile: &profile,
@@ -1355,9 +1399,11 @@ impl AutoApplyManager {
             transcript_path: &transcript,
             captcha_wait_secs: captcha_wait,
             email_codes,
+            application_emails: &application_emails,
         });
         // The time spent waiting for the user or for an email is added to the run's time limit.
-        let extra = captcha_wait + if email_codes { EMAIL_CODE_EXTRA_SECS } else { 0 };
+        let uses_gmail = email_codes || !application_emails.is_empty();
+        let extra = captcha_wait + if uses_gmail { EMAIL_CODE_EXTRA_SECS } else { 0 };
         let timeout = (extra > 0).then(|| giga_engine::browser::effective_timeout(None, &cfg) + extra);
 
         let ran = {
@@ -1606,7 +1652,15 @@ impl AutoApplyManager {
         let shots = collect_screenshots(shot_dir, parsed.get("screenshots"));
         let question_needed = text("question_needed");
         let confirmation_text = text("confirmation_text");
-        let error_message = text("error_message");
+        let mut error_message = text("error_message");
+        // "applied" with no confirmation text is only the AI's word: the user checks it, and the job
+        // is not counted as sent. (An unattended run then skips the job, which lists it under "Apply yourself".)
+        if status == "applied" && confirmation_text.is_empty() {
+            status = "paused_unverified".into();
+            if error_message.is_empty() {
+                error_message = UNCONFIRMED_SEND.into();
+            }
+        }
 
         // Unattended runs never wait for the user, so a gate there means "skip the job".
         // `draft_and_pause` runs were started by the user, so those do wait. A closed job is over in either mode.
@@ -1720,6 +1774,9 @@ impl AutoApplyManager {
                     "Auto-Apply Paused — Login Required",
                     &format!("Sign in to {portal} via the Login Browser, then resume Run #{run_id}."),
                 );
+            }
+            "paused_unverified" => {
+                self.set_event(&format!("Run #{run_id} needs a check (no confirmation seen): {company}"));
             }
             _ => self.set_event(&format!("Run #{run_id} failed: {}", take_chars(error, 140))),
         }

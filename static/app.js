@@ -743,6 +743,14 @@ const actions = {
     await refresh();
   },
   shot(el) { $('shotImg').src = shotUrl(el.dataset.path); $('shotDialog').showModal(); },
+  /** The jobs the next rounds would pick, scored with today's rules. Nothing is sent. */
+  async preview() {
+    const { jobs } = await api('/api/auto/preview?limit=20');
+    $('upNext').innerHTML = jobs.length
+      ? jobs.map((j) => `<details class="run"><summary>${CHEV}<span class="who"><strong>${esc(j.company)}</strong>${esc(j.title)}</span>${badge(String(j.score), '')}<span class="when">${esc(j.location)}</span></summary>
+        <div class="body"><p class="meta">${esc((Array.isArray(j.reasons) ? j.reasons : []).join(' · '))}</p></div></details>`).join('')
+      : '<p class="meta">No job qualifies under these settings.</p>';
+  },
 
   // Apply yourself
   humanCv(el) { return copy(humanJob(el).cv_path); },

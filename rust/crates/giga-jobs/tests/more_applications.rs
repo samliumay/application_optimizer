@@ -38,6 +38,7 @@ fn prompt(ats: &str, url: &str, wait: u64, email: bool) -> String {
         transcript_path: "",
         captcha_wait_secs: wait,
         email_codes: email,
+        application_emails: &[],
     })
 }
 
@@ -183,4 +184,46 @@ fn indeed_searches_from_own_titles() {
     let found = indeed_searches(&Companies::default(), &profile);
     assert_eq!(found.len(), 1);
     assert_eq!(found[0]["url"], "https://de.indeed.com/jobs?q=Security+Engineer&sort=date");
+}
+
+#[test]
+fn email_applications_only_to_the_ads_own_addresses() {
+    use giga_jobs::playbooks::application_emails;
+    assert_eq!(
+        application_emails(
+            "CV'nizi IK@Firma.com.tr. adresine, kopya: kariyer@firma.com.tr; logo@2x.png, noreply@x.com"
+        ),
+        ["ik@firma.com.tr", "kariyer@firma.com.tr"]
+    );
+    assert!(application_emails("Apply through the form.").is_empty());
+    assert_eq!(application_emails("a@x.io b@x.io c@x.io d@x.io a@x.io").len(), 3);
+
+    let raw = common::prompt_job();
+    let job = common::job(&raw);
+    let profile = common::profile("plain");
+    let qa = QaBank::from_value(common::qa());
+    let emails = vec!["ik@firma.com.tr".to_string()];
+    let build = |mode: &str, emails: &[String]| {
+        build_apply_prompt(&ApplyPrompt {
+            job: &job,
+            profile: &profile,
+            qa_bank: &qa,
+            cv_path: "/cv/x.pdf",
+            mode,
+            run_screenshot_dir: Path::new(SHOT_DIR),
+            human_answer: None,
+            engine: "playwright_mcp",
+            transcript_path: "",
+            captcha_wait_secs: 0,
+            email_codes: false,
+            application_emails: emails,
+        })
+    };
+    let on = build("auto_submit", &emails);
+    assert!(on.contains("APPLYING BY EMAIL"));
+    assert!(on.contains("The ad's own text gives these addresses: `ik@firma.com.tr`."));
+    assert!(on.contains("Attach ONLY `/cv/x.pdf`"));
+    assert!(on.contains("Never any other address"));
+    assert!(!build("draft_and_pause", &emails).contains("APPLYING BY EMAIL"), "review mode never sends");
+    assert!(!build("auto_submit", &[]).contains("APPLYING BY EMAIL"));
 }

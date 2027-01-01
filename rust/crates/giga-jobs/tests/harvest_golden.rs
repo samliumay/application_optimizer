@@ -1,5 +1,7 @@
 //! tests/data/harvest.json (written by gen_harvest.py from the Python harvester): the same canned
 //! pages give the same jobs, scores, reasons, sources and errors. One worker, so the order is fixed.
+//! The scores and reasons follow the scorer: `GIGA_BLESS_SCORER=1` rewrites the results after a
+//! deliberate scorer change (see scorer_golden.rs), and the diff is reviewed.
 
 mod common;
 
@@ -33,7 +35,9 @@ impl Fetch for Pages {
 #[test]
 fn harvests_like_python() {
     let path = format!("{}/tests/data/harvest.json", env!("CARGO_MANIFEST_DIR"));
-    let cases: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let cases: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let bless = std::env::var_os("GIGA_BLESS_SCORER").is_some();
+    let mut blessed = cases.clone();
     for (name, case) in cases.as_object().unwrap() {
         let pages = Pages(case["pages"].as_object().unwrap().iter().map(|(k, v)| (k.clone(), v.clone())).collect());
         let profile = common::profile(case["profile"].as_str().unwrap());
@@ -47,6 +51,12 @@ fn harvests_like_python() {
             1,
         );
         let got = serde_json::to_value(&res).unwrap();
+        if bless {
+            for key in ["jobs", "per_company", "errors", "count"] {
+                blessed[name]["result"][key] = got[key].clone();
+            }
+            continue;
+        }
         let want = &case["result"];
         let (gj, wj) = (got["jobs"].as_array().unwrap(), want["jobs"].as_array().unwrap());
         assert_eq!(gj.len(), wj.len(), "{name}: {:#}", json!(gj.iter().map(|j| &j["title"]).collect::<Vec<_>>()));
@@ -56,5 +66,8 @@ fn harvests_like_python() {
         assert_eq!(got["per_company"], want["per_company"], "{name}");
         assert_eq!(got["errors"], want["errors"], "{name}");
         assert_eq!(got["count"], want["count"], "{name}");
+    }
+    if bless {
+        std::fs::write(&path, serde_json::to_string_pretty(&blessed).unwrap() + "\n").unwrap();
     }
 }

@@ -336,6 +336,7 @@ fn portals_and_playbooks() {
             transcript_path: "",
             captcha_wait_secs: 0,
             email_codes: false,
+            application_emails: &[],
         })
     };
     for (ats, title) in [

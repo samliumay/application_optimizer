@@ -152,6 +152,18 @@ pub enum Command {
     },
     /// Delete finished run records and their screenshots
     ClearHistory,
+    /// Bring the sent jobs of an older applications.db (a backup from before the database was
+    /// replaced) into this one, so no role is applied to twice; the older file is only read
+    ImportHistory {
+        /// The older database file
+        old_db: PathBuf,
+    },
+    /// Show the next jobs Auto-Apply would pick under the saved settings, scored with today's rules
+    /// (nothing is saved or sent)
+    QueuePreview {
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+    },
 }
 
 #[cfg(test)]
@@ -176,6 +188,8 @@ mod tests {
             vec!["giga", "auto-apply", "--max", "2", "--shortlisted-only", "--sources", "linkedin,ats"],
             vec!["giga", "runs", "--status", "paused"],
             vec!["giga", "clear-history"],
+            vec!["giga", "import-history", "data/backup/applications.db"],
+            vec!["giga", "queue-preview", "--limit", "5"],
             vec!["giga", "export"],
             vec!["giga", "preflight"],
             vec!["giga", "--root", "/tmp/x", "serve", "--port", "0"],

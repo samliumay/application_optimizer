@@ -75,17 +75,17 @@
         "region": "TR",
         "url": "https://www.linkedin.com/jobs/view/4100000001/?trk=x",
         "description": "[Easy Apply] Rust, SIEM",
-        "easy_apply": true,
-        "score": 74,
+        "score": 16,
         "track": "cyber",
         "tier": "general",
         "cv_path": "/cv/general_cyber.pdf",
         "reasons": [
           "Track CYBER: siem, security engineer, security",
           "+4 Rust match",
-          "+18 Turkey (Ankara/Istanbul)",
+          "-40 On-site outside Ankara",
           "+6 Good seniority fit"
-        ]
+        ],
+        "easy_apply": true
       },
       {
         "external_id": "linkedin:4100000003",
@@ -96,16 +96,16 @@
         "region": "Global",
         "url": "https://www.linkedin.com/jobs/view/4100000003/",
         "description": "Discovered via LinkedIn · X (linkedin).",
-        "easy_apply": false,
-        "score": 46,
+        "score": 51,
         "track": "software",
         "tier": "global",
         "cv_path": "/cv/global_software.pdf",
         "reasons": [
           "Track SOFTWARE: rust",
           "+4 Rust match",
-          "+10 Open Remote"
-        ]
+          "+15 Remote, open from Türkiye"
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "linkedin:4100000005",
@@ -116,16 +116,16 @@
         "region": "EU",
         "url": "https://www.linkedin.com/jobs/view/4100000005/",
         "description": "Discovered via LinkedIn · X (linkedin).",
-        "easy_apply": false,
-        "score": 45,
+        "score": 48,
         "track": "software",
         "tier": "global",
         "cv_path": "/cv/global_software.pdf",
         "reasons": [
           "Track SOFTWARE: platform engineer",
-          "+12 EMEA / EU / UK",
+          "+15 Remote, open from Türkiye",
           "+6 Good seniority fit"
-        ]
+        ],
+        "easy_apply": false
       }
     ],
     "kariyer/plain": [
@@ -138,17 +138,17 @@
         "region": "TR",
         "url": "https://www.kariyer.net/jobs/view/4100000001/?trk=x",
         "description": "[Easy Apply] Rust, SIEM",
-        "easy_apply": true,
-        "score": 74,
+        "score": 16,
         "track": "cyber",
         "tier": "general",
         "cv_path": "/cv/general_cyber.pdf",
         "reasons": [
           "Track CYBER: siem, security engineer, security",
           "+4 Rust match",
-          "+18 Turkey (Ankara/Istanbul)",
+          "-40 On-site outside Ankara",
           "+6 Good seniority fit"
-        ]
+        ],
+        "easy_apply": true
       },
       {
         "external_id": "kariyer:4100000003",
@@ -159,16 +159,16 @@
         "region": "TR",
         "url": "https://www.linkedin.com/jobs/view/4100000003/",
         "description": "Discovered via Kariyer · X (kariyer).",
-        "easy_apply": false,
-        "score": 54,
+        "score": 44,
         "track": "software",
         "tier": "general",
         "cv_path": "/cv/general_software.pdf",
         "reasons": [
           "Track SOFTWARE: rust",
           "+4 Rust match",
-          "+18 Turkey (Ankara/Istanbul)"
-        ]
+          "+8 Turkey (no city given)"
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "kariyer:4100000005",
@@ -179,16 +179,16 @@
         "region": "TR",
         "url": "https://www.linkedin.com/jobs/view/4100000005/",
         "description": "Discovered via Kariyer · X (kariyer).",
-        "easy_apply": false,
-        "score": 51,
+        "score": 48,
         "track": "software",
         "tier": "general",
         "cv_path": "/cv/general_software.pdf",
         "reasons": [
           "Track SOFTWARE: platform engineer",
-          "+18 Turkey (Kariyer.net)",
+          "+15 Remote, open from Türkiye",
           "+6 Good seniority fit"
-        ]
+        ],
+        "easy_apply": false
       }
     ],
     "career_page/plain": [
@@ -201,15 +201,15 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 0,
+        "score": 5,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+10 Open Remote",
+          "+15 Remote, open from Türkiye",
           "-28 Staff/Principal/Director seniority"
-        ]
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "career_page:c8c0e172afab1d26",
@@ -220,15 +220,15 @@
         "region": "Global",
         "url": "https://firm.example/careers/backend",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 40,
+        "score": 45,
         "track": "software",
         "tier": "global",
         "cv_path": "/cv/global_software.pdf",
         "reasons": [
           "Track SOFTWARE: backend",
-          "+10 Open Remote"
-        ]
+          "+15 Remote, open from Türkiye"
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "career_page:e4e351e8136bfe82",
@@ -239,14 +239,14 @@
         "region": "Global",
         "url": "https://firm.example/careers/",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 28,
+        "score": 33,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+10 Open Remote"
-        ]
+          "+15 Remote, open from Türkiye"
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "career_page:586bccb7d92dd2fa",
@@ -257,14 +257,14 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 28,
+        "score": 33,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+10 Open Remote"
-        ]
+          "+15 Remote, open from Türkiye"
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "career_page:71a14e7a1701a9b2",
@@ -275,14 +275,14 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 28,
+        "score": 33,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+10 Open Remote"
-        ]
+          "+15 Remote, open from Türkiye"
+        ],
+        "easy_apply": false
       }
     ],
     "linkedin/with_guidance": [
@@ -295,17 +295,17 @@
         "region": "TR",
         "url": "https://www.linkedin.com/jobs/view/4100000001/?trk=x",
         "description": "[Easy Apply] Rust, SIEM",
-        "easy_apply": true,
-        "score": 74,
+        "score": 16,
         "track": "cyber",
         "tier": "general",
         "cv_path": "/cv/general_cyber.pdf",
         "reasons": [
           "Track CYBER: siem, security engineer, security",
           "+4 Rust match",
-          "+18 Turkey (Ankara/Istanbul)",
+          "-40 On-site outside Ankara",
           "+6 Good seniority fit"
-        ]
+        ],
+        "easy_apply": true
       },
       {
         "external_id": "linkedin:4100000003",
@@ -316,7 +316,6 @@
         "region": "Global",
         "url": "https://www.linkedin.com/jobs/view/4100000003/",
         "description": "Discovered via LinkedIn · X (linkedin).",
-        "easy_apply": false,
         "score": 60,
         "track": "software",
         "tier": "global",
@@ -324,9 +323,10 @@
         "reasons": [
           "Track SOFTWARE: rust",
           "+4 Rust match",
-          "+10 Open Remote",
+          "+15 Remote, open from Türkiye",
           "A job title you asked for"
-        ]
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "linkedin:4100000005",
@@ -337,16 +337,16 @@
         "region": "EU",
         "url": "https://www.linkedin.com/jobs/view/4100000005/",
         "description": "Discovered via LinkedIn · X (linkedin).",
-        "easy_apply": false,
-        "score": 45,
+        "score": 48,
         "track": "software",
         "tier": "global",
         "cv_path": "/cv/global_software.pdf",
         "reasons": [
           "Track SOFTWARE: platform engineer",
-          "+12 EMEA / EU / UK",
+          "+15 Remote, open from Türkiye",
           "+6 Good seniority fit"
-        ]
+        ],
+        "easy_apply": false
       }
     ],
     "kariyer/with_guidance": [
@@ -359,17 +359,17 @@
         "region": "TR",
         "url": "https://www.kariyer.net/jobs/view/4100000001/?trk=x",
         "description": "[Easy Apply] Rust, SIEM",
-        "easy_apply": true,
-        "score": 74,
+        "score": 16,
         "track": "cyber",
         "tier": "general",
         "cv_path": "/cv/general_cyber.pdf",
         "reasons": [
           "Track CYBER: siem, security engineer, security",
           "+4 Rust match",
-          "+18 Turkey (Ankara/Istanbul)",
+          "-40 On-site outside Ankara",
           "+6 Good seniority fit"
-        ]
+        ],
+        "easy_apply": true
       },
       {
         "external_id": "kariyer:4100000003",
@@ -380,7 +380,6 @@
         "region": "TR",
         "url": "https://www.linkedin.com/jobs/view/4100000003/",
         "description": "Discovered via Kariyer · X (kariyer).",
-        "easy_apply": false,
         "score": 60,
         "track": "software",
         "tier": "general",
@@ -388,9 +387,10 @@
         "reasons": [
           "Track SOFTWARE: rust",
           "+4 Rust match",
-          "+18 Turkey (Ankara/Istanbul)",
+          "+8 Turkey (no city given)",
           "A job title you asked for"
-        ]
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "kariyer:4100000005",
@@ -401,16 +401,16 @@
         "region": "TR",
         "url": "https://www.linkedin.com/jobs/view/4100000005/",
         "description": "Discovered via Kariyer · X (kariyer).",
-        "easy_apply": false,
-        "score": 51,
+        "score": 48,
         "track": "software",
         "tier": "general",
         "cv_path": "/cv/general_software.pdf",
         "reasons": [
           "Track SOFTWARE: platform engineer",
-          "+18 Turkey (Kariyer.net)",
+          "+15 Remote, open from Türkiye",
           "+6 Good seniority fit"
-        ]
+        ],
+        "easy_apply": false
       }
     ],
     "career_page/with_guidance": [
@@ -423,15 +423,15 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 0,
+        "score": 5,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+10 Open Remote",
+          "+15 Remote, open from Türkiye",
           "-28 Staff/Principal/Director seniority"
-        ]
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "career_page:c8c0e172afab1d26",
@@ -442,15 +442,15 @@
         "region": "Global",
         "url": "https://firm.example/careers/backend",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 40,
+        "score": 45,
         "track": "software",
         "tier": "global",
         "cv_path": "/cv/global_software.pdf",
         "reasons": [
           "Track SOFTWARE: backend",
-          "+10 Open Remote"
-        ]
+          "+15 Remote, open from Türkiye"
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "career_page:e4e351e8136bfe82",
@@ -461,14 +461,14 @@
         "region": "Global",
         "url": "https://firm.example/careers/",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 28,
+        "score": 33,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+10 Open Remote"
-        ]
+          "+15 Remote, open from Türkiye"
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "career_page:586bccb7d92dd2fa",
@@ -479,14 +479,14 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 28,
+        "score": 33,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+10 Open Remote"
-        ]
+          "+15 Remote, open from Türkiye"
+        ],
+        "easy_apply": false
       },
       {
         "external_id": "career_page:71a14e7a1701a9b2",
@@ -497,14 +497,14 @@
         "region": "Global",
         "url": "https://firm.example/careers",
         "description": "Discovered via firm.example (career_page).",
-        "easy_apply": false,
-        "score": 28,
+        "score": 33,
         "track": "cyber",
         "tier": "global",
         "cv_path": "/cv/global_cyber.pdf",
         "reasons": [
-          "+10 Open Remote"
-        ]
+          "+15 Remote, open from Türkiye"
+        ],
+        "easy_apply": false
       }
     ]
   }

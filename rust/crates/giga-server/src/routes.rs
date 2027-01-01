@@ -36,7 +36,7 @@ pub type GetHandler = fn(&AppState, &indexmap::IndexMap<String, Vec<String>>) ->
 pub type PostHandler = fn(&AppState, &serde_json::Map<String, serde_json::Value>) -> Result<HttpResponse>;
 
 /// `GET_ROUTES`, the same paths as app.py (tests/test_characterisation.py pins the set).
-pub const GET_ROUTES: [(&str, GetHandler); 16] = [
+pub const GET_ROUTES: [(&str, GetHandler); 17] = [
     ("/", get_index),
     ("/index.html", get_index),
     ("/api/meta", get_meta),
@@ -52,6 +52,7 @@ pub const GET_ROUTES: [(&str, GetHandler); 16] = [
     ("/api/auto/status", get_auto_status),
     ("/api/human", get_human),
     ("/api/auto/runs", get_runs),
+    ("/api/auto/preview", get_preview),
     ("/api/auto/screenshot", get_screenshot),
 ];
 
@@ -423,6 +424,25 @@ pub fn get_runs(state: &AppState, qs: &Query) -> Result<HttpResponse> {
         state.db.list_runs(&status, limit)?
     };
     ok_json(&json!({"runs": runs, "paused_runs": paused}))
+}
+
+/// `get_preview`: the jobs the next Auto-Apply round would pick, scored with today's rules, without
+/// the long texts. Reads only; `limit` is 1 to 100 (default 20).
+pub fn get_preview(state: &AppState, qs: &Query) -> Result<HttpResponse> {
+    let limit = py_int_str(&non_empty(pyurl::first(qs, "limit", "20").to_string(), "20"))?.clamp(1, 100);
+    let jobs: Vec<Map<String, Value>> = state
+        .auto
+        .preview_queue(limit as usize)?
+        .iter()
+        .map(|job| {
+            let mut map = to_map(job);
+            for key in LONG_JOB_FIELDS {
+                map.shift_remove(key);
+            }
+            map
+        })
+        .collect();
+    ok_json(&json!({"jobs": jobs}))
 }
 
 /// `get_screenshot`: a run's screenshot, only from inside data/screenshots.
@@ -896,10 +916,18 @@ mod tests {
     fn every_route_is_still_there() {
         let get: Vec<&str> = GET_ROUTES.iter().map(|(p, _)| *p).collect();
         let post: Vec<&str> = POST_ROUTES.iter().map(|(p, _)| *p).collect();
-        assert_eq!(get.len(), 16);
+        // The Python app's 16, plus the queue preview added since.
+        assert_eq!(get.len(), 17);
         // The Python app's 19, plus the two Apply yourself actions added since.
         assert_eq!(post.len(), 21);
-        for p in ["/api/meta", "/api/auto/status", "/api/auto/screenshot", "/api/export.csv", "/api/cv/view"] {
+        for p in [
+            "/api/meta",
+            "/api/auto/status",
+            "/api/auto/screenshot",
+            "/api/export.csv",
+            "/api/cv/view",
+            "/api/auto/preview",
+        ] {
             assert!(get.contains(&p), "{p}");
         }
         for p in [
