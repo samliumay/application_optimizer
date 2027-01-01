@@ -47,6 +47,13 @@ pub const REMOTE_PATTERN: &str =
 /// Visa sponsorship or relocation help offered, in the title or the description.
 pub const VISA_SUPPORT_PATTERN: &str = r#"(?i)visa sponsorship|sponsor(ship)? (for )?(your |a |the )?(work )?(visa|permit)|visa (support|assistance|help)|relocation (support|assistance|package|bonus|help|allowance)|(support|help|assist)( you)? with (your )?(visa|relocation|relocating|work permit)|blue card|work permit (support|assistance)|vize (desteği|sponsorluğu)|we sponsor|will sponsor|relocation (is )?(provided|offered|available|covered)"#;
 /// Sponsorship or relocation ruled out ("we do not sponsor visas"); wins over [`VISA_SUPPORT_PATTERN`].
+/// The job is only for citizens or cleared people of its country ("U.S. citizenship required", "must
+/// be eligible to work in the UK", "active TS/SCI"): no visa can make the candidate eligible.
+pub const CITIZENS_ONLY_PATTERN: &str = r#"(?i)\b(u\.?s\.? citizen(ship)?|us persons?|u\.s\. persons?|citizenship (is )?required|must be (a )?(u\.?s\.? |uk |eu )?citizen|(security|government) clearance (is )?required|active (secret|top secret|ts|ts/sci) clearance|eligib(le|ility) to work in the (u\.?s\.?|united states|uk|united kingdom)( without sponsorship)?)\b"#;
+/// A remote job open to someone in Türkiye: worldwide, EMEA, Europe, Türkiye itself, or a Turkish ad
+/// ("uzaktan").
+pub const REMOTE_OPEN_PATTERN: &str =
+    r#"(?i)\b(anywhere|worldwide|global(ly)?|emea|europe|türkiye|turkey|turkiye|uzaktan|work from anywhere)\b"#;
 pub const NO_VISA_SUPPORT_PATTERN: &str = r#"(?i)\b(no|not|unable to|cannot|can't|can not|don't|do not|does not|doesn't|won't|will not|without)\b[^.;\n]{0,40}\b(sponsor|visa|relocation)"#;
 /// Words of [`LOCATION_EMEA_EXPLICIT_PATTERN`] that name no foreign place (Turkey, or a region
 /// open to it).
@@ -259,6 +266,8 @@ struct Patterns {
     ankara: Regex,
     visa_support: Regex,
     no_visa_support: Regex,
+    citizens_only: Regex,
+    remote_open: Regex,
     tr_loc: Regex,
     years: Regex,
     nato: Regex,
@@ -280,6 +289,8 @@ static PATTERNS: LazyLock<Patterns> = LazyLock::new(|| Patterns {
     ankara: py_ignorecase(r"\bankara\b"),
     visa_support: py_ignorecase(VISA_SUPPORT_PATTERN),
     no_visa_support: py_ignorecase(NO_VISA_SUPPORT_PATTERN),
+    citizens_only: py_ignorecase(CITIZENS_ONLY_PATTERN),
+    remote_open: py_ignorecase(REMOTE_OPEN_PATTERN),
     tr_loc: compile(r"turkey|türkiye|ankara|istanbul|i\u{307}stanbul|izmir|kocaeli|gebze|bursa|eskişehir|eskisehir"),
     years: compile(r"(\d+)\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:experience|exp)"),
     nato: compile(r"\bnato\b"),
@@ -352,7 +363,7 @@ fn names_a_foreign_place(loc_low: &str, has_non_emea: bool) -> bool {
 fn offers_visa_support(title: &str, description: &str) -> bool {
     let p = &*PATTERNS;
     let text = format!("{title}\n{description}");
-    p.visa_support.is_match(&text) && !p.no_visa_support.is_match(&text)
+    p.visa_support.is_match(&text) && !p.no_visa_support.is_match(&text) && !p.citizens_only.is_match(&text)
 }
 
 /// `score_and_route(...)`: 0-100 score, best track, tier, CV path and the reasons.
@@ -422,14 +433,23 @@ pub fn score_and_route(input: &ScoreInput<'_>, profile: &Profile) -> Score {
         || loc_low.contains("kariyer.net")
         || desc_low.contains("kariyer.net");
     let has_tr_loc = p.tr_loc.is_match(&loc_low);
-    let is_tr = has_tr_loc || is_kariyer || (input.company_region == "TR" && py_strip(&loc_low).is_empty());
     let has_emea = p.emea.is_match(&loc_low);
     let has_non_emea = p.non_emea.is_match(&loc_low);
+    let foreign_place = names_a_foreign_place(&loc_low, has_non_emea);
+    // A Turkish company's job that names no foreign place ("Hybrid", "") is in Türkiye.
+    let is_tr = has_tr_loc || is_kariyer || (input.company_region == "TR" && !foreign_place);
 
     let in_ankara = p.ankara.is_match(input.location);
     let remote = p.remote.is_match(input.location) || p.remote.is_match(input.title);
-    let foreign_place = names_a_foreign_place(&loc_low, has_non_emea);
-    let remote_open = remote && (has_tr_loc || !foreign_place);
+    // Remote is open from Türkiye only when the ad says so (worldwide, EMEA, Europe, Türkiye) or the
+    // company is Turkish; "Homeoffice (Remote)" at a German company usually means within Germany.
+    let remote_open = remote
+        && !foreign_place
+        && (has_tr_loc || input.company_region == "TR" || p.remote_open.is_match(input.location));
+    let remote_unclear = remote && !remote_open && !foreign_place && !p.citizens_only.is_match(&desc_low);
+    // Any other place that is not in Türkiye is abroad, also one the place lists do not know
+    // ("Bremen", "Leerdam, NL", "Washington, D.C.").
+    let abroad = !is_tr && (has_emea || foreign_place || remote || !py_strip(&loc_low).is_empty());
     let nato_post = input.company_region == "NATO" || input.company_tier == "nato" || p.nato.is_match(&title_low);
     let mut excluded_place = false;
     if in_ankara {
@@ -453,13 +473,15 @@ pub fn score_and_route(input: &ScoreInput<'_>, profile: &Profile) -> Score {
     } else if nato_post && has_non_emea {
         score -= 24;
         reasons.push("-24 NATO post outside EMEA".into());
-    } else if has_emea || foreign_place || remote {
+    } else if remote_unclear {
+        reasons.push("Remote, country not given".into());
+    } else if abroad {
         if !offers_visa_support(input.title, input.description) {
             score -= 40;
             excluded_place = true;
             reasons.push("-40 Abroad without visa sponsorship".into());
-        } else if has_non_emea {
-            reasons.push("Abroad outside EMEA, with visa sponsorship".into());
+        } else if has_non_emea || !has_emea {
+            reasons.push("Abroad, with visa sponsorship".into());
         } else {
             score += 12;
             reasons.push("+12 EMEA with visa sponsorship".into());

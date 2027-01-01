@@ -335,13 +335,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -358,13 +358,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -381,13 +381,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -404,13 +404,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -1871,7 +1871,7 @@
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-28 Staff/Principal/Director seniority",
           "-6 Asks 5+ yrs",
           "At most 30: senior/lead title"
@@ -1895,7 +1895,7 @@
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-28 Staff/Principal/Director seniority",
           "-6 Asks 5+ yrs",
           "At most 30: senior/lead title"
@@ -1919,7 +1919,7 @@
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-28 Staff/Principal/Director seniority",
           "-6 Asks 5+ yrs",
           "At most 30: senior/lead title"
@@ -1943,7 +1943,7 @@
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-28 Staff/Principal/Director seniority",
           "-6 Asks 5+ yrs",
           "At most 30: senior/lead title"
@@ -3359,13 +3359,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 73,
+        "score": 66,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -3381,13 +3381,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 73,
+        "score": 66,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -3403,13 +3403,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 73,
+        "score": 58,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -3425,13 +3425,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 73,
+        "score": 58,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -4783,13 +4783,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 73,
+        "score": 66,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -4805,13 +4805,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 73,
+        "score": 66,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -4827,13 +4827,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 73,
+        "score": 58,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -4849,14 +4849,15 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 73,
+        "score": 60,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
-          "-6 Asks 5+ yrs"
+          "Remote, country not given",
+          "-6 Asks 5+ yrs",
+          "A job title you asked for"
         ]
       }
     },
@@ -6232,13 +6233,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -6255,13 +6256,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -6278,13 +6279,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -6301,13 +6302,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -7742,14 +7743,14 @@
         "profile": "plain"
       },
       "output": {
-        "score": 77,
+        "score": 70,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
           "+4 Rust match",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -7765,14 +7766,14 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 77,
+        "score": 70,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
           "+4 Rust match",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -7788,14 +7789,14 @@
         "profile": "plain"
       },
       "output": {
-        "score": 77,
+        "score": 62,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
           "+4 Rust match",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -7811,14 +7812,14 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 77,
+        "score": 62,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
           "+4 Rust match",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -9223,13 +9224,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 73,
+        "score": 66,
         "track": "embedded",
         "tier": "nato",
         "cv_path": "/cv/nato_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -9245,13 +9246,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 73,
+        "score": 66,
         "track": "embedded",
         "tier": "nato",
         "cv_path": "/cv/nato_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -9267,13 +9268,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 73,
+        "score": 58,
         "track": "embedded",
         "tier": "nato",
         "cv_path": "/cv/nato_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -9289,13 +9290,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 73,
+        "score": 58,
         "track": "embedded",
         "tier": "nato",
         "cv_path": "/cv/nato_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "-6 Asks 5+ yrs"
         ]
       }
@@ -10693,13 +10694,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -10716,13 +10717,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -10739,13 +10740,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -10762,13 +10763,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -12215,13 +12216,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -12238,13 +12239,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -12261,13 +12262,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -12284,13 +12285,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -13689,13 +13690,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -13712,13 +13713,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 72,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "+8 Turkey (no city given)",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -13735,13 +13736,13 @@
         "profile": "plain"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]
@@ -13758,13 +13759,13 @@
         "profile": "with_guidance"
       },
       "output": {
-        "score": 79,
+        "score": 64,
         "track": "embedded",
         "tier": "global",
         "cv_path": "/cv/global_embedded.pdf",
         "reasons": [
           "Track EMBEDDED: embedded, firmware, stm32, esp32",
-          "+15 Remote, open from Türkiye",
+          "Remote, country not given",
           "+6 Good seniority fit",
           "-6 Asks 5+ yrs"
         ]

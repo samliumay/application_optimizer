@@ -49,26 +49,6 @@
     "result": {
       "jobs": [
         {
-          "external_id": "ashby:ash:https://jobs.ashbyhq.com/ash/a2",
-          "company": "Ash",
-          "ats": "ashby",
-          "title": "AI Engineer",
-          "location": "Remote",
-          "region": "Global",
-          "url": "https://jobs.ashbyhq.com/ash/a2",
-          "description": "",
-          "score": 53,
-          "track": "ai",
-          "tier": "global",
-          "cv_path": "/cv/global_ai.pdf",
-          "reasons": [
-            "Track AI: ai engineer",
-            "+15 Remote, open from Türkiye",
-            "+6 Good seniority fit"
-          ],
-          "company_tier": "global"
-        },
-        {
           "external_id": "greenhouse:gh:9",
           "company": "GH",
           "ats": "greenhouse",
@@ -77,12 +57,33 @@
           "region": "TR",
           "url": "",
           "description": "",
-          "score": 34,
+          "score": 42,
           "track": "cyber",
           "tier": "global",
           "cv_path": "/cv/global_cyber.pdf",
           "reasons": [
-            "Track CYBER: red team"
+            "Track CYBER: red team",
+            "+8 Turkey (no city given)"
+          ],
+          "company_tier": "global"
+        },
+        {
+          "external_id": "ashby:ash:https://jobs.ashbyhq.com/ash/a2",
+          "company": "Ash",
+          "ats": "ashby",
+          "title": "AI Engineer",
+          "location": "Remote",
+          "region": "Global",
+          "url": "https://jobs.ashbyhq.com/ash/a2",
+          "description": "",
+          "score": 38,
+          "track": "ai",
+          "tier": "global",
+          "cv_path": "/cv/global_ai.pdf",
+          "reasons": [
+            "Track AI: ai engineer",
+            "Remote, country not given",
+            "+6 Good seniority fit"
           ],
           "company_tier": "global"
         },
@@ -276,10 +277,30 @@
     "mode": "TR",
     "min_score": 40,
     "result": {
-      "jobs": [],
-      "count": 0,
+      "jobs": [
+        {
+          "external_id": "greenhouse:gh:9",
+          "company": "GH",
+          "ats": "greenhouse",
+          "title": "Red Team Operator",
+          "location": "TR",
+          "region": "TR",
+          "url": "",
+          "description": "",
+          "score": 42,
+          "track": "cyber",
+          "tier": "global",
+          "cv_path": "/cv/global_cyber.pdf",
+          "reasons": [
+            "Track CYBER: red team",
+            "+8 Turkey (no city given)"
+          ],
+          "company_tier": "global"
+        }
+      ],
+      "count": 1,
       "per_company": {
-        "GH": 0
+        "GH": 1
       },
       "errors": []
     }
@@ -597,13 +618,13 @@
           "region": "Global",
           "url": "",
           "description": "",
-          "score": 75,
+          "score": 60,
           "track": "cyber",
           "tier": "global",
           "cv_path": "/cv/global_cyber.pdf",
           "reasons": [
             "Track CYBER: cloud security, security engineer, security",
-            "+15 Remote, open from Türkiye",
+            "Remote, country not given",
             "+6 Good seniority fit"
           ],
           "company_tier": "global"
