@@ -268,6 +268,8 @@ pub fn run_with(cmd: Command, ctx: &Ctx, out: &mut dyn Write, err: &mut dyn Writ
                     writeln!(out, "Removed {} run record(s).", ctx.manager(&db)?.clear_history(false))?;
                     Ok(0)
                 }
+                Command::ImportHistory { old_db } => cmd_import_history(&db, &old_db, out, err),
+                Command::QueuePreview { limit } => cmd_queue_preview(ctx, &db, limit, out),
                 Command::Serve { .. } | Command::Engine { .. } => unreachable!("handled above"),
             }
         }
@@ -819,6 +821,57 @@ fn cmd_top(db: &JobDb, limit: i64, region: &str, track: &str, out: &mut dyn Writ
             take_chars(&j.location, 22),
             cv_name(&j.cv_path)
         )?;
+    }
+    Ok(0)
+}
+
+/// `import-history`: the sent jobs of an older database, into this one.
+fn cmd_import_history(db: &JobDb, old_db: &Path, out: &mut dyn Write, err: &mut dyn Write) -> anyhow::Result<u8> {
+    match db.import_history(old_db) {
+        Ok(c) => {
+            writeln!(
+                out,
+                "Imported from {}: {} sent job(s) found, {} added, {} marked as sent, {} given the earlier date, {} already here.",
+                old_db.display(),
+                c.found,
+                c.inserted,
+                c.marked,
+                c.dated,
+                c.unchanged
+            )?;
+            Ok(0)
+        }
+        Err(e) => {
+            writeln!(err, "ERROR: {e}")?;
+            Ok(1)
+        }
+    }
+}
+
+/// `queue-preview`: what the next Auto-Apply round would pick, with today's scores and why.
+fn cmd_queue_preview(ctx: &Ctx, db: &JobDb, limit: usize, out: &mut dyn Write) -> anyhow::Result<u8> {
+    let jobs = ctx.manager(db)?.preview_queue(limit)?;
+    if jobs.is_empty() {
+        writeln!(out, "No job would be picked now under the saved Auto-Apply settings.")?;
+        return Ok(0);
+    }
+    writeln!(
+        out,
+        "The next {} job(s) Auto-Apply would pick (scored with today's rules; nothing is sent):",
+        jobs.len()
+    )?;
+    for j in &jobs {
+        writeln!(
+            out,
+            "#{:>4} [{:>3}] {:<20} | {:<44} | {}",
+            j.id,
+            j.score,
+            take_chars(&j.company, 20),
+            take_chars(&j.title, 44),
+            take_chars(&j.location, 30)
+        )?;
+        let reasons: Vec<String> = j.reasons.as_array().into_iter().flatten().map(py_str).collect();
+        writeln!(out, "        {}", reasons.join("; "))?;
     }
     Ok(0)
 }

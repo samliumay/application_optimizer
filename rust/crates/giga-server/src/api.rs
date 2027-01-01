@@ -36,6 +36,8 @@ pub trait AutoApi: Send + Sync {
     fn discover_portal_sync(&self, request: &DiscoverRequest) -> Reply;
     fn discover_portal_async(&self, request: &DiscoverRequest) -> Reply;
     fn resolve_cv_path(&self, job: &Job, cv_override: &str) -> Option<String>;
+    /// `preview_queue(limit)`: the jobs the next round would pick, scored again; nothing is sent.
+    fn preview_queue(&self, limit: usize) -> giga_core::Result<Vec<Job>>;
     /// `answer_skipped(job_id, answer)`: save the user's answer to a skipped job's questions and put it
     /// back in the queue.
     fn answer_skipped(&self, job_id: i64, answer: &str) -> Reply;
@@ -123,6 +125,9 @@ impl AutoApi for Arc<AutoApplyManager> {
     }
     fn resolve_cv_path(&self, job: &Job, cv_override: &str) -> Option<String> {
         AutoApplyManager::resolve_cv_path(self, job, cv_override)
+    }
+    fn preview_queue(&self, limit: usize) -> giga_core::Result<Vec<Job>> {
+        AutoApplyManager::preview_queue(self, limit)
     }
     fn qa_file_lock(&self) -> &Mutex<()> {
         AutoApplyManager::qa_file_lock(self)

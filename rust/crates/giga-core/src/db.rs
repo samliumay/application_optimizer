@@ -21,9 +21,9 @@ use serde_json::{Map, Value};
 
 use crate::error::{Error, Result};
 use crate::models::{
-    ACTIVE_RUN_STATUSES, Application, ClosingItem, EASY_APPLY_TAG, HumanJob, InterviewItem, Job, JobUpdate, NATO_ATS,
-    NATO_LIST_MIN_SCORE, NewJob, PAUSED_RUN_STATUSES, QUIET_AFTER_DAYS, QueueFilter, Run, RunUpdate, SOURCE_ATS_MAP,
-    SentItem, Stats, Summary, UpsertCounts, VALID_RUN_STATUSES, VALID_STATUSES,
+    ACTIVE_RUN_STATUSES, Application, ClosingItem, EASY_APPLY_TAG, HumanJob, ImportCounts, InterviewItem, Job,
+    JobUpdate, NATO_ATS, NATO_LIST_MIN_SCORE, NewJob, PAUSED_RUN_STATUSES, QUIET_AFTER_DAYS, QueueFilter, Run,
+    RunUpdate, SOURCE_ATS_MAP, Score, SentItem, Stats, Summary, UpsertCounts, VALID_RUN_STATUSES, VALID_STATUSES,
 };
 use crate::text::{casefold, fold, py_strip, take_chars};
 use crate::time;
@@ -237,6 +237,10 @@ const RUN_SELECT: &str = "SELECT r.*, j.company, j.title, j.url, j.location, j.a
 /// The "Other feeds" names a source list had before the remote boards, and the boards' `ats` values.
 const OLDER_OTHER_FEEDS: [&str; 2] = ["arbeitnow", "remotive"];
 const REMOTE_BOARD_ATS: [&str; 3] = ["remoteok", "himalayas", "weworkremotely"];
+
+/// Job statuses of an application that was sent; [`JobDb::import_history`] brings these over.
+const SENT_STATUSES: [&str; 4] = ["applied", "interview", "offer", "rejected"];
+const SENT_SQL: &str = "'applied', 'interview', 'offer', 'rejected'";
 
 /// The skip reasons [`JobDb::requeue_skipped`] accepts.
 pub const REQUEUE_REASONS: [&str; 2] = ["paused_login", "paused_captcha"];
@@ -475,6 +479,38 @@ impl JobDb {
 
     /// Change some fields of a job and return it. `Error::Value("Invalid status: x")` for a bad
     /// status; an `interview_at` that is not ISO 8601 is Python's `fromisoformat` `ValueError`.
+    /// Jobs a round may still send ("new" or "shortlisted", not NATO, which the user always sends): the
+    /// ones a round scores again.
+    pub fn queued_jobs(&self) -> Result<Vec<Job>> {
+        self.with_tx(|conn| {
+            query_all(
+                conn,
+                &format!(
+                    "SELECT * FROM jobs WHERE status IN ('new', 'shortlisted') AND ats != '{NATO_ATS}' ORDER BY id"
+                ),
+                &[],
+                job_from_row,
+            )
+        })
+    }
+
+    /// Save fresh scores (job id, score). Only rows whose score, track, tier, CV or reasons changed are
+    /// written; returns how many. `updated_at` is left alone, so the job list's order by date holds.
+    pub fn save_scores(&self, scores: &[(i64, Score)]) -> Result<usize> {
+        self.with_tx(|conn| {
+            let mut changed = 0;
+            for (id, s) in scores {
+                let reasons = crate::pyjson::to_string(&s.reasons)?;
+                changed += conn.execute(
+                    "UPDATE jobs SET score = ?1, track = ?2, tier = ?3, cv_path = ?4, reasons_json = ?5
+                     WHERE id = ?6 AND (score != ?1 OR track != ?2 OR tier != ?3 OR cv_path != ?4 OR reasons_json != ?5)",
+                    rusqlite::params![s.score, s.track, s.tier, s.cv_path, reasons, id],
+                )?;
+            }
+            Ok(changed)
+        })
+    }
+
     pub fn update_job(&self, job_id: i64, update: &JobUpdate) -> Result<Option<Job>> {
         let now = time::now_iso();
         let mut sets: Vec<&str> = vec!["updated_at = ?"];
@@ -881,8 +917,13 @@ impl JobDb {
         let kariyer_min = filter.kariyer_min_score.unwrap_or(min_score);
         let wanted = filter.wanted;
         let low = if wanted.is_some() { filter.wanted_min_score } else { 100 };
-        let mut params: Vec<SqlValue> =
-            vec![SqlValue::Integer(kariyer_min.min(low)), SqlValue::Integer(min_score.min(low))];
+        // A preview scores again after reading, so the stored scores must not filter anything out.
+        let (kariyer_floor, floor) = (kariyer_min.min(low), min_score.min(low));
+        let mut params: Vec<SqlValue> = if filter.rescore.is_some() {
+            vec![SqlValue::Integer(i64::MIN), SqlValue::Integer(i64::MIN)]
+        } else {
+            vec![SqlValue::Integer(kariyer_floor), SqlValue::Integer(floor)]
+        };
         if filter.only_shortlisted {
             clauses.push("j.status = 'shortlisted'".into());
         } else {
@@ -974,6 +1015,24 @@ impl JobDb {
             let rows = query_all(conn, &sql, &params, job_from_row)?;
             Ok((taken, per_company, rows))
         })?;
+        if let Some(rescore) = filter.rescore {
+            for row in &mut rows {
+                let fresh = rescore(row);
+                row.score = fresh.score;
+                row.track = fresh.track;
+                row.tier = fresh.tier;
+                row.cv_path = fresh.cv_path;
+                row.reasons = Value::from(fresh.reasons);
+            }
+            rows.retain(|r| from_chosen_page(r) || r.score >= if r.ats == "kariyer" { kariyer_floor } else { floor });
+            rows.sort_by(|a, b| {
+                (a.status != "shortlisted", std::cmp::Reverse(a.score), std::cmp::Reverse(&a.updated_at)).cmp(&(
+                    b.status != "shortlisted",
+                    std::cmp::Reverse(b.score),
+                    std::cmp::Reverse(&b.updated_at),
+                ))
+            });
+        }
         if let Some(wanted) = wanted {
             rows.retain(|r| {
                 r.score >= (if r.ats == "kariyer" { kariyer_min } else { min_score })
@@ -1131,6 +1190,144 @@ impl JobDb {
             )?;
             conn.execute("DELETE FROM automation_runs WHERE archived = 1 AND finished_at < ?", [&midnight])?;
             Ok(ids)
+        })
+    }
+
+    /// Bring the sent jobs (applied, interview, offer, rejected) of an older database into this one,
+    /// so that "never the same role twice" and the company limit see them after the database was
+    /// replaced. A job is matched by `external_id`, else by its link. A match that is not sent yet is
+    /// marked with the older status; a sent one keeps its status and gets the earlier `applied_at`.
+    /// Jobs not here are added. Each gets the note "Imported from <file>" once, so a second import
+    /// changes nothing. No automation runs are created. The older file is only read.
+    pub fn import_history(&self, older: &Path) -> Result<ImportCounts> {
+        let same = |a: &Path, b: &Path| match (a.canonicalize(), b.canonicalize()) {
+            (Ok(a), Ok(b)) => a == b,
+            _ => false,
+        };
+        if same(older, &self.path) {
+            return Err(Error::Value("That is this database; choose the older copy.".into()));
+        }
+        if !older.is_file() {
+            return Err(Error::Value(format!("No database at {}", older.display())));
+        }
+        let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let old = Connection::open_with_flags(older, flags)?;
+        let mut stmt = old.prepare(&format!("SELECT * FROM jobs WHERE status IN ({SENT_SQL}) ORDER BY id"))?;
+        let names: Vec<String> = stmt.column_names().map(str::to_string).collect();
+        let sent: Vec<Map<String, Value>> = stmt
+            .query_map([], |r| {
+                let mut row = Map::new();
+                for name in &names {
+                    let value = match r.get::<_, SqlValue>(name.as_str())? {
+                        SqlValue::Integer(i) => Value::from(i),
+                        SqlValue::Text(t) => Value::String(t),
+                        SqlValue::Real(f) => Value::from(f as i64),
+                        _ => Value::String(String::new()),
+                    };
+                    row.insert(name.clone(), value);
+                }
+                Ok(row)
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        drop(stmt);
+        drop(old);
+
+        // The file and its folder ("backup-before-reset/applications.db"), not the whole path.
+        let mut label: Vec<String> =
+            older.components().rev().take(2).map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
+        label.reverse();
+        let note = format!("[Imported from {}]", label.join("/"));
+        let now = time::now_iso();
+        self.with_tx(|conn| {
+            let mut counts = ImportCounts::default();
+            for row in &sent {
+                counts.found += 1;
+                let text = |k: &str| match row.get(k) {
+                    Some(Value::String(s)) => s.clone(),
+                    Some(Value::Number(n)) => n.to_string(),
+                    _ => String::new(),
+                };
+                let (ext, url, old_status) = (text("external_id"), py_strip(&text("url")).to_string(), text("status"));
+                // Before `applied_at` was kept for every sent status, the row's last change is the best date.
+                let applied_at = ["applied_at", "updated_at", "created_at"]
+                    .iter()
+                    .map(|k| text(k))
+                    .find(|a| !a.is_empty())
+                    .unwrap_or_else(|| now.clone());
+                let here = query_one(
+                    conn,
+                    "SELECT * FROM jobs WHERE external_id = ? OR (? != '' AND trim(url) = ?) ORDER BY external_id = ? DESC, id LIMIT 1",
+                    &[
+                        SqlValue::Text(ext.clone()),
+                        SqlValue::Text(url.clone()),
+                        SqlValue::Text(url.clone()),
+                        SqlValue::Text(ext.clone()),
+                    ],
+                    job_from_row,
+                )?;
+                match here {
+                    None => {
+                        let old_notes = py_strip(&text("notes")).to_string();
+                        let notes = if old_notes.is_empty() { note.clone() } else { format!("{old_notes}\n{note}") };
+                        let created = Some(text("created_at")).filter(|c| !c.is_empty()).unwrap_or_else(|| now.clone());
+                        conn.execute(
+                            "
+                        INSERT INTO jobs (
+                            external_id, company, ats, title, location, region, url,
+                            description, score, track, tier, cv_path, reasons_json,
+                            status, notes, created_at, updated_at, applied_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ",
+                            rusqlite::params![
+                                ext,
+                                text("company"),
+                                text("ats"),
+                                text("title"),
+                                text("location"),
+                                text("region"),
+                                text("url"),
+                                text("description"),
+                                row.get("score").and_then(Value::as_i64).unwrap_or(0),
+                                text("track"),
+                                text("tier"),
+                                text("cv_path"),
+                                Some(text("reasons_json")).filter(|r| !r.is_empty()).unwrap_or_else(|| "[]".into()),
+                                old_status,
+                                notes,
+                                created,
+                                now,
+                                applied_at
+                            ],
+                        )?;
+                        counts.inserted += 1;
+                    }
+                    Some(job) => {
+                        let is_sent = SENT_STATUSES.contains(&job.status.as_str());
+                        let earlier = job.applied_at.is_empty() || applied_at < job.applied_at;
+                        let noted = job.notes.contains(&note);
+                        if is_sent && !earlier && noted {
+                            counts.unchanged += 1;
+                            continue;
+                        }
+                        let status = if is_sent { job.status.clone() } else { old_status };
+                        let at = if earlier { applied_at } else { job.applied_at.clone() };
+                        let notes = if noted {
+                            job.notes.clone()
+                        } else if py_strip(&job.notes).is_empty() {
+                            note.clone()
+                        } else {
+                            format!("{}\n{note}", py_strip(&job.notes))
+                        };
+                        conn.execute(
+                            "UPDATE jobs SET status = ?, applied_at = ?, notes = ?, human_reason = CASE WHEN ? THEN human_reason ELSE '' END,
+                                human_detail = CASE WHEN ? THEN human_detail ELSE '' END, updated_at = ? WHERE id = ?",
+                            rusqlite::params![status, at, notes, is_sent, is_sent, now, job.id],
+                        )?;
+                        if is_sent { counts.dated += 1 } else { counts.marked += 1 }
+                    }
+                }
+            }
+            Ok(counts)
         })
     }
 

@@ -49,87 +49,6 @@
     "result": {
       "jobs": [
         {
-          "external_id": "lever:acme:l1",
-          "company": "Acme",
-          "ats": "lever",
-          "title": "Security Engineer",
-          "location": "Berlin, Remote",
-          "region": "EU",
-          "url": "https://jobs.lever.co/acme/l1",
-          "description": "SIEM & EDR, 3+ years of experience You Rust",
-          "company_tier": "global",
-          "score": 81,
-          "track": "cyber",
-          "tier": "global",
-          "cv_path": "/cv/global_cyber.pdf",
-          "reasons": [
-            "Track CYBER: siem, edr, security engineer, security",
-            "+4 Rust match",
-            "+12 EMEA / EU / UK",
-            "+6 Good seniority fit",
-            "+5 Asks 3 yrs (ideal)"
-          ]
-        },
-        {
-          "external_id": "ashby:ash:a1",
-          "company": "Ash",
-          "ats": "ashby",
-          "title": "ML Engineer",
-          "location": "Amsterdam (Remote)",
-          "region": "Global",
-          "url": "https://jobs.ashbyhq.com/ash/a1",
-          "description": "LLM agentic",
-          "company_tier": "global",
-          "score": 68,
-          "track": "ai",
-          "tier": "global",
-          "cv_path": "/cv/global_ai.pdf",
-          "reasons": [
-            "Track AI: llm, agentic, ml engineer",
-            "+12 EMEA / EU / UK",
-            "+6 Good seniority fit"
-          ]
-        },
-        {
-          "external_id": "greenhouse:gh:8",
-          "company": "GH",
-          "ats": "greenhouse",
-          "title": "Firmware Engineer",
-          "location": "Istanbul",
-          "region": "TR",
-          "url": "",
-          "description": "",
-          "company_tier": "global",
-          "score": 61,
-          "track": "embedded",
-          "tier": "global",
-          "cv_path": "/cv/global_embedded.pdf",
-          "reasons": [
-            "Track EMBEDDED: firmware",
-            "+18 Turkey (Ankara/Istanbul)",
-            "+6 Good seniority fit"
-          ]
-        },
-        {
-          "external_id": "greenhouse:gh:7",
-          "company": "GH",
-          "ats": "greenhouse",
-          "title": "Backend Developer",
-          "location": "London",
-          "region": "TR",
-          "url": "https://boards.greenhouse.io/gh/jobs/7",
-          "description": "Python",
-          "company_tier": "global",
-          "score": 48,
-          "track": "software",
-          "tier": "global",
-          "cv_path": "/cv/global_software.pdf",
-          "reasons": [
-            "Track SOFTWARE: python, backend",
-            "+12 EMEA / EU / UK"
-          ]
-        },
-        {
           "external_id": "ashby:ash:https://jobs.ashbyhq.com/ash/a2",
           "company": "Ash",
           "ats": "ashby",
@@ -138,36 +57,16 @@
           "region": "Global",
           "url": "https://jobs.ashbyhq.com/ash/a2",
           "description": "",
-          "company_tier": "global",
-          "score": 48,
+          "score": 53,
           "track": "ai",
           "tier": "global",
           "cv_path": "/cv/global_ai.pdf",
           "reasons": [
             "Track AI: ai engineer",
-            "+10 Open Remote",
+            "+15 Remote, open from Türkiye",
             "+6 Good seniority fit"
-          ]
-        },
-        {
-          "external_id": "lever:acme:4",
-          "company": "Acme",
-          "ats": "lever",
-          "title": "Senior Backend Developer",
-          "location": "London",
-          "region": "EU",
-          "url": "https://a/apply",
-          "description": "Python",
-          "company_tier": "global",
-          "score": 40,
-          "track": "software",
-          "tier": "global",
-          "cv_path": "/cv/global_software.pdf",
-          "reasons": [
-            "Track SOFTWARE: python, backend",
-            "+12 EMEA / EU / UK",
-            "-8 Senior title (stretch)"
-          ]
+          ],
+          "company_tier": "global"
         },
         {
           "external_id": "greenhouse:gh:9",
@@ -178,14 +77,96 @@
           "region": "TR",
           "url": "",
           "description": "",
-          "company_tier": "global",
           "score": 34,
           "track": "cyber",
           "tier": "global",
           "cv_path": "/cv/global_cyber.pdf",
           "reasons": [
             "Track CYBER: red team"
-          ]
+          ],
+          "company_tier": "global"
+        },
+        {
+          "external_id": "lever:acme:l1",
+          "company": "Acme",
+          "ats": "lever",
+          "title": "Security Engineer",
+          "location": "Berlin, Remote",
+          "region": "EU",
+          "url": "https://jobs.lever.co/acme/l1",
+          "description": "SIEM & EDR, 3+ years of experience You Rust",
+          "score": 29,
+          "track": "cyber",
+          "tier": "global",
+          "cv_path": "/cv/global_cyber.pdf",
+          "reasons": [
+            "Track CYBER: siem, edr, security engineer, security",
+            "+4 Rust match",
+            "-40 Abroad without visa sponsorship",
+            "+6 Good seniority fit",
+            "+5 Asks 3 yrs (ideal)"
+          ],
+          "company_tier": "global"
+        },
+        {
+          "external_id": "ashby:ash:a1",
+          "company": "Ash",
+          "ats": "ashby",
+          "title": "ML Engineer",
+          "location": "Amsterdam (Remote)",
+          "region": "Global",
+          "url": "https://jobs.ashbyhq.com/ash/a1",
+          "description": "LLM agentic",
+          "score": 16,
+          "track": "ai",
+          "tier": "global",
+          "cv_path": "/cv/global_ai.pdf",
+          "reasons": [
+            "Track AI: llm, agentic, ml engineer",
+            "-40 Abroad without visa sponsorship",
+            "+6 Good seniority fit"
+          ],
+          "company_tier": "global"
+        },
+        {
+          "external_id": "greenhouse:gh:8",
+          "company": "GH",
+          "ats": "greenhouse",
+          "title": "Firmware Engineer",
+          "location": "Istanbul",
+          "region": "TR",
+          "url": "",
+          "description": "",
+          "score": 3,
+          "track": "embedded",
+          "tier": "global",
+          "cv_path": "/cv/global_embedded.pdf",
+          "reasons": [
+            "Track EMBEDDED: firmware",
+            "-40 On-site outside Ankara",
+            "+6 Good seniority fit"
+          ],
+          "company_tier": "global"
+        },
+        {
+          "external_id": "lever:acme:4",
+          "company": "Acme",
+          "ats": "lever",
+          "title": "Senior Backend Developer",
+          "location": "London",
+          "region": "EU",
+          "url": "https://a/apply",
+          "description": "Python",
+          "score": 0,
+          "track": "software",
+          "tier": "global",
+          "cv_path": "/cv/global_software.pdf",
+          "reasons": [
+            "Track SOFTWARE: python, backend",
+            "-40 Abroad without visa sponsorship",
+            "At most 30: senior/lead title"
+          ],
+          "company_tier": "global"
         },
         {
           "external_id": "lever:acme:None",
@@ -196,16 +177,36 @@
           "region": "EU",
           "url": "",
           "description": "",
-          "company_tier": "global",
-          "score": 11,
+          "score": 0,
           "track": "software",
           "tier": "global",
           "cv_path": "/cv/global_software.pdf",
           "reasons": [
             "Track SOFTWARE: platform engineer",
-            "+12 EMEA / EU / UK",
-            "-28 Staff/Principal/Director seniority"
-          ]
+            "-40 Abroad without visa sponsorship",
+            "-28 Staff/Principal/Director seniority",
+            "At most 30: senior/lead title"
+          ],
+          "company_tier": "global"
+        },
+        {
+          "external_id": "greenhouse:gh:7",
+          "company": "GH",
+          "ats": "greenhouse",
+          "title": "Backend Developer",
+          "location": "London",
+          "region": "TR",
+          "url": "https://boards.greenhouse.io/gh/jobs/7",
+          "description": "Python",
+          "score": 0,
+          "track": "software",
+          "tier": "global",
+          "cv_path": "/cv/global_software.pdf",
+          "reasons": [
+            "Track SOFTWARE: python, backend",
+            "-40 Abroad without visa sponsorship"
+          ],
+          "company_tier": "global"
         }
       ],
       "count": 8,
@@ -275,50 +276,10 @@
     "mode": "TR",
     "min_score": 40,
     "result": {
-      "jobs": [
-        {
-          "external_id": "greenhouse:gh:8",
-          "company": "GH",
-          "ats": "greenhouse",
-          "title": "Firmware Engineer",
-          "location": "Istanbul",
-          "region": "TR",
-          "url": "",
-          "description": "",
-          "company_tier": "global",
-          "score": 61,
-          "track": "embedded",
-          "tier": "global",
-          "cv_path": "/cv/global_embedded.pdf",
-          "reasons": [
-            "Track EMBEDDED: firmware",
-            "+18 Turkey (Ankara/Istanbul)",
-            "+6 Good seniority fit"
-          ]
-        },
-        {
-          "external_id": "greenhouse:gh:7",
-          "company": "GH",
-          "ats": "greenhouse",
-          "title": "Backend Developer",
-          "location": "London",
-          "region": "TR",
-          "url": "https://boards.greenhouse.io/gh/jobs/7",
-          "description": "Python",
-          "company_tier": "global",
-          "score": 48,
-          "track": "software",
-          "tier": "global",
-          "cv_path": "/cv/global_software.pdf",
-          "reasons": [
-            "Track SOFTWARE: python, backend",
-            "+12 EMEA / EU / UK"
-          ]
-        }
-      ],
-      "count": 2,
+      "jobs": [],
+      "count": 0,
       "per_company": {
-        "GH": 2
+        "GH": 0
       },
       "errors": []
     }
@@ -375,16 +336,16 @@
           "region": "TR",
           "url": "https://tr.linkedin.com/jobs/view/x-4100000001",
           "description": "LinkedIn public listing matched by query 'security engineer' in Ankara, Türkiye. Open the LinkedIn URL to read full JD or paste JD into Notes/Sonnet.",
-          "company_tier": "general",
           "score": 63,
           "track": "cyber",
           "tier": "general",
           "cv_path": "/cv/general_cyber.pdf",
           "reasons": [
             "Track CYBER: security engineer, security",
-            "+18 Turkey (Ankara/Istanbul)",
+            "+18 Ankara",
             "+6 Good seniority fit"
-          ]
+          ],
+          "company_tier": "general"
         },
         {
           "external_id": "linkedin:linkedinemployerrustdeveloper",
@@ -395,16 +356,16 @@
           "region": "TR",
           "url": "https://tr.linkedin.com/jobs/view/x-abc",
           "description": "LinkedIn public listing matched by query 'security engineer' in Turkey. Open the LinkedIn URL to read full JD or paste JD into Notes/Sonnet.",
-          "company_tier": "general",
-          "score": 54,
+          "score": 44,
           "track": "software",
           "tier": "general",
           "cv_path": "/cv/general_software.pdf",
           "reasons": [
             "Track SOFTWARE: rust",
             "+4 Rust match",
-            "+18 Turkey (Ankara/Istanbul)"
-          ]
+            "+8 Turkey (no city given)"
+          ],
+          "company_tier": "general"
         },
         {
           "external_id": "linkedin:4100000004",
@@ -415,15 +376,15 @@
           "region": "TR",
           "url": "https://tr.linkedin.com/jobs/view/x-4100000004",
           "description": "LinkedIn public listing matched by query 'Data Analyst' in İstanbul. Open the LinkedIn URL to read full JD or paste JD into Notes/Sonnet.",
-          "company_tier": "global",
-          "score": 28,
+          "score": 0,
           "track": "cyber",
           "tier": "global",
           "cv_path": "/cv/global_cyber.pdf",
           "reasons": [
-            "+18 Turkey (Ankara/Istanbul)",
-            "-8 Senior title (stretch)"
-          ]
+            "-40 On-site outside Ankara",
+            "At most 30: senior/lead title"
+          ],
+          "company_tier": "global"
         }
       ],
       "count": 3,
@@ -482,16 +443,16 @@
           "region": "TR",
           "url": "https://tr.linkedin.com/jobs/view/x-4100000009",
           "description": "LinkedIn public listing matched by query 'a' in Ankara. Open the LinkedIn URL to read full JD or paste JD into Notes/Sonnet.",
-          "company_tier": "general",
           "score": 54,
           "track": "software",
           "tier": "general",
           "cv_path": "",
           "reasons": [
             "Track SOFTWARE: backend",
-            "+18 Turkey (Ankara/Istanbul)",
+            "+18 Ankara",
             "+6 Good seniority fit"
-          ]
+          ],
+          "company_tier": "general"
         }
       ],
       "count": 1,
@@ -540,19 +501,19 @@
           "region": "NATO",
           "url": "https://www.unjobnet.org/jobs/detail/111",
           "description": "NATO official vacancy (Mons (Belgium), The Hague). Grade: NATO G13. Closing: 05 Jan 2099. Staff / Project post. Apply via NATO Talent Acquisition Platform (Taleo) or view full description on UNjobnet.",
-          "company_tier": "nato",
-          "nato_grade": "G13",
-          "is_temp": false,
           "score": 85,
           "track": "cyber",
           "tier": "nato",
           "cv_path": "/cv/nato_cyber.pdf",
           "reasons": [
             "Track CYBER: security engineer, cyber, security",
-            "+12 EMEA / EU / UK",
+            "+12 NATO post in EMEA",
             "+6 Good seniority fit",
             "+16 Ideal NATO grade (G13)"
-          ]
+          ],
+          "company_tier": "nato",
+          "nato_grade": "G13",
+          "is_temp": false
         },
         {
           "external_id": "nato:/jobs/detail/223",
@@ -563,17 +524,17 @@
           "region": "NATO",
           "url": "https://www.unjobnet.org/jobs/detail/223",
           "description": "NATO official vacancy (Europe (NATO)). Grade: NATO G15. Closing: 1 Feb 2099. Staff / Project post. Apply via NATO Talent Acquisition Platform (Taleo) or view full description on UNjobnet.",
-          "company_tier": "nato",
-          "nato_grade": "G15",
-          "is_temp": false,
           "score": 46,
           "track": "cyber",
           "tier": "nato",
           "cv_path": "/cv/nato_cyber.pdf",
           "reasons": [
-            "+12 EMEA / EU / UK",
+            "+12 NATO post in EMEA",
             "+16 Ideal NATO grade (G15)"
-          ]
+          ],
+          "company_tier": "nato",
+          "nato_grade": "G15",
+          "is_temp": false
         }
       ],
       "count": 2,
@@ -636,95 +597,16 @@
           "region": "Global",
           "url": "",
           "description": "",
-          "company_tier": "global",
-          "score": 70,
+          "score": 75,
           "track": "cyber",
           "tier": "global",
           "cv_path": "/cv/global_cyber.pdf",
           "reasons": [
             "Track CYBER: cloud security, security engineer, security",
-            "+10 Open Remote",
+            "+15 Remote, open from Türkiye",
             "+6 Good seniority fit"
-          ]
-        },
-        {
-          "external_id": "baykar:1",
-          "company": "Baykar Tech",
-          "ats": "baykar",
-          "title": "Embedded Software Engineer",
-          "location": "Istanbul, Turkey",
-          "region": "TR",
-          "url": "https://kariyer.baykartech.com/en/open-positions/detail/embedded-sw/",
-          "description": "[Avionics] Baykar Tech (Avionics) full-time engineering role in Istanbul/Turkey. Position: Embedded Software Engineer.",
-          "company_tier": "general",
-          "score": 61,
-          "track": "embedded",
-          "tier": "general",
-          "cv_path": "/cv/general_embedded.pdf",
-          "reasons": [
-            "Track EMBEDDED: embedded",
-            "+18 Turkey (Ankara/Istanbul)",
-            "+6 Good seniority fit"
-          ]
-        },
-        {
-          "external_id": "baykar:3",
-          "company": "Baykar Tech",
-          "ats": "baykar",
-          "title": "Yazılım Mühendisi",
-          "location": "Istanbul, Turkey",
-          "region": "TR",
-          "url": "https://kariyer.baykartech.com/en/open-positions/detail/3/",
-          "description": "[Yazılım] C++ and Rust",
-          "company_tier": "general",
-          "score": 60,
-          "track": "software",
-          "tier": "general",
-          "cv_path": "/cv/general_software.pdf",
-          "reasons": [
-            "Track SOFTWARE: rust, yazılım mühendisi",
-            "+4 Rust match",
-            "+18 Turkey (Ankara/Istanbul)"
-          ]
-        },
-        {
-          "external_id": "arbeitnow:x-2",
-          "company": "EU Employer",
-          "ats": "arbeitnow",
-          "title": "Embedded Developer",
-          "location": "Europe",
-          "region": "EU",
-          "url": "",
-          "description": "",
-          "company_tier": "global",
-          "score": 49,
-          "track": "embedded",
-          "tier": "global",
-          "cv_path": "/cv/global_embedded.pdf",
-          "reasons": [
-            "Track EMBEDDED: embedded",
-            "+12 EMEA / EU / UK"
-          ]
-        },
-        {
-          "external_id": "arbeitnow:x-1",
-          "company": "EU Employer",
-          "ats": "arbeitnow",
-          "title": "Software Engineer",
-          "location": "Berlin (Remote)",
-          "region": "EU",
-          "url": "",
-          "description": "Go",
-          "company_tier": "global",
-          "score": 48,
-          "track": "software",
-          "tier": "global",
-          "cv_path": "/cv/global_software.pdf",
-          "reasons": [
-            "Track SOFTWARE: software engineer",
-            "+12 EMEA / EU / UK",
-            "+6 Good seniority fit"
-          ]
+          ],
+          "company_tier": "global"
         },
         {
           "external_id": "remotive:5",
@@ -735,15 +617,94 @@
           "region": "Global",
           "url": "https://remotive.com/5",
           "description": "",
-          "company_tier": "global",
-          "score": 36,
+          "score": 39,
           "track": "cyber",
           "tier": "global",
           "cv_path": "/cv/global_cyber.pdf",
           "reasons": [
-            "+12 EMEA / EU / UK",
+            "+15 Remote, open from Türkiye",
             "+6 Good seniority fit"
-          ]
+          ],
+          "company_tier": "global"
+        },
+        {
+          "external_id": "baykar:1",
+          "company": "Baykar Tech",
+          "ats": "baykar",
+          "title": "Embedded Software Engineer",
+          "location": "Istanbul, Turkey",
+          "region": "TR",
+          "url": "https://kariyer.baykartech.com/en/open-positions/detail/embedded-sw/",
+          "description": "[Avionics] Baykar Tech (Avionics) full-time engineering role in Istanbul/Turkey. Position: Embedded Software Engineer.",
+          "score": 3,
+          "track": "embedded",
+          "tier": "general",
+          "cv_path": "/cv/general_embedded.pdf",
+          "reasons": [
+            "Track EMBEDDED: embedded",
+            "-40 On-site outside Ankara",
+            "+6 Good seniority fit"
+          ],
+          "company_tier": "general"
+        },
+        {
+          "external_id": "baykar:3",
+          "company": "Baykar Tech",
+          "ats": "baykar",
+          "title": "Yazılım Mühendisi",
+          "location": "Istanbul, Turkey",
+          "region": "TR",
+          "url": "https://kariyer.baykartech.com/en/open-positions/detail/3/",
+          "description": "[Yazılım] C++ and Rust",
+          "score": 2,
+          "track": "software",
+          "tier": "general",
+          "cv_path": "/cv/general_software.pdf",
+          "reasons": [
+            "Track SOFTWARE: rust, yazılım mühendisi",
+            "+4 Rust match",
+            "-40 On-site outside Ankara"
+          ],
+          "company_tier": "general"
+        },
+        {
+          "external_id": "arbeitnow:x-1",
+          "company": "EU Employer",
+          "ats": "arbeitnow",
+          "title": "Software Engineer",
+          "location": "Berlin (Remote)",
+          "region": "EU",
+          "url": "",
+          "description": "Go",
+          "score": 0,
+          "track": "software",
+          "tier": "global",
+          "cv_path": "/cv/global_software.pdf",
+          "reasons": [
+            "Track SOFTWARE: software engineer",
+            "-40 Abroad without visa sponsorship",
+            "+6 Good seniority fit"
+          ],
+          "company_tier": "global"
+        },
+        {
+          "external_id": "arbeitnow:x-2",
+          "company": "EU Employer",
+          "ats": "arbeitnow",
+          "title": "Embedded Developer",
+          "location": "Europe",
+          "region": "EU",
+          "url": "",
+          "description": "",
+          "score": 0,
+          "track": "embedded",
+          "tier": "global",
+          "cv_path": "/cv/global_embedded.pdf",
+          "reasons": [
+            "Track EMBEDDED: embedded",
+            "-40 Abroad without visa sponsorship"
+          ],
+          "company_tier": "global"
         }
       ],
       "count": 6,

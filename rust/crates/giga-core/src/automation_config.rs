@@ -137,6 +137,12 @@ impl AutomationConfig {
         self.0.get("email_codes").is_none_or(truthy)
     }
 
+    /// `email_applications`: whether an application may be sent as an email from the user's Gmail
+    /// (same browser) when the ad asks for applications by email. Off unless set to true.
+    pub fn email_applications(&self) -> bool {
+        self.0.get("email_applications").is_some_and(truthy)
+    }
+
     /// `str(cfg.get("model") or "sonnet")`: the Claude Code model alias.
     pub fn model(&self) -> String {
         self.text_or("model", "sonnet")
@@ -182,5 +188,7 @@ mod wait_tests {
         assert!(cfg(json!({})).email_codes());
         assert!(!cfg(json!({"email_codes": false})).email_codes());
         assert!(cfg(json!({"email_codes": true})).email_codes());
+        assert!(!cfg(json!({})).email_applications(), "off by default");
+        assert!(cfg(json!({"email_applications": true})).email_applications());
     }
 }

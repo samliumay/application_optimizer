@@ -15,9 +15,13 @@ fn external_ids() {
     }
 }
 
+/// The scores and reasons in it follow the scorer: `GIGA_BLESS_SCORER=1` rewrites the results after a
+/// deliberate scorer change (see scorer_golden.rs).
 #[test]
 fn rows_from_discovery() {
     let g = common::golden("jobs_from_discovery.json");
+    let bless = std::env::var_os("GIGA_BLESS_SCORER").is_some();
+    let mut blessed = g.clone();
     let items = g["items"].as_array().unwrap();
     let page_items = g["page_items"].as_array().unwrap();
     for key in ["plain", "with_guidance"] {
@@ -29,8 +33,15 @@ fn rows_from_discovery() {
         ];
         for (portal, raw, url, name, cap) in runs {
             let got = serde_json::to_value(jobs_from_discovery(raw, portal, url, name, cap, &profile)).unwrap();
-            assert_eq!(got, g["results"][format!("{portal}/{key}")], "{portal}/{key}");
+            if bless {
+                blessed["results"][format!("{portal}/{key}")] = got;
+            } else {
+                assert_eq!(got, g["results"][format!("{portal}/{key}")], "{portal}/{key}");
+            }
         }
+    }
+    if bless {
+        common::write_golden("jobs_from_discovery.json", &blessed);
     }
 }
 

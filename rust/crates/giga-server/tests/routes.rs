@@ -150,6 +150,15 @@ impl AutoApi for MockAuto {
         self.answer("resolve_cv_path", json!(cv_override));
         None
     }
+    fn preview_queue(&self, limit: usize) -> giga_core::Result<Vec<Job>> {
+        self.answer("preview_queue", json!(limit));
+        let job = json!({"id": 7, "external_id": "x", "company": "Ankara Sec", "ats": "lever", "title": "Security Engineer",
+            "location": "Ankara", "region": "TR", "url": "https://x.test/1", "description": "long text", "score": 80,
+            "track": "cyber", "tier": "general", "cv_path": "", "status": "new", "notes": "", "claude_analysis": "",
+            "claude_draft": "", "created_at": "", "updated_at": "", "applied_at": "", "human_reason": "",
+            "human_detail": "", "prepared": "", "interview_at": "", "cv_advice": "", "reasons": ["+18 Ankara"]});
+        Ok(vec![serde_json::from_value(job).unwrap()])
+    }
     fn qa_file_lock(&self) -> &Mutex<()> {
         &self.qa_lock
     }
@@ -524,6 +533,21 @@ fn runs_and_status() {
     assert_eq!(code, 200);
     assert_eq!(keys(&body), vec!["reading_page", "profile_task", "stats", "setup_problem", "human_count"]);
     assert_eq!(body["human_count"], 2);
+}
+
+/// The queue preview asks the manager (which sends nothing) and leaves out the long texts.
+#[test]
+fn queue_preview() {
+    let s = server();
+    let (code, body) = s.get("/api/auto/preview?limit=500");
+    assert_eq!(code, 200);
+    assert_eq!(s.auto.last("preview_queue"), Some(json!(100)));
+    let job = &body["jobs"][0];
+    assert_eq!((job["company"].clone(), job["reasons"].clone()), (json!("Ankara Sec"), json!(["+18 Ankara"])));
+    assert!(job.get("description").is_none());
+    s.get("/api/auto/preview");
+    assert_eq!(s.auto.last("preview_queue"), Some(json!(20)));
+    assert_eq!(s.get("/api/auto/preview?limit=x").0, 400);
 }
 
 /// TestHttpServerSmokeAndSecurity.test_api_cv_view_master_cv / test_api_cv_view_confinement,

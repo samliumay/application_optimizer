@@ -1,4 +1,8 @@
-//! golden/scorer.json, engineering_role.json and same_title.json: the scorer gives Python's answers.
+//! golden/scorer.json, engineering_role.json and same_title.json: the scorer gives the pinned answers.
+//! engineering_role.json and same_title.json are Python's. scorer.json's inputs are Python's; its
+//! outputs were regenerated when the location and seniority rules changed (see `score_and_route`):
+//! after a deliberate change, `GIGA_BLESS_SCORER=1 cargo test -p giga-jobs --test scorer_golden`
+//! writes the new outputs, and the diff is reviewed before it is committed.
 
 mod common;
 
@@ -27,7 +31,9 @@ fn every_score_and_reason() {
     let descriptions: Vec<&str> = g["descriptions"].as_array().unwrap().iter().map(|d| d.as_str().unwrap()).collect();
     let cases = g["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 660);
-    for case in cases {
+    let bless = std::env::var_os("GIGA_BLESS_SCORER").is_some();
+    let mut blessed = g.clone();
+    for (n, case) in cases.iter().enumerate() {
         let i = &case["input"];
         let profile = Profile::from_value(g["profiles"][i["profile"].as_str().unwrap()].clone());
         let input = ScoreInput {
@@ -39,6 +45,14 @@ fn every_score_and_reason() {
             ats: i["ats"].as_str().unwrap(),
         };
         let got = serde_json::to_value(score_and_route(&input, &profile)).unwrap();
-        assert_eq!(got, case["output"], "{i}");
+        if bless {
+            blessed["cases"][n]["output"] = got;
+        } else {
+            assert_eq!(got, case["output"], "{i}");
+        }
+    }
+    if bless {
+        let path = format!("{}/../../testdata/golden/scorer.json", env!("CARGO_MANIFEST_DIR"));
+        std::fs::write(&path, serde_json::to_string_pretty(&blessed).unwrap() + "\n").unwrap();
     }
 }

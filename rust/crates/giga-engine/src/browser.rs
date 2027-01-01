@@ -118,7 +118,7 @@ pub struct ClaudeCodeRunner {
     pub slot: Arc<ProcessSlot>,
     pub target: PlaywrightTarget,
     /// The app's own binary, run as the hook that keeps the worker out of Gmail's settings and the
-    /// Google account while it may read emailed codes (`email_codes`); `None`: no hook.
+    /// Google account while it may use Gmail (`email_codes`, `email_applications`); `None`: no hook.
     pub guard: Option<GuardCommand>,
 }
 
@@ -157,7 +157,9 @@ impl BrowserRunner for ClaudeCodeRunner {
             )?);
         }
         let mut argv = claude_browser_command(&claude_bin, &cfg.model(), mcp_config.as_deref());
-        if let Some(guard) = self.guard.as_ref().filter(|_| mcp_config.is_some() && cfg.email_codes()) {
+        if let Some(guard) =
+            self.guard.as_ref().filter(|_| mcp_config.is_some() && (cfg.email_codes() || cfg.email_applications()))
+        {
             argv.extend(["--settings".into(), claude_hook_settings(guard).into()]);
         }
         let spec = CommandSpec::from_argv(argv, self.tools.env.clone());

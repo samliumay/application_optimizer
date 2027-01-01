@@ -1,5 +1,6 @@
-//! The deterministic relevance score and CV router (`core/scorer.py`). Every pattern, keyword and
-//! weight is Python's, verbatim (generated from core/scorer.py); golden/scorer.json pins the results.
+//! The deterministic relevance score and CV router (`core/scorer.py`). The keywords and weights are
+//! Python's; the location and seniority rules were changed after the port (see [`score_and_route`]),
+//! and golden/scorer.json was regenerated for them.
 //!
 //! Matching gotcha: Python's `re.IGNORECASE` treats `i`, `I`, `ı` and `İ` as equal (and `s`/`ſ`,
 //! `k`/`K`/Kelvin sign); Rust's `(?i)` does not. Titles like "YAZILIM MÜHENDİSİ" must match the
@@ -26,8 +27,36 @@ pub const NON_ENG_TITLE_PATTERN: &str = r#"(?i)\b(account executive|sales|bdr|sd
 pub const ENG_TITLE_CUES_PATTERN: &str = r#"(?i)\b(engineer|developer|security|cyber|red team|threat|detection|soc\b|siem|edr|pentest|appsec|secops|devsecops|secdevops|devops|cloud|infrastructure|sre|reliability|research|scientist|machine learning|ml\b|ai\b|llm|agent|nlp|vision|backend|back-end|full[- ]?stack|frontend|systems|distributed|platform|embedded|firmware|hardware|kernel|linux|rust|c\+\+|iot|robotics|uav|drone|network|architect|cryptograph|trust|safety|evaluation|alignment|intern|graduate|mühendis|yazılım|siber|güvenlik|yapay zeka|gömülü|geliştirici|veri bilim|otonom)"#;
 /// `scorer.SENIORITY_HEAVY` (verbatim, `re.I` as `(?i)`).
 pub const SENIORITY_HEAVY_PATTERN: &str = r#"(?i)\b(principal|distinguished|fellow|vp\b|vice president|director|head of|chief|staff\b|sr\.?\s*staff|lead\s+architect|manager\b|architect\b)\b"#;
-/// `scorer.SENIORITY_SENIOR` (verbatim, `re.I` as `(?i)`).
-pub const SENIORITY_SENIOR_PATTERN: &str = r#"(?i)\b(senior|sr\.?)\b"#;
+/// Seniority above the user's level: senior, lead, staff, principal, head of, and the Turkish
+/// kıdemli and lider(i). The score is capped at [`OUT_OF_SCOPE_CAP`].
+pub const TOO_SENIOR_PATTERN: &str =
+    r#"(?i)\b(senior|sr\.?|kıdemli|lead|staff|principal|distinguished|head of|lider|lideri)\b"#;
+/// "Lead generation" is a kind of work, not a seniority; it is taken out before [`TOO_SENIOR_PATTERN`].
+pub const LEAD_GENERATION_PATTERN: &str = r#"(?i)\blead[- ]?gen(eration)?\b"#;
+/// Internships and student jobs (intern, stajyer, staj, Werkstudent, Praktikum): capped.
+pub const INTERNSHIP_PATTERN: &str = r#"(?i)\b(intern|interns|internship|internships|working student|werkstudent|werkstudentin|praktikum|praktikant|praktikantin)\b|\bstaj"#;
+/// IT support and help desk jobs (destek uzmanı, teknik destek, bilgi işlem): capped. A plain
+/// "Uzman" (specialist) is not one of them.
+pub const IT_SUPPORT_PATTERN: &str = r#"(?i)destek (uzman|eleman|mühendis|sorumlu|personel|teknisyen)|teknik destek|kullanıcı destek|bilgi işlem|bilgi islem|\b(help ?desk|service ?desk|it support|technical support|desktop support)\b"#;
+/// The most a job the user does not apply for (too senior, an internship, IT support) can score:
+/// below every queue threshold, the lower one for wanted companies included.
+pub const OUT_OF_SCOPE_CAP: i64 = 30;
+/// Remote work, in the location or the title.
+pub const REMOTE_PATTERN: &str =
+    r#"(?i)\b(remote|uzaktan|anywhere|worldwide|work from home|home office|fully distributed)\b"#;
+/// Visa sponsorship or relocation help offered, in the title or the description.
+pub const VISA_SUPPORT_PATTERN: &str = r#"(?i)visa sponsorship|sponsor(ship)? (for )?(your |a |the )?(work )?(visa|permit)|visa (support|assistance|help)|relocation (support|assistance|package|bonus|help|allowance)|(support|help|assist)( you)? with (your )?(visa|relocation|relocating|work permit)|blue card|work permit (support|assistance)|vize (desteği|sponsorluğu)|we sponsor|will sponsor|relocation (is )?(provided|offered|available|covered)"#;
+/// Sponsorship or relocation ruled out ("we do not sponsor visas"); wins over [`VISA_SUPPORT_PATTERN`].
+pub const NO_VISA_SUPPORT_PATTERN: &str = r#"(?i)\b(no|not|unable to|cannot|can't|can not|don't|do not|does not|doesn't|won't|will not|without)\b[^.;\n]{0,40}\b(sponsor|visa|relocation)"#;
+/// Words of [`LOCATION_EMEA_EXPLICIT_PATTERN`] that name no foreign place (Turkey, or a region
+/// open to it).
+const OPEN_PLACES: [&str; 11] =
+    ["turkey", "türkiye", "ankara", "istanbul", "izmir", "emea", "europe", "eu", "global", "anywhere", "worldwide"];
+/// Words of a Turkish location that are not a city: the country, the work mode, "+62 cities".
+const NOT_A_CITY: [&str; 18] = [
+    "turkey", "türkiye", "turkiye", "tr", "tur", "on", "site", "onsite", "hybrid", "hibrit", "remote", "uzaktan",
+    "cities", "city", "şehir", "and", "kariyer", "net",
+];
 /// `scorer.SENIORITY_FIT` (verbatim, `re.I` as `(?i)`).
 pub const SENIORITY_FIT_PATTERN: &str = r#"(?i)\b(junior|associate|mid[- ]?level|early career|new grad|graduate|entry|ii\b|i\b|level\s*[123]|engineer\b)\b"#;
 /// `scorer.LOCATION_NON_EMEA` (verbatim, `re.I` as `(?i)`).
@@ -219,10 +248,17 @@ struct Patterns {
     non_eng: Regex,
     eng_cues: Regex,
     heavy: Regex,
-    senior: Regex,
+    too_senior: Regex,
+    lead_generation: Regex,
+    internship: Regex,
+    it_support: Regex,
     fit: Regex,
     non_emea: Regex,
     emea: Regex,
+    remote: Regex,
+    ankara: Regex,
+    visa_support: Regex,
+    no_visa_support: Regex,
     tr_loc: Regex,
     years: Regex,
     nato: Regex,
@@ -233,10 +269,17 @@ static PATTERNS: LazyLock<Patterns> = LazyLock::new(|| Patterns {
     non_eng: py_ignorecase(NON_ENG_TITLE_PATTERN),
     eng_cues: py_ignorecase(ENG_TITLE_CUES_PATTERN),
     heavy: py_ignorecase(SENIORITY_HEAVY_PATTERN),
-    senior: py_ignorecase(SENIORITY_SENIOR_PATTERN),
+    too_senior: py_ignorecase(TOO_SENIOR_PATTERN),
+    lead_generation: py_ignorecase(LEAD_GENERATION_PATTERN),
+    internship: py_ignorecase(INTERNSHIP_PATTERN),
+    it_support: py_ignorecase(IT_SUPPORT_PATTERN),
     fit: py_ignorecase(SENIORITY_FIT_PATTERN),
     non_emea: py_ignorecase(LOCATION_NON_EMEA_PATTERN),
     emea: py_ignorecase(LOCATION_EMEA_EXPLICIT_PATTERN),
+    remote: py_ignorecase(REMOTE_PATTERN),
+    ankara: py_ignorecase(r"\bankara\b"),
+    visa_support: py_ignorecase(VISA_SUPPORT_PATTERN),
+    no_visa_support: py_ignorecase(NO_VISA_SUPPORT_PATTERN),
     tr_loc: compile(r"turkey|türkiye|ankara|istanbul|i\u{307}stanbul|izmir|kocaeli|gebze|bursa|eskişehir|eskisehir"),
     years: compile(r"(\d+)\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:experience|exp)"),
     nato: compile(r"\bnato\b"),
@@ -290,7 +333,36 @@ fn at_least(digits: &str, n: u32) -> bool {
     digits_cmp(digits, &n.to_string()) != std::cmp::Ordering::Less
 }
 
+/// A Turkish location that names a place besides the country ("Pendik, Istanbul", "Yozgat"), not just
+/// "Türkiye (Remote)" or "Turkey (+62 cities, On-site)".
+fn names_a_city(location: &str) -> bool {
+    words(location).iter().any(|w| !NOT_A_CITY.contains(&w.as_str()) && !w.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// The location names a place abroad: outside EMEA, or an EMEA country or city other than Turkey's.
+fn names_a_foreign_place(loc_low: &str, has_non_emea: bool) -> bool {
+    has_non_emea
+        || PATTERNS.emea.find_iter(loc_low).any(|m| {
+            let place = casefold(&m.as_str().replace(['İ', 'I', 'ı'], "i")).replace('\u{307}', "");
+            !OPEN_PLACES.contains(&place.as_str())
+        })
+}
+
+/// The job offers visa sponsorship or relocation help, and does not rule it out.
+fn offers_visa_support(title: &str, description: &str) -> bool {
+    let p = &*PATTERNS;
+    let text = format!("{title}\n{description}");
+    p.visa_support.is_match(&text) && !p.no_visa_support.is_match(&text)
+}
+
 /// `score_and_route(...)`: 0-100 score, best track, tier, CV path and the reasons.
+///
+/// Location, for someone in Ankara who works on-site there or remotely, and abroad only with a visa:
+/// Ankara (on-site or hybrid) +18; remote open from Türkiye, EMEA or anywhere +15; Turkey without a
+/// city +8; another Turkish city on-site or hybrid -40; abroad +12 in EMEA (0 elsewhere) when the job
+/// offers visa sponsorship or relocation help, else -40. NATO posts keep the EMEA +12 (no visa needed).
+/// Senior, lead, staff and principal titles, internships and IT support are capped at
+/// [`OUT_OF_SCOPE_CAP`]; "A job title you asked for" lifts none of these, nor an excluded location.
 pub fn score_and_route(input: &ScoreInput<'_>, profile: &Profile) -> Score {
     let p = &*PATTERNS;
     let title_low = input.title.to_lowercase();
@@ -353,33 +425,57 @@ pub fn score_and_route(input: &ScoreInput<'_>, profile: &Profile) -> Score {
     let is_tr = has_tr_loc || is_kariyer || (input.company_region == "TR" && py_strip(&loc_low).is_empty());
     let has_emea = p.emea.is_match(&loc_low);
     let has_non_emea = p.non_emea.is_match(&loc_low);
-    let is_pure_remote = loc_low.contains("remote") && !has_non_emea;
 
-    if is_tr {
+    let in_ankara = p.ankara.is_match(input.location);
+    let remote = p.remote.is_match(input.location) || p.remote.is_match(input.title);
+    let foreign_place = names_a_foreign_place(&loc_low, has_non_emea);
+    let remote_open = remote && (has_tr_loc || !foreign_place);
+    let nato_post = input.company_region == "NATO" || input.company_tier == "nato" || p.nato.is_match(&title_low);
+    let mut excluded_place = false;
+    if in_ankara {
         score += 18;
-        reasons.push(
-            if is_kariyer && !has_tr_loc { "+18 Turkey (Kariyer.net)" } else { "+18 Turkey (Ankara/Istanbul)" }.into(),
-        );
-    } else if has_emea {
+        reasons.push("+18 Ankara".into());
+    } else if remote_open {
+        score += 15;
+        reasons.push("+15 Remote, open from Türkiye".into());
+    } else if is_tr {
+        if names_a_city(input.location) {
+            score -= 40;
+            excluded_place = true;
+            reasons.push("-40 On-site outside Ankara".into());
+        } else {
+            score += 8;
+            reasons.push("+8 Turkey (no city given)".into());
+        }
+    } else if nato_post && has_emea {
         score += 12;
-        reasons.push("+12 EMEA / EU / UK".into());
-    } else if is_pure_remote {
-        score += 10;
-        reasons.push("+10 Open Remote".into());
-    } else if has_non_emea {
+        reasons.push("+12 NATO post in EMEA".into());
+    } else if nato_post && has_non_emea {
         score -= 24;
-        reasons.push("-24 Non-EMEA (US/APAC/Americas)".into());
+        reasons.push("-24 NATO post outside EMEA".into());
+    } else if has_emea || foreign_place || remote {
+        if !offers_visa_support(input.title, input.description) {
+            score -= 40;
+            excluded_place = true;
+            reasons.push("-40 Abroad without visa sponsorship".into());
+        } else if has_non_emea {
+            reasons.push("Abroad outside EMEA, with visa sponsorship".into());
+        } else {
+            score += 12;
+            reasons.push("+12 EMEA with visa sponsorship".into());
+        }
     }
 
     // Seniority.
     let heavy = p.heavy.is_match(input.title);
+    let too_senior = p.too_senior.is_match(&p.lead_generation.replace_all(input.title, ""));
+    let internship = p.internship.is_match(input.title);
+    let it_support = p.it_support.is_match(input.title);
+    let out_of_scope = too_senior || internship || it_support;
     if heavy {
         score -= 28;
         reasons.push("-28 Staff/Principal/Director seniority".into());
-    } else if p.senior.is_match(input.title) {
-        score -= 8;
-        reasons.push("-8 Senior title (stretch)".into());
-    } else if p.fit.is_match(input.title) {
+    } else if !out_of_scope && p.fit.is_match(input.title) {
         score += 6;
         reasons.push("+6 Good seniority fit".into());
     }
@@ -406,12 +502,24 @@ pub fn score_and_route(input: &ScoreInput<'_>, profile: &Profile) -> Score {
         }
     }
 
-    if matches_own_title(input.title, profile) && !has_non_emea && !heavy && score < OWN_TITLE_SCORE {
+    if matches_own_title(input.title, profile)
+        && !has_non_emea
+        && !heavy
+        && !out_of_scope
+        && !excluded_place
+        && score < OWN_TITLE_SCORE
+    {
         score = OWN_TITLE_SCORE;
         reasons.push("A job title you asked for".into());
     }
 
-    let score = score.clamp(0, 100);
+    let mut score = score.clamp(0, 100);
+    for (hit, what) in [(too_senior, "senior/lead title"), (internship, "internship"), (it_support, "IT support")] {
+        if hit {
+            score = score.min(OUT_OF_SCOPE_CAP);
+            reasons.push(format!("At most {OUT_OF_SCOPE_CAP}: {what}"));
+        }
+    }
 
     let mut tier = if matches!(input.company_tier, "general" | "global" | "nato") {
         input.company_tier.to_string()

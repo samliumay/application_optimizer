@@ -272,3 +272,64 @@ fn serve_refuses_a_short_secret() {
 fn no_test_may_start_a_real_engine() {
     giga_engine::process::refuse_real_program(std::path::Path::new("/usr/bin/claude"));
 }
+
+/// `queue-preview` scores again and lists what a round would pick; it saves and sends nothing.
+#[test]
+fn queue_preview_changes_nothing() {
+    let r = root();
+    let db = giga_core::db::JobDb::open(&r.dir.join("data/applications.db")).unwrap();
+    // An Ankara job stored with an old low score, which today's rules rate higher.
+    db.connect()
+        .unwrap()
+        .execute_batch(
+            "INSERT INTO jobs (external_id, company, ats, title, location, region, url, description, score, track,
+                tier, cv_path, reasons_json, status, created_at, updated_at)
+             VALUES ('lever:ank', 'Ankara Sec', 'lever', 'Security Engineer', 'Ankara, Türkiye', 'TR',
+                'https://jobs.lever.co/ank/1', 'SIEM, EDR, threat intelligence, cloud security, Python.', 20, 'cyber',
+                'general', '', '[]', 'new', '2026-01-01T00:00:00+00:00', '2026-01-01T00:00:00+00:00')",
+        )
+        .unwrap();
+    let runs_before = db.list_runs("", 100).unwrap().len();
+    let o = giga(&r, &["queue-preview", "--limit", "5"]);
+    assert_eq!(o.status.code(), Some(0), "{o:?}");
+    let text = stdout(&o);
+    assert!(text.starts_with("The next 1 job(s) Auto-Apply would pick"), "{text}");
+    assert!(text.contains("Ankara Sec") && text.contains("+18 Ankara"), "{text}");
+    // The İstanbul job stored at 88 is on-site outside Ankara now.
+    assert!(!text.contains("Fixture Security"), "{text}");
+    let scores: Vec<i64> = db.list_jobs("all", "", "", 0, "", 100).unwrap().into_iter().map(|j| j.score).collect();
+    assert!(scores.contains(&20) && scores.contains(&88), "stored scores are kept: {scores:?}");
+    assert_eq!(db.list_runs("", 100).unwrap().len(), runs_before);
+}
+
+/// `import-history` adds the sent jobs of an older copy once, and refuses this database itself.
+#[test]
+fn import_history_from_an_older_copy() {
+    let r = root();
+    let old_path = r.dir.join("data/backup-old/applications.db");
+    let old = giga_core::db::JobDb::open(&old_path).unwrap();
+    old.connect()
+        .unwrap()
+        .execute_batch(
+            "INSERT INTO jobs (external_id, company, ats, title, location, region, url, description, score, track,
+                tier, cv_path, reasons_json, status, created_at, updated_at, applied_at)
+             VALUES ('greenhouse:old:1', 'Old Co', 'greenhouse', 'Security Engineer', 'Ankara', 'TR',
+                'https://old.test/1', '', 70, 'cyber', 'general', '', '[]', 'applied',
+                '2026-12-24T10:00:00+00:00', '2026-12-24T10:00:00+00:00', '2026-12-24T10:00:00+00:00'),
+                ('greenhouse:old:2', 'Old Co', 'greenhouse', 'Dev', 'Ankara', 'TR',
+                'https://old.test/2', '', 70, 'cyber', 'general', '', '[]', 'new',
+                '2026-12-24T10:00:00+00:00', '2026-12-24T10:00:00+00:00', '')",
+        )
+        .unwrap();
+    let o = giga(&r, &["import-history", old_path.to_str().unwrap()]);
+    assert_eq!(o.status.code(), Some(0), "{o:?}");
+    assert!(stdout(&o).contains(": 1 sent job(s) found, 1 added, 0 marked as sent"), "{}", stdout(&o));
+    let o = giga(&r, &["import-history", old_path.to_str().unwrap()]);
+    assert!(
+        stdout(&o)
+            .contains("1 sent job(s) found, 0 added, 0 marked as sent, 0 given the earlier date, 1 already here.")
+    );
+    let o = giga(&r, &["import-history", r.dir.join("data/applications.db").to_str().unwrap()]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&o.stderr).starts_with("ERROR: That is this database"));
+}

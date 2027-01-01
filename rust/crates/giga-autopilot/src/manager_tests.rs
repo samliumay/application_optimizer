@@ -169,6 +169,9 @@ impl JobsLib for FakeJobs {
         if !a.transcript_path.is_empty() {
             prompt.push_str(&format!("TRANSCRIPT_PATH ({}): upload when asked\n", a.transcript_path));
         }
+        if !a.application_emails.is_empty() {
+            prompt.push_str(&format!("APPLICATION_EMAILS: {}\n", a.application_emails.join(",")));
+        }
         prompt
     }
     fn build_discover_prompt(&self, portal: &str, url: &str, name: &str, max_jobs: i64, _engine: &str) -> String {
@@ -203,6 +206,29 @@ impl JobsLib for FakeJobs {
                 .ok()
             })
             .collect()
+    }
+    /// A job with no description keeps the score the test gave it, so the tests can set the queue's
+    /// order directly; a job with a description is scored by the real scorer.
+    fn score(&self, job: &Job, profile: &Profile) -> giga_core::models::Score {
+        if job.description.trim().is_empty() {
+            let reasons = job.reasons.as_array().map(|r| r.iter().map(py_str).collect()).unwrap_or_default();
+            return giga_core::models::Score {
+                score: job.score,
+                track: job.track.clone(),
+                tier: job.tier.clone(),
+                cv_path: job.cv_path.clone(),
+                reasons,
+            };
+        }
+        let input = giga_jobs::scorer::ScoreInput {
+            title: &job.title,
+            location: &job.location,
+            description: &job.description,
+            company_region: &job.region,
+            company_tier: &job.tier,
+            ats: &job.ats,
+        };
+        giga_jobs::scorer::score_and_route(&input, profile)
     }
     fn unwanted(&self, job: &Job, profile: &Profile) -> bool {
         job.status != "shortlisted"
@@ -316,8 +342,13 @@ impl PageStore for FakePages {
 type Reply_ = Arc<dyn Fn(&str, &Path) -> WorkerResult + Send + Sync>;
 type Other = Arc<dyn Fn(&WorkerCall<'_>) -> WorkerResult + Send + Sync>;
 
+/// A worker's answer. An "applied" one has a confirmation text unless `extra` sets another (an empty
+/// one is not believed, see `UNCONFIRMED_SEND`).
 fn result(status: &str, extra: Value) -> String {
     let mut body = json!({"status": status, "steps": ["x"]});
+    if status == "applied" {
+        body["confirmation_text"] = json!("Thank you for applying.");
+    }
     for (k, v) in extra.as_object().cloned().unwrap_or_default() {
         body[k] = v;
     }
@@ -2203,4 +2234,137 @@ fn short_rounds_apply_again_without_searching_again() {
     for bad in [json!({"interval_minutes": 9}), json!({"interval_minutes": 61})] {
         assert_eq!(c.configure(bad.clone())["ok"], false, "{bad}");
     }
+}
+
+// ----------------------------------------------------------------------
+// Sends without proof, and the queue preview
+// ----------------------------------------------------------------------
+
+/// An unattended "applied" with no confirmation text is not counted as sent: the job waits for the
+/// user under "Apply yourself". "already_applied" keeps its meaning and is not a new send either.
+#[test]
+fn applied_without_a_confirmation_is_checked_by_the_user() {
+    let c = Case::new();
+    let silent = c.job("Silent", 90);
+    c.job("Sent", 80);
+    let before = c.job("Before", 70);
+    c.reply("Silent", answer(result("applied", json!({"confirmation_text": "  "}))));
+    c.reply("Before", answer(result("already_applied", json!({}))));
+    c.run_round();
+    let job = c.get_job(silent);
+    assert_eq!((job.status.as_str(), job.human_reason.as_str()), ("skipped", "paused_unverified"));
+    assert!(job.applied_at.is_empty());
+    assert_eq!(job.human_detail, UNCONFIRMED_SEND);
+    assert_eq!(c.status_of("Silent"), "skipped");
+    assert_eq!(c.get_job(before).status, "applied", "already applied still marks the job");
+    assert_eq!(c.db.count_automated_applied_today().unwrap(), 1, "only the confirmed send counts");
+    assert!(c.mgr.get_status().last_event.contains("Round finished: 1 sent, 1 already applied, 1 skipped."));
+}
+
+/// In review mode the run waits for the user instead.
+#[test]
+fn applied_without_a_confirmation_in_review_mode_waits() {
+    let c = Case::new();
+    let job = c.job("Silent", 90);
+    c.reply("Silent", answer(result("applied", json!({"confirmation_text": ""}))));
+    let res = c.apply(job, "draft_and_pause");
+    c.idle();
+    let run = c.db.get_run(res["run_id"].as_i64().unwrap()).unwrap().unwrap();
+    assert_eq!((run.status.as_str(), run.error_message.as_str()), ("paused_unverified", UNCONFIRMED_SEND));
+    assert_eq!(c.get_job(job).status, "new");
+    assert_eq!(c.db.count_automated_applied_today().unwrap(), 0);
+}
+
+/// The preview scores every job again and lists what a round would pick under the saved settings,
+/// and changes nothing: no run, no saved score, no worker call.
+#[test]
+fn preview_rescores_and_sends_nothing() {
+    let c = Case::new();
+    let add = |company: &str, stored: i64, title: &str, location: &str| {
+        let id = c.job_with(company, stored, title, "lever", "https://x.test/1");
+        let description = "SIEM, EDR, threat intelligence and cloud security in Python.";
+        c.db.connect()
+            .unwrap()
+            .execute("UPDATE jobs SET location = ?, description = ? WHERE id = ?", (location, description, id))
+            .unwrap();
+        id
+    };
+    let ankara = add("Ank", 40, "Security Engineer", "Ankara, Türkiye");
+    add("Ist", 95, "Security Engineer", "İstanbul, Türkiye");
+    add("Senior", 99, "Senior Security Engineer", "Ankara, Türkiye");
+    add("Remote", 41, "Security Engineer", "Türkiye (Remote)");
+    c.mgr.save_autopilot_one("min_score", json!(50));
+    let picked = c.mgr.preview_queue(20).unwrap();
+    let names: Vec<&str> = picked.iter().map(|j| j.company.as_str()).collect();
+    assert_eq!(names, ["Ank", "Remote"]);
+    assert!(picked[0].score >= 50 && picked[0].reasons.to_string().contains("+18 Ankara"), "{:?}", picked[0]);
+    assert_eq!(c.get_job(ankara).score, 40, "the stored score is kept");
+    assert!(c.db.list_runs("", 50).unwrap().is_empty());
+    assert!(c.seen().is_empty());
+    // The company limit and the roles already applied to count as in a round.
+    c.db.update_job(ankara, &giga_core::models::JobUpdate { status: Some("applied".into()), ..Default::default() })
+        .unwrap();
+    add("Ank", 40, "Detection Engineer", "Ankara, Türkiye");
+    c.mgr.save_autopilot_one("max_per_company", json!(1));
+    let names: Vec<String> = c.mgr.preview_queue(20).unwrap().into_iter().map(|j| j.company).collect();
+    assert_eq!(names, ["Remote"]);
+}
+
+/// A round scores the waiting jobs again before it picks: a job stored with a high score from before
+/// the seniority cap (or the city rules) is not sent, and its saved score is brought up to date.
+#[test]
+fn a_round_scores_the_queue_again_before_picking() {
+    let c = Case::new();
+    let add = |company: &str, stored: i64, title: &str| {
+        let id = c.job_with(company, stored, title, "lever", "https://x.test/1");
+        let description = "SIEM, EDR, threat intelligence and cloud security in Python.";
+        c.db.connect()
+            .unwrap()
+            .execute("UPDATE jobs SET location = 'Ankara, Türkiye', description = ? WHERE id = ?", (description, id))
+            .unwrap();
+        id
+    };
+    let senior = add("Old", 99, "Senior Security Engineer");
+    add("Fits", 40, "Security Engineer");
+    c.mgr.save_autopilot_one("min_score", json!(50));
+    c.run_round();
+    assert_eq!(c.seen(), ["Fits"], "the senior role is not sent on its old score");
+    let old = c.get_job(senior);
+    assert!(old.score < 50 && old.status == "new", "{old:?}");
+}
+
+/// With `email_applications` on, the run gets the addresses the stored ad gives (and only those); off,
+/// none. The Gmail minute is added to the time limit.
+#[test]
+fn email_applications_take_the_address_from_the_stored_ad() {
+    let c = Case::new();
+    let prompts = Arc::new(Mutex::new(Vec::<String>::new()));
+    let p = prompts.clone();
+    let worker: Reply_ = Arc::new(move |prompt: &str, _dir: &Path| {
+        lock_or_recover(&p).push(prompt.to_string());
+        out(0, &result("applied", json!({"confirmation_text": "Email sent to ik@firma.com.tr"})))
+    });
+    let with_ad = |company: &str| {
+        let id = c.job(company, 80);
+        c.db.connect()
+            .unwrap()
+            .execute("UPDATE jobs SET description = 'CV: ik@firma.com.tr (no-reply@firma.com.tr)' WHERE id = ?", [id])
+            .unwrap();
+        id
+    };
+    c.reply("On", worker.clone());
+    c.reply("Off", worker);
+    *lock_or_recover(&c.s.cfg) = reply(json!({"max_per_day": 10, "max_per_run": 10, "captcha_wait_seconds": 0,
+                                              "email_codes": false, "email_applications": true}));
+    c.apply(with_ad("On"), "auto_submit");
+    c.idle();
+    *lock_or_recover(&c.s.cfg) = reply(json!({"max_per_day": 10, "max_per_run": 10, "captcha_wait_seconds": 0,
+                                              "email_codes": false}));
+    c.apply(with_ad("Off"), "auto_submit");
+    c.idle();
+    let prompts = lock_or_recover(&prompts).clone();
+    assert!(prompts[0].contains("APPLICATION_EMAILS: ik@firma.com.tr\n"), "{}", prompts[0]);
+    assert!(!prompts[1].contains("APPLICATION_EMAILS"), "{}", prompts[1]);
+    let timeouts = lock_or_recover(&c.s.timeouts).clone();
+    assert_eq!(timeouts[..2], [Some(480), None]);
 }

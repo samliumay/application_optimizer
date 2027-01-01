@@ -148,6 +148,21 @@ pub struct UpsertCounts {
     pub updated: i64,
 }
 
+/// What [`crate::db::JobDb::import_history`] did with the sent jobs of an older database.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportCounts {
+    /// Sent jobs (applied, interview, offer, rejected) found in the older database.
+    pub found: i64,
+    /// Added as new rows.
+    pub inserted: i64,
+    /// Already here but not sent yet: now marked with the older status.
+    pub marked: i64,
+    /// Already here and sent: only an earlier `applied_at` or the note was added.
+    pub dated: i64,
+    /// Nothing to change (imported before).
+    pub unchanged: i64,
+}
+
 /// A row of `automation_runs` joined with its job (`JobDB._run_row_to_dict`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Run {
@@ -290,6 +305,9 @@ pub struct RunUpdate {
 /// A test on a job, used by the queue: `skip` drops a job, `wanted` lowers the score it needs.
 pub type JobTest<'a> = &'a (dyn Fn(&Job) -> bool + Send + Sync);
 
+/// A new score for a job, used by the queue preview to rank jobs by today's scorer without saving it.
+pub type Rescore<'a> = &'a (dyn Fn(&Job) -> Score + Send + Sync);
+
 /// The arguments of `JobDB.get_queue_candidates`, with Python's defaults.
 #[derive(Clone)]
 pub struct QueueFilter<'a> {
@@ -309,6 +327,8 @@ pub struct QueueFilter<'a> {
     pub skip: Option<JobTest<'a>>,
     pub wanted: Option<JobTest<'a>>,
     pub wanted_min_score: i64,
+    /// `Some`: score every job again with this before the score rules (nothing is saved).
+    pub rescore: Option<Rescore<'a>>,
 }
 
 impl Default for QueueFilter<'_> {
@@ -326,6 +346,7 @@ impl Default for QueueFilter<'_> {
             skip: None,
             wanted: None,
             wanted_min_score: 0,
+            rescore: None,
         }
     }
 }

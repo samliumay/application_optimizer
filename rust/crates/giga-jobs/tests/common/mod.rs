@@ -14,6 +14,13 @@ pub fn golden(name: &str) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
+/// Writes a golden file back (`GIGA_BLESS_SCORER=1`), pretty-printed like the others.
+pub fn write_golden(name: &str, value: &Value) {
+    let path = format!("{}/../../testdata/golden/{name}", env!("CARGO_MANIFEST_DIR"));
+    std::fs::write(&path, serde_json::to_string_pretty(value).unwrap() + "\n")
+        .unwrap_or_else(|e| panic!("{path}: {e}"));
+}
+
 /// A `Job` from a partial dict: missing keys get the database defaults.
 pub fn job(partial: &Value) -> Job {
     let mut row: Map<String, Value> = json!({
